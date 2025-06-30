@@ -8,16 +8,16 @@ layout(location = 3) in vec4 fragTan;
 
 layout(location = 0) out vec4 outColor;
 
-layout(binding = 1, set = 1) uniform sampler2D albedoMap;
-layout(binding = 2, set = 1) uniform sampler2D normalMap;
-layout(binding = 3, set = 1) uniform sampler2D metallicMap;
-layout(binding = 4, set = 1) uniform sampler2D roughnessMap;
-
 layout(binding = 0, set = 0) uniform GlobalUniformBufferObject {
     vec3 lightDir;
     vec4 lightColor;
     vec3 eyePos;
 } gubo;
+
+layout(binding = 1, set = 1) uniform sampler2D albedoMap;
+layout(binding = 2, set = 1) uniform sampler2D normalMap;
+layout(binding = 3, set = 1) uniform sampler2D metallicMap;
+layout(binding = 4, set = 1) uniform sampler2D roughnessMap;
 
 const float PI = 3.14159265359;
 
