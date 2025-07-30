@@ -29,10 +29,6 @@ layout(location = 3) out vec4 fragTan;
 layout(location = 4) out vec4 fragPosLightSpace;
 layout(location = 5) out vec4 debug;
 
-// FIXME
-// For now, comment a line and the comment the other to choose the light's view
-// or the normal perspective view
-
 void main() {
 	if(shadowClipUbo.debug.y == 1.0)
 		gl_Position = shadowClipUbo.lightVP * geomUbo.mMat * vec4(inPosition, 1.0);
