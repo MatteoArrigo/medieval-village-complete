@@ -30,9 +30,10 @@ int InteractionsManager::init(std::string file) {
             std::cout << "Invalid position for interactable: " << interaction.id << "\n";
             return -1;
         }
-        nlohmann::json instanceIds = interactable["instanceIds"];
-        if (instanceIds.is_array())
-            for (const auto& id : instanceIds)
+        // NOTE: use find() instead of operator[]: on a const json, operator[] with a missing key is undefined behavior
+        auto instancesIt = interactable.find("instances");
+        if (instancesIt != interactable.end() && instancesIt->is_array())
+            for (const auto& id : *instancesIt)
                 interaction.instaceIds.push_back(id.get<std::string>());
 
         interactionPoints.push_back(interaction);

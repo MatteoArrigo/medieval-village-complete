@@ -3,12 +3,12 @@
 
 layout(location = 0) in vec3 fragTexCoord;
 layout(location = 1) in flat int texId;
-layout(location = 2) in vec4 debug;
 
 layout(location = 0) out vec4 outColor;
 
 #define N_SUNLIGHTS 4
-layout(set = 0, binding = 1) uniform sampler2D texs[N_SUNLIGHTS];
+// Material (set 1): one equirectangular sky texture for each sun light
+layout(set = 1, binding = 0) uniform sampler2D texs[N_SUNLIGHTS];
 
 void main() {
 	if(texId<0 || texId>=N_SUNLIGHTS)

@@ -637,24 +637,28 @@ void PhysicsManager::setPlayerPosition(const glm::vec3& position) {
 }
 
 void PhysicsManager::cleanup() {
+    // Clean up Bullet Physics
+    // NOTE: all the bodies in the world are owned by a PhysicsObject (player, terrain, static objects),
+    // whose destructor deletes body, motion state and shape. They are only removed from the world here:
+    // deleting them also here (as before) freed them twice, crashing the application on exit.
+    if (dynamicsWorld) {
+        int numRigidBodies = dynamicsWorld->getCollisionObjectArray().size();
+        for (int i = numRigidBodies - 1; i >= 0; i--) {
+            btRigidBody* body = btRigidBody::upcast(dynamicsWorld->getCollisionObjectArray()[i]);
+            if (body) {
+                dynamicsWorld->removeRigidBody(body);
+            } else {
+                dynamicsWorld->removeCollisionObject(dynamicsWorld->getCollisionObjectArray()[i]);
+            }
+        }
+    }
+
     // Clean up physics objects
     staticObjects.clear();
     player.reset();
     terrain.reset();
 
-    // Clean up Bullet Physics
     if (dynamicsWorld) {
-        int numRigidBodies = dynamicsWorld->getCollisionObjectArray().size();
-        // Remove all objects from world
-        for (int i = numRigidBodies - 1; i >= 0; i--) {
-            btRigidBody* body = btRigidBody::upcast(dynamicsWorld->getCollisionObjectArray()[i]);
-            if (body && body->getMotionState()) {
-                delete body->getMotionState();
-            }
-            dynamicsWorld->removeRigidBody(body);
-            delete body;
-        }
-
         delete dynamicsWorld;
         dynamicsWorld = nullptr;
     }

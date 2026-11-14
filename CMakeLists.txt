@@ -35,6 +35,9 @@ if(APPLE)
     # Define the project executable
     add_executable(CGProject ${SOURCES} ${HEADERS})
 
+    # GLM configuration, identical for every source file (see the note in include/modules/Starter.hpp)
+    target_compile_definitions(${PROJECT_NAME} PRIVATE GLM_FORCE_RADIANS GLM_FORCE_DEFAULT_ALIGNED_GENTYPES GLM_ENABLE_EXPERIMENTAL)
+
     # Include directories
     target_include_directories(CGProject PRIVATE ${GLM_INCLUDE_DIRS})
     target_include_directories(CGProject PRIVATE ${CMAKE_SOURCE_DIR}/include)
@@ -62,7 +65,7 @@ if(APPLE)
         add_custom_command(
                 OUTPUT ${SPV_FILE}
                 COMMAND glslangValidator -V ${GLSL} -o ${SPV_FILE}
-                DEPENDS ${GLSL}
+                DEPENDS ${GLSL} ${CMAKE_SOURCE_DIR}/shaders/common.glsl
                 COMMENT "Compiling shader: ${GLSL}"
                 VERBATIM
         )
@@ -121,6 +124,9 @@ elseif(WIN32)
 
     add_executable(${PROJECT_NAME} ${SOURCES} ${HEADERS})
 
+    # GLM configuration, identical for every source file (see the note in include/modules/Starter.hpp)
+    target_compile_definitions(${PROJECT_NAME} PRIVATE GLM_FORCE_RADIANS GLM_FORCE_DEFAULT_ALIGNED_GENTYPES GLM_ENABLE_EXPERIMENTAL)
+
     find_package(Vulkan REQUIRED)
 
     foreach(dir IN LISTS Vulkan_INCLUDE_DIR INCLUDE_DIRS)
@@ -130,6 +136,10 @@ elseif(WIN32)
     foreach(lib IN LISTS Vulkan_LIBRARIES LINK_LIBS)
         target_link_libraries(${PROJECT_NAME} ${lib})
     endforeach()
+
+    # std::thread is used to decode the textures in parallel
+    find_package(Threads REQUIRED)
+    target_link_libraries(${PROJECT_NAME} Threads::Threads)
 
     target_include_directories(${PROJECT_NAME} PRIVATE ${CMAKE_SOURCE_DIR}/include)
 
@@ -145,7 +155,7 @@ elseif(WIN32)
         add_custom_command(
                 OUTPUT ${SPV_FILE}
                 COMMAND ${GLSLANG_VALIDATOR} -V ${GLSL} -o ${SPV_FILE}
-                DEPENDS ${GLSL}
+                DEPENDS ${GLSL} ${CMAKE_SOURCE_DIR}/shaders/common.glsl
                 COMMENT "Compiling shader: ${GLSL}"
                 VERBATIM
         )
@@ -166,7 +176,22 @@ elseif(UNIX AND NOT APPLE)
     file(GLOB_RECURSE SOURCES src/*.cpp)
     file(GLOB_RECURSE HEADERS include/*.h include/*.hpp)
 
+    # === Add Bullet (only the core libs, skip demos/tests/extras) ===
+    set(BUILD_BULLET2_DEMOS OFF CACHE BOOL "" FORCE)
+    set(BUILD_CPU_DEMOS OFF CACHE BOOL "" FORCE)
+    set(BUILD_OPENGL3_DEMOS OFF CACHE BOOL "" FORCE)
+    set(BUILD_EXTRAS OFF CACHE BOOL "" FORCE)
+    set(BUILD_UNIT_TESTS OFF CACHE BOOL "" FORCE)
+    set(BUILD_PYBULLET OFF CACHE BOOL "" FORCE)
+    add_subdirectory(external/bullet3)
+
+    list(APPEND INCLUDE_DIRS external/bullet3/src)
+    list(APPEND LINK_LIBS BulletDynamics BulletCollision LinearMath)
+
     add_executable(${PROJECT_NAME} ${SOURCES} ${HEADERS})
+
+    # GLM configuration, identical for every source file (see the note in include/modules/Starter.hpp)
+    target_compile_definitions(${PROJECT_NAME} PRIVATE GLM_FORCE_RADIANS GLM_FORCE_DEFAULT_ALIGNED_GENTYPES GLM_ENABLE_EXPERIMENTAL)
 
     find_package(Vulkan REQUIRED)
     find_package(glfw3 REQUIRED)
@@ -186,6 +211,10 @@ elseif(UNIX AND NOT APPLE)
         target_link_libraries(${PROJECT_NAME} ${lib})
     endforeach()
 
+    # std::thread is used to decode the textures in parallel
+    find_package(Threads REQUIRED)
+    target_link_libraries(${PROJECT_NAME} Threads::Threads)
+
     target_include_directories(${PROJECT_NAME} PRIVATE ${CMAKE_SOURCE_DIR}/include)
 
     # === Shader Compilation ===
@@ -200,7 +229,7 @@ elseif(UNIX AND NOT APPLE)
         add_custom_command(
                 OUTPUT ${SPV_FILE}
                 COMMAND glslangValidator -V ${GLSL} -o ${SPV_FILE}
-                DEPENDS ${GLSL}
+                DEPENDS ${GLSL} ${CMAKE_SOURCE_DIR}/shaders/common.glsl
                 COMMENT "Compiling shader: ${GLSL}"
                 VERBATIM
         )
@@ -216,6 +245,8 @@ elseif(UNIX AND NOT APPLE)
     file(COPY ${CMAKE_SOURCE_DIR}/assets/textures DESTINATION ${CMAKE_BINARY_DIR}/assets)
 
     file(COPY ${CMAKE_SOURCE_DIR}/assets/models DESTINATION ${CMAKE_BINARY_DIR}/assets)
+    configure_file(${CMAKE_SOURCE_DIR}/assets/scene.json ${CMAKE_BINARY_DIR}/assets/scene.json COPYONLY)
+    configure_file(${CMAKE_SOURCE_DIR}/assets/scene_reduced.json ${CMAKE_BINARY_DIR}/assets/scene_reduced.json COPYONLY)
 else()
     message(FATAL_ERROR "Unsupported platform: ${CMAKE_SYSTEM_NAME}")
 endif()

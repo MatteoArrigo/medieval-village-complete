@@ -1,4 +1,5 @@
 #version 450
+#extension GL_GOOGLE_include_directive : require
 
 /**
  * Fragment shader for terrain rendering with texture blending, normal mapping,
@@ -36,40 +37,33 @@ layout(location = 2) in vec2 fragUV;
 layout(location = 3) in vec4 fragTan;
 
 layout(location = 4) in vec4 fragPosLightSpace;
-layout(location = 5) in vec4 debug;
+// Per-object factors: matF0.a = mask blend factor, matF1.a = tiling factor
+layout(location = 5) flat in vec4 matF0;
+layout(location = 6) flat in vec4 matF1;
 
 layout(location = 0) out vec4 outColor;
 
-#define MAX_POINT_LIGHTS 20
-layout(set = 0, binding = 0) uniform LightModelUBO {
-    vec3 lightDir;
-    vec4 lightColor;
-    vec3 eyePos;
+#include "common.glsl"
 
-    vec3 pointLightPositions[MAX_POINT_LIGHTS];
-    vec4 pointLightColors[MAX_POINT_LIGHTS];
-    int nPointLights;
-} lightUbo;
+#define debug (frame.debug)
+#define MASK_BLEND_FACTOR (matF0.a)
+#define TILING_FACTOR     (matF1.a)
 
-layout(set = 2, binding = 0) uniform TerrainFactorsUBO {
-    float maskBlendFactor;
-    float tilingFactor;
-} terrainFactors;
+// Textures (material, set 1)
+layout(set = 1, binding = 0) uniform sampler2D maskMap;
 
-layout(set = 2, binding = 1) uniform sampler2D maskMap;
+layout(set = 1, binding = 1) uniform sampler2D mAlbedoMap;
+layout(set = 1, binding = 2) uniform sampler2D mNormalMap;
+layout(set = 1, binding = 3) uniform sampler2D mSGMap;
 
-layout(set = 2, binding = 2) uniform sampler2D mAlbedoMap;
-layout(set = 2, binding = 3) uniform sampler2D mNormalMap;
-layout(set = 2, binding = 4) uniform sampler2D mSGMap;
+layout(set = 1, binding = 4) uniform sampler2D tAlbedoMap;
+layout(set = 1, binding = 5) uniform sampler2D tNormalMap;
+layout(set = 1, binding = 6) uniform sampler2D tSGMap;
 
-layout(set = 2, binding = 5) uniform sampler2D tAlbedoMap;
-layout(set = 2, binding = 6) uniform sampler2D tNormalMap;
-layout(set = 2, binding = 7) uniform sampler2D tSGMap;
+layout(set = 1, binding = 7) uniform sampler2D aoMap;
+layout(set = 1, binding = 8) uniform sampler2D aoMapHighPassed;
 
-layout(set = 2, binding = 8) uniform sampler2D aoMap;
-layout(set = 2, binding = 9) uniform sampler2D aoMapHighPassed;
-
-layout(set = 2, binding = 10) uniform sampler2D shadowMap;
+layout(set = 1, binding = 9) uniform sampler2D shadowMap;
 
 const float PI = 3.14159265359;
 const float aoBaseFactor = 0.8;
@@ -136,16 +130,16 @@ float ShadowCalculation(vec4 fragPosLightSpace)
 // When the alpha channel is 0.0, only the main texture is used.
 // When the alpha channel is 1.0, the maskBlendFactor is applied to mix the main and tiled textures.
 float getMaskBlend() {
-    return (texture(maskMap, fragUV).a) * terrainFactors.maskBlendFactor;
+    return (texture(maskMap, fragUV).a) * MASK_BLEND_FACTOR;
 }
 
 vec4 getBlendedTexture(sampler2D mTex, sampler2D tTex) {
-    return mix(texture(mTex, fragUV), texture(tTex, fragUV * terrainFactors.tilingFactor), getMaskBlend());
+    return mix(texture(mTex, fragUV), texture(tTex, fragUV * TILING_FACTOR), getMaskBlend());
 }
 
 vec3 getNormalFromMap(mat3 TBN, sampler2D mNormal, sampler2D tNormal) {
     vec3 mN = texture(mNormal, fragUV).xyz * 2.0 - 1.0;
-    vec3 tN = texture(tNormal, fragUV * terrainFactors.tilingFactor).xyz * 2.0 - 1.0;
+    vec3 tN = texture(tNormal, fragUV * TILING_FACTOR).xyz * 2.0 - 1.0;
     vec3 normalTS = normalize(mix(mN, tN, getMaskBlend()));
     return normalize(TBN * normalTS);
 }
@@ -179,8 +173,8 @@ void main() {
     } else if(debug.x == 2.0) {
         // Show only distance from one light
         // White is point near to at least one point light, black otherwise
-        for (int i = 0; i < lightUbo.nPointLights; ++i) {
-            vec3 lightPos = lightUbo.pointLightPositions[i];
+        for (int i = 0; i < frame.iparams.y; ++i) {
+            vec3 lightPos = frame.pointLightPositions[i].xyz;
             vec3 Lp = lightPos - fragPos;
             float distance = length(Lp);
             if( distance < 4.0) {
@@ -203,8 +197,8 @@ void main() {
         float roughness = 1.0 - glossiness;
         float shininess = max(glossiness * 256.0, 1.0);
 
-        vec3 V = normalize(lightUbo.eyePos - fragPos);
-        vec3 L = normalize(lightUbo.lightDir);
+        vec3 V = normalize(frame.eyePos.xyz - fragPos);
+        vec3 L = normalize(frame.lightDir.xyz);
         vec3 H = normalize(V + L);
 
         float NdotL = max(dot(N, L), 0.0);
@@ -223,21 +217,24 @@ void main() {
         vec3 diffuse = albedo * oneMinusSpec / PI;
 
         float ao = getCombinedAO();
-        vec3 lightColor = lightUbo.lightColor.rgb;
+        vec3 lightColor = frame.lightColor.rgb;
 
         float shadow = ShadowCalculation(fragPosLightSpace);
 
         vec3 Lo = (diffuse + specular) * lightColor * NdotL * shadow;
 
         // === Point lights ===
-        for (int i = 0; i < lightUbo.nPointLights; ++i) {
-            vec3 lightPos = lightUbo.pointLightPositions[i];
+        for (int i = 0; i < frame.iparams.y; ++i) {
+            // PERFORMANCE: a switched-off torch (black color) gives exactly zero contribution: skip it
+            // (all the torches are off during the day). The branch is uniform, hence cheap.
+            if (frame.pointLightColors[i].rgb == vec3(0.0)) continue;
+            vec3 lightPos = frame.pointLightPositions[i].xyz;
             vec3 Lp = lightPos - fragPos;
             float distance = length(Lp);
             Lp = normalize(Lp);
 
             vec3 Hp = normalize(V + Lp);
-            vec3 radianceP = lightUbo.pointLightColors[i].rgb;
+            vec3 radianceP = frame.pointLightColors[i].rgb;
 
             float attenuation = 1.0 / (distance * distance);
             radianceP *= attenuation;

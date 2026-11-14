@@ -1,4 +1,5 @@
 #version 450
+#extension GL_GOOGLE_include_directive : require
 
 /**
  * WaterShader.vert
@@ -13,8 +14,8 @@
  * - Passes world-space position, normal, tangent, and bitangent to the fragment shader for lighting and shading.
  *
  * Uniforms:
- * - `timeUBO`: Provides the current time for animating the wave and UVs.
- * - `GeomUBO`: Contains transformation matrices for model, view, projection, and normal calculations.
+ * - `FrameUBO`: Provides the current time for animating the wave and UVs, and the view-projection.
+ * - `ObjectData`: Contains the model and normal matrices of the object.
  *
  * Outputs:
  * - `fragPosWorld`: Vertex position in world space.
@@ -35,25 +36,8 @@ layout(location = 3) out vec3 fragNormalWorld;
 layout(location = 4) out vec3 fragTangentWorld;
 layout(location = 5) out vec3 fragBitangentWorld;
 
-layout(set = 1, binding = 0) uniform GeomUBO {
-    mat4 mvpMat;
-    mat4 mMat;
-    mat4 nMat;
-} geomUbo;
-
-layout(set = 1, binding = 1) uniform ShaodowClipUBO {
-    mat4 lightVP;
-
-/** Debug vector for shadow map rendering.
-	 * If debug.x == 1.0, the terrain renders only white if lit and black if in shadow
-	 * If debug.y == 1.0, the light's clip space is visualized instead of the basic perspective view
-	 */
-    vec4 debug;
-} shadowClipUbo;
-
-layout(set = 1, binding = 2) uniform TimeUBO {
-    float time;
-} time;
+// Global data (set 0): frame uniforms (time) and per-object transforms
+#include "common.glsl"
 
 /**
     Parameters for the wave function representing the vertical displacement of the water surface.
@@ -77,14 +61,16 @@ const float normFreq1 = 1e-2;
 const float normFreq2 = 1e-3;
 
 void main() {
+    ObjectData obj = objects[OBJECT_INDEX];
+    float t = frame.params.x;
     vec3 pos = inPosition;
 
     // Apply wave function to the Y component of the vertex position
-    float phase = dot(pos.xz, waveDir.xz) * spatialFrequency - time.time * waveSpeed;
+    float phase = dot(pos.xz, waveDir.xz) * spatialFrequency - t * waveSpeed;
     pos.y = amplitude * sin(phase);
 
     // Transform position to world space
-    vec4 worldPos = geomUbo.mMat * vec4(pos, 1.0);
+    vec4 worldPos = obj.model * vec4(pos, 1.0);
     fragPosWorld = worldPos.xyz;
 
     // Normal in world space
@@ -94,21 +80,21 @@ void main() {
     vec3 dx = vec3(1.0, dHdx, 0.0);
     vec3 dz = vec3(0.0, dHdz, 1.0);
     vec3 N = normalize(cross(dz, dx));
-    fragNormalWorld = normalize((geomUbo.nMat * vec4(N, 0.0)).xyz);
+    fragNormalWorld = normalize((obj.normal * vec4(N, 0.0)).xyz);
 
     // Approximate tangent and bitangent for a planar surface in XZ
-    vec3 T = normalize((geomUbo.mMat * vec4(1.0, 0.0, 0.0, 0.0)).xyz); // X direction
+    vec3 T = normalize((obj.model * vec4(1.0, 0.0, 0.0, 0.0)).xyz); // X direction
     vec3 B = normalize(cross(N, T)); // Y upward, so this makes sense for a horizontal plane
     fragTangentWorld = T;
     fragBitangentWorld = B;
 
     // Transform position to clip space
     // This is the final position that will be used for rendering
-    gl_Position = geomUbo.mvpMat * vec4(pos, 1.0);
+    gl_Position = frame.viewProj * worldPos;
 
     // Calculate UV coordinates for animated normal mapping
     // These UVs are offset by the position and scaled by time to create a dynamic effect
-    fragUV1 = pos.xz * 0.1 + vec2(time.time * normFreq1, 0);    // UV1 changes over time in the X direction
-    fragUV2 = pos.xz * 0.1 + vec2(0, time.time * normFreq2);    // UV2 changes over time in the Z direction
+    fragUV1 = pos.xz * 0.1 + vec2(t * normFreq1, 0);    // UV1 changes over time in the X direction
+    fragUV2 = pos.xz * 0.1 + vec2(0, t * normFreq2);    // UV2 changes over time in the Z direction
 
 }

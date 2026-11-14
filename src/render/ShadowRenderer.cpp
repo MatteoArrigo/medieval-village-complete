@@ -1,0 +1,107 @@
+#include "render/ShadowRenderer.hpp"
+
+void ShadowRenderer::init(BaseProject *bp) {
+	/* The two passes must be "compatible" (they use the same pipelines), hence they must have identical
+	 * subpass dependencies: these cover both the uses
+	 *  - before: previous reads of the image (shader sampling or copy) must complete before writing it
+	 *  - after: the depth must be written before it is sampled by the main pass or copied */
+	std::vector<VkSubpassDependency> deps = {
+		{VK_SUBPASS_EXTERNAL, 0,
+		 VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT | VK_PIPELINE_STAGE_TRANSFER_BIT,
+		 VK_PIPELINE_STAGE_EARLY_FRAGMENT_TESTS_BIT | VK_PIPELINE_STAGE_LATE_FRAGMENT_TESTS_BIT,
+		 0, VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_READ_BIT | VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT, 0},
+		{0, VK_SUBPASS_EXTERNAL,
+		 VK_PIPELINE_STAGE_LATE_FRAGMENT_TESTS_BIT,
+		 VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT | VK_PIPELINE_STAGE_TRANSFER_BIT,
+		 VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT, VK_ACCESS_SHADER_READ_BIT | VK_ACCESS_TRANSFER_READ_BIT, 0}
+	};
+
+	// Static shadow map: written by its render pass, then only read as the source of a copy
+	std::vector<AttachmentProperties> staticProps =
+			*RenderPass::getStandardAttchmentsProperties(StockAttchmentsConfiguration::AT_DEPTH_ONLY, bp);
+	staticProps[0].usage = VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT;
+	staticProps[0].finalLayout = VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL;
+	RPshadowStatic.init(bp, SIZE, SIZE, -1, &staticProps, &deps, false);
+
+	// Final shadow map: loaded with the copy of the static one (no clear), sampled by the main pass.
+	// Since count = -1, it has as many framebuffers as the swap chain (all on the same image).
+	std::vector<AttachmentProperties> props =
+			*RenderPass::getStandardAttchmentsProperties(StockAttchmentsConfiguration::AT_DEPTH_ONLY, bp);
+	props[0].usage |= VK_IMAGE_USAGE_TRANSFER_DST_BIT;
+	props[0].loadOp = VK_ATTACHMENT_LOAD_OP_LOAD;
+	props[0].initialLayout = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL;
+	RPshadow.init(bp, SIZE, SIZE, -1, &props, &deps, true);
+}
+
+void ShadowRenderer::create() {
+	RPshadowStatic.create();
+	RPshadow.create();
+	staticDirty = true;		// new images: the static shadows must be rendered again
+}
+
+void ShadowRenderer::cleanup() {
+	RPshadowStatic.cleanup();
+	RPshadow.cleanup();
+}
+
+void ShadowRenderer::destroy() {
+	RPshadowStatic.destroy();
+	RPshadow.destroy();
+}
+
+void ShadowRenderer::update(Scene &SC, int sunIndex) {
+	// The static shadow map must be regenerated if the sun changed or some object started moving
+	if(SC.consumeStaticSetChanged() || sunIndex != lastSunIndex) {
+		staticDirty = true;
+		lastSunIndex = sunIndex;
+	}
+}
+
+void ShadowRenderer::record(VkCommandBuffer commandBuffer, uint32_t currentImage, int frameIndex, Scene &SC) {
+	// 1. Shadows of the static objects: only when something changed
+	if(staticDirty) {
+		RPshadowStatic.begin(commandBuffer, currentImage);
+		SC.recordPass(commandBuffer, 0, frameIndex, SO_STATIC);
+		RPshadowStatic.end(commandBuffer);
+		staticDirty = false;
+	}
+	// 2. Shadow map of the frame = copy of the static one ...
+	copyStaticShadowMap(commandBuffer);
+	// 3. ... plus the dynamic objects
+	RPshadow.begin(commandBuffer, currentImage);
+	SC.recordPass(commandBuffer, 0, frameIndex, SO_DYNAMIC);
+	RPshadow.end(commandBuffer);
+}
+
+void ShadowRenderer::copyStaticShadowMap(VkCommandBuffer commandBuffer) {
+	VkImage src = RPshadowStatic.attachments[0].image;
+	VkImage dst = RPshadow.attachments[0].image;
+	VkImageMemoryBarrier b{};
+	b.sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER;
+	b.srcQueueFamilyIndex = b.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
+	b.image = dst;
+	b.subresourceRange = {VK_IMAGE_ASPECT_DEPTH_BIT, 0, 1, 0, 1};
+	// the previous frame must have finished writing and reading the shadow map (its content is replaced)
+	b.srcAccessMask = VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT;
+	b.dstAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
+	b.oldLayout = VK_IMAGE_LAYOUT_UNDEFINED;
+	b.newLayout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL;
+	vkCmdPipelineBarrier(commandBuffer,
+						 VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT | VK_PIPELINE_STAGE_LATE_FRAGMENT_TESTS_BIT,
+						 VK_PIPELINE_STAGE_TRANSFER_BIT, 0, 0, nullptr, 0, nullptr, 1, &b);
+
+	VkImageCopy region{};
+	region.srcSubresource = {VK_IMAGE_ASPECT_DEPTH_BIT, 0, 0, 1};
+	region.dstSubresource = {VK_IMAGE_ASPECT_DEPTH_BIT, 0, 0, 1};
+	region.extent = {SIZE, SIZE, 1};
+	vkCmdCopyImage(commandBuffer, src, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
+				   dst, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &region);
+
+	b.srcAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
+	b.dstAccessMask = VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_READ_BIT | VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT;
+	b.oldLayout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL;
+	b.newLayout = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL;
+	vkCmdPipelineBarrier(commandBuffer, VK_PIPELINE_STAGE_TRANSFER_BIT,
+						 VK_PIPELINE_STAGE_EARLY_FRAGMENT_TESTS_BIT | VK_PIPELINE_STAGE_LATE_FRAGMENT_TESTS_BIT,
+						 0, 0, nullptr, 0, nullptr, 1, &b);
+}

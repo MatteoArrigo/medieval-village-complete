@@ -1,4 +1,5 @@
 #version 450
+#extension GL_GOOGLE_include_directive : require
 
 layout(location = 0) in vec2 fragUV1;
 layout(location = 1) in vec2 fragUV2;
@@ -9,24 +10,14 @@ layout(location = 5) in vec3 fragBitangentWorld;
 
 layout(location = 0) out vec4 outColor;
 
-#define MAX_POINT_LIGHTS 20
-layout(set = 0, binding = 0) uniform LightModelUBO {
-    vec3 lightDir;
-    vec4 lightColor;
-    vec3 eyePos;
+#include "common.glsl"
 
-    vec3 pointLightPositions[MAX_POINT_LIGHTS];
-    vec4 pointLightColors[MAX_POINT_LIGHTS];
-    int nPointLights;
-} lightUbo;
+// Index of the current sun light, to select the environment map
+#define SUN_INDEX (frame.iparams.x)
 
-layout(set = 2, binding = 0) uniform IndexUBO {
-    int index;
-} indexUbo;
-
-#define N_SUNLIGHTS 4
-layout(set = 2, binding = 1) uniform sampler2D normalMaps[2];
-layout(set = 2, binding = 2) uniform sampler2D envMap[N_SUNLIGHTS]; // Equirectangular texture
+// Material (set 1)
+layout(set = 1, binding = 0) uniform sampler2D normalMaps[2];
+layout(set = 1, binding = 1) uniform sampler2D envMap[N_SUNLIGHTS]; // Equirectangular texture
 
 // Convert 3D direction vector to UVs for equirectangular map
 vec2 dirToEquirectUV(vec3 dir) {
@@ -55,7 +46,7 @@ vec2 rotateUV(vec2 uv, float angle) {
 const vec3 mainDiffColor = vec3(0.0, 0.2, 0.35);
 
 void main() {
-    if(indexUbo.index < 0 || indexUbo.index >= N_SUNLIGHTS)
+    if(SUN_INDEX < 0 || SUN_INDEX >= N_SUNLIGHTS)
         discard;  // Invalid index, skip rendering
 
     // ---- Sample 2 normal maps and blend them ----
@@ -73,12 +64,12 @@ void main() {
 
     // ----- Compute reflection through cubemap sampling -----
 
-    vec3 viewDir = normalize(lightUbo.eyePos - fragPosWorld);
+    vec3 viewDir = normalize(frame.eyePos.xyz - fragPosWorld);
     vec3 reflectDir = reflect(-viewDir, N);
 
     // Sample from equirectangular map
     vec2 envUV = dirToEquirectUV(reflectDir);
-    vec3 reflectionColor = texture(envMap[indexUbo.index], envUV).rgb;
+    vec3 reflectionColor = texture(envMap[SUN_INDEX], envUV).rgb;
 
     // ---- Coefficients for mixing effects ----
 
@@ -91,17 +82,17 @@ void main() {
     float fresnel = fresnelSchlick(cosTheta, F0);
 
     // Lambertian diffuse lighting --> Controls how much light is scattered in all directions
-    float diffuse = max(dot(N, normalize(lightUbo.lightDir)), 0.0);
+    float diffuse = max(dot(N, normalize(frame.lightDir.xyz)), 0.0);
 
 
     // ---- Specular reflection with Blinn-Phong model, for sunlight ----
 
-    vec3 halfwayDir = normalize(viewDir + normalize(lightUbo.lightDir));
+    vec3 halfwayDir = normalize(viewDir + normalize(frame.lightDir.xyz));
     // Adjust the exponent to control the shininess of the surface (how large is the specular highlight)
     // The greater the exponent, the shinier the surface, the thinner the specular highlight
     float spec = pow(max(dot(N, halfwayDir), 0.0), 300.0);
     // Adjust the intensity of the specular highlight
-    vec3 specular = lightUbo.lightColor.rgb * spec * fresnel * 15.0;
+    vec3 specular = frame.lightColor.rgb * spec * fresnel * 15.0;
 
 
     // ---- Final color computation ----

@@ -1,4 +1,7 @@
 #pragma once
+#include <fstream>
+#include <json.hpp>
+#include "modules/Scene.hpp"
 #include "character.hpp"
 #include "Utils.hpp"
 #include <vector>
@@ -49,7 +52,7 @@ public:
     /**
      * Initializes characters from a json (scene) file.
      */
-    int init(std::string file, Scene SC) {
+    int init(std::string file, Scene &SC) {
         AssetFile** af = SC.As;
         nlohmann::json sceneJson;
         std::ifstream ifs(file);
@@ -197,6 +200,15 @@ public:
     /**
      * Returns the maximum distance to consider a Character "near".
      */
+    /**
+     * Advances the animations of all the characters and writes the resulting joint matrices of their
+     * instances in the Scene (joints buffer), ready to be used by the skinning vertex shaders.
+     * @param deltaT      duration of the last frame
+     * @param SC          the scene containing the character instances
+     * @param hidePlayer  if true, the instance with id "player" is moved underground (first-person view)
+     */
+    void updateAnimations(float deltaT, Scene &SC, bool hidePlayer);
+
     float getMaxDistance() const {
         return maxDistance;
     }

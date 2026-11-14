@@ -1,4 +1,5 @@
 #version 450
+#extension GL_GOOGLE_include_directive : require
 #extension GL_ARB_separate_shader_objects : enable
 
 /**
@@ -36,36 +37,27 @@ layout(location = 2) in vec2 fragUV;
 layout(location = 3) in vec4 fragTan;
 
 layout(location = 4) in vec4 fragPosLightSpace;
-layout(location = 5) in vec4 debug;
+// Material factors for specular-glossiness PBR model and ambient occlusion (per object)
+layout(location = 5) flat in vec4 matF0;    // rgb: diffuse factor, a: glossiness factor
+layout(location = 6) flat in vec4 matF1;    // rgb: specular factor, a: ambient occlusion factor
 
 layout(location = 0) out vec4 outColor;
 
-#define MAX_POINT_LIGHTS 20
-layout(set = 0, binding = 0) uniform LightModelUBO {
-    vec3 lightDir;
-    vec4 lightColor;
-    vec3 eyePos;
+#include "common.glsl"
 
-    vec3 pointLightPositions[MAX_POINT_LIGHTS];
-    vec4 pointLightColors[MAX_POINT_LIGHTS];
-    int nPointLights;
-} lightUbo;
+#define debug (frame.debug)
+#define DIFFUSE_FACTOR    (matF0.rgb)
+#define SPECULAR_FACTOR   (matF1.rgb)
+#define GLOSSINESS_FACTOR (matF0.a)
+#define AO_FACTOR         (matF1.a)
 
-// Material factors for specular-glossiness PBR model and ambient occlusion
-layout(set = 2, binding = 0) uniform PbrFactorsUBO {
-    vec3 diffuseFactor;
-    vec3 specularFactor;
-    float glossinessFactor;
-    float aoFactor;
-} matFactors;
+// Textures (material, set 1)
+layout(set = 1, binding = 0) uniform sampler2D albedoMap;
+layout(set = 1, binding = 1) uniform sampler2D normalMap;
+layout(set = 1, binding = 2) uniform sampler2D specGlossMap;
+layout(set = 1, binding = 3) uniform sampler2D aoMap;
 
-// Textures
-layout(set = 2, binding = 1) uniform sampler2D albedoMap;
-layout(set = 2, binding = 2) uniform sampler2D normalMap;
-layout(set = 2, binding = 3) uniform sampler2D specGlossMap;
-layout(set = 2, binding = 4) uniform sampler2D aoMap;
-
-layout(set = 2, binding = 5) uniform sampler2D shadowMap;
+layout(set = 1, binding = 4) uniform sampler2D shadowMap;
 
 const float PI = 3.14159265359;
 
@@ -166,8 +158,8 @@ void main() {
     } else if(debug.x == 2.0) {
         // Show only distance from one light
         // White is point near to at least one point light, black otherwise
-        for (int i = 0; i < lightUbo.nPointLights; ++i) {
-            vec3 lightPos = lightUbo.pointLightPositions[i];
+        for (int i = 0; i < frame.iparams.y; ++i) {
+            vec3 lightPos = frame.pointLightPositions[i].xyz;
             vec3 Lp = lightPos - fragPos;
             float distance = length(Lp);
             if( distance < 4.0) {
@@ -193,15 +185,15 @@ void main() {
         mat3 TBN = computeTBN(N, T, w);
         vec3 Nmap = getNormalFromMap(TBN);
 
-        vec3 V = normalize(lightUbo.eyePos - fragPos);
-        vec3 L = normalize(lightUbo.lightDir);
+        vec3 V = normalize(frame.eyePos.xyz - fragPos);
+        vec3 L = normalize(frame.lightDir.xyz);
         vec3 H = normalize(V + L);
 
         // === Directional light ===
-        vec3 radiance = lightUbo.lightColor.rgb;
-        vec3 diffuseColor = texDiffuse.rgb * matFactors.diffuseFactor;
-        vec3 specularColor = texSpecGloss.rgb * matFactors.specularFactor;
-        float glossiness = texSpecGloss.a * matFactors.glossinessFactor;
+        vec3 radiance = frame.lightColor.rgb;
+        vec3 diffuseColor = texDiffuse.rgb * DIFFUSE_FACTOR;
+        vec3 specularColor = texSpecGloss.rgb * SPECULAR_FACTOR;
+        float glossiness = texSpecGloss.a * GLOSSINESS_FACTOR;
         float roughness = 1.0 - glossiness;
 
         // === Specular BRDF for directional light ===
@@ -220,14 +212,17 @@ void main() {
         vec3 Lo = (kD * diffuseColor / PI + specular) * radiance * NdotL * shadow;
 
         // === Add point light contributions ===
-        for (int i = 0; i < lightUbo.nPointLights; ++i) {
-            vec3 lightPos = lightUbo.pointLightPositions[i];
+        for (int i = 0; i < frame.iparams.y; ++i) {
+            // PERFORMANCE: a switched-off torch (black color) gives exactly zero contribution: skip it
+            // (all the torches are off during the day). The branch is uniform, hence cheap.
+            if (frame.pointLightColors[i].rgb == vec3(0.0)) continue;
+            vec3 lightPos = frame.pointLightPositions[i].xyz;
             vec3 Lp = lightPos - fragPos;
             float distance = length(Lp);
             Lp = normalize(Lp);
 
             vec3 Hp = normalize(V + Lp);
-            vec3 radianceP = lightUbo.pointLightColors[i].rgb;
+            vec3 radianceP = frame.pointLightColors[i].rgb;
 
             // Distance attenuation (inverse square)
             float attenuation = 1.0 / (distance * distance);
@@ -248,7 +243,7 @@ void main() {
         }
 
         // Minimal ambient
-        vec3 ambient = matFactors.aoFactor * ao * diffuseColor;
+        vec3 ambient = AO_FACTOR * ao * diffuseColor;
 
         vec3 color = ambient + Lo;
 

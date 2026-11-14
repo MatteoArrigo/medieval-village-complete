@@ -17,6 +17,10 @@
 #include <chrono>
 #include <unordered_map>
 #include <map>
+#include <thread>
+#include <mutex>
+#include <atomic>
+#include <functional>
 
 #ifdef STARTER_IMPLEMENTATION
 // to allow splitting header and implementation
@@ -28,10 +32,22 @@
 #endif
 
 // GLM to support matrix operations
+/* NOTE: the GLM configuration must be the same in every source file, but GLM is configured by the
+ * first file that includes it: defining the options here (as it was done before) made them depend on
+ * the include order. They are now set for the whole program by CMake (target_compile_definitions);
+ * these guarded defines only serve builds that do not use the project's CMakeLists.
+ * GLM_FORCE_DEPTH_ZERO_TO_ONE is intentionally NOT used: all the projection matrices of the project
+ * (ViewControls.cpp, sun_light.hpp) were always compiled with GLM's default [-1,1] depth convention
+ * (sun_light.hpp converts it explicitly to Vulkan's [0,1]), and the visual result depends on it. */
+#ifndef GLM_FORCE_RADIANS
 #define GLM_FORCE_RADIANS
+#endif
+#ifndef GLM_FORCE_DEFAULT_ALIGNED_GENTYPES
 #define GLM_FORCE_DEFAULT_ALIGNED_GENTYPES
-#define GLM_FORCE_DEPTH_ZERO_TO_ONE
+#endif
+#ifndef GLM_ENABLE_EXPERIMENTAL
 #define GLM_ENABLE_EXPERIMENTAL
+#endif
 #include <glm/glm.hpp>
 #include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtc/quaternion.hpp>
@@ -80,6 +96,20 @@ const int MAX_FRAMES_IN_FLIGHT = 2;
 const std::vector<const char*> validationLayers = {
 	"VK_LAYER_KHRONOS_validation"
 };
+
+/* PERFORMANCE: the Khronos validation layer intercepts every single Vulkan call and is extremely
+ * expensive (20-30% of the frame time in this project, plus much slower loading).
+ * It is now enabled only in debug builds (NDEBUG not defined) or when the environment
+ * variable CG_VALIDATION=1 is set. CG_VALIDATION=0 disables it even in debug builds. */
+inline bool validationLayersRequested() {
+	const char *env = getenv("CG_VALIDATION");
+	if(env != nullptr) return env[0] == '1';
+#ifdef NDEBUG
+	return false;
+#else
+	return true;
+#endif
+}
 
 struct QueueFamilyIndices {
 	std::optional<uint32_t> graphicsFamily;
@@ -171,6 +201,10 @@ class Model {
 	glm::mat4 Wm;
 	std::vector<unsigned char> vertices{};
 	std::vector<uint32_t> indices{};
+	/* If false, init()/initFromAsset() only load the CPU-side vertices/indices, without creating
+	 * per-model GPU buffers. The Scene uses this to pack all the meshes sharing a vertex format
+	 * into a single device-local vertex/index buffer (see MeshPool in Scene.hpp). */
+	bool createGPUBuffers = true;
 	void loadModelOBJ(std::string file);
 	void makeOBJMesh(const tinyobj::shape_t *M, const tinyobj::attrib_t *A);
 	static void getGLTFnodeTransforms(const tinygltf::Node *N, glm::vec3 &T, glm::vec3 &S, glm::quat &Q);
@@ -237,6 +271,16 @@ struct Texture {
 	void initCubic(BaseProject *bp, std::vector<std::string>, VkFormat Fmt = VK_FORMAT_R8G8B8A8_SRGB);
 	VkDescriptorImageInfo getViewAndSampler();
 	void cleanup();
+
+	/* PERFORMANCE (loading): PNG decoding is by far the slowest part of the loading.
+	 * predecode() decodes a list of image files in parallel on all CPU cores and keeps the pixels
+	 * in a cache, which createTextureImage() consumes instead of calling stbi_load again. */
+	static void predecode(const std::vector<std::string> &files);
+	/* Frees the decoded images that were not used */
+	static void clearDecodedCache();
+	struct DecodedImage { stbi_uc *pixels = nullptr; int w = 0, h = 0, ch = 0; };
+	static std::unordered_map<std::string, DecodedImage> decodedCache;
+	static std::mutex decodedCacheMutex;
 };
 
 struct DescriptorSetLayoutBinding {
@@ -370,9 +414,14 @@ struct Pipeline {
  	VkCullModeFlagBits CM;
  	bool transp;
 	VkPrimitiveTopology topology;
-	
+	/* PERFORMANCE: with sample-rate shading enabled (and minSampleShading = 1) the fragment shader runs
+	 * once per MSAA sample instead of once per pixel: with 4x MSAA every pixel is shaded 4 times.
+	 * MSAA still antialiases all the geometric edges without it, so it is now disabled by default
+	 * and can be re-enabled per pipeline where the extra quality is worth it (e.g. alpha-tested foliage). */
+	bool sampleShading = false;
+
 	VertexDescriptor *VD;
-  	
+
   	void init(BaseProject *bp, VertexDescriptor *vd,
 			  const std::string& VertShader, const std::string& FragShader,
   			  std::vector<DescriptorSetLayout *> d,
@@ -385,20 +434,27 @@ struct Pipeline {
 	void setCullMode(VkCullModeFlagBits _CM);
 	void setTransparency(bool _transp);
 	void setTopology(VkPrimitiveTopology _topology);
+	void setSampleShading(bool enable) { sampleShading = enable; }
   	
   	VkShaderModule createShaderModule(const std::vector<char>& code);
 	void cleanup();
 };
 
+/* PERFORMANCE: the original implementation created one VkBuffer + one VkDeviceMemory for every
+ * uniform block of every descriptor set for every swap-chain image (~30000 allocations for this
+ * scene, 7x over the 4096 maxMemoryAllocationCount of the driver), and map() called
+ * vkMapMemory/vkUnmapMemory at every update (a kernel round-trip on many drivers).
+ * Now all the uniform blocks of a DescriptorSet live in ONE buffer/allocation which is mapped once
+ * for its whole lifetime: map() is just a memcpy. */
 struct DescriptorSet {
 	BaseProject *BP;
 
-	std::vector<std::vector<VkBuffer>> uniformBuffers;
-	std::vector<std::vector<VkDeviceMemory>> uniformBuffersMemory;
+	VkBuffer uniformBuffer = VK_NULL_HANDLE;
+	VkDeviceMemory uniformBufferMemory = VK_NULL_HANDLE;
+	char *uniformMapped = nullptr;
+	std::vector<std::vector<VkDeviceSize>> uniformOffsets;	// [binding][image]
 	std::vector<VkDescriptorSet> descriptorSets;
 	DescriptorSetLayout *Layout;
-	
-	std::vector<bool> toFree;
 
 	void init(BaseProject *bp, DescriptorSetLayout *L,
 						 std::vector<VkDescriptorImageInfo>VaSs);
@@ -412,28 +468,15 @@ struct PoolSizes {
 	int uniformBlocksInPool = 0;
 	int texturesInPool = 0;
 	int setsInPool = 0;
+	int storageBlocksInPool = 0;
 };
 
-typedef void (* pNCBfunc)(VkCommandBuffer commandBuffer, int i, void *params);
-typedef void (* pNCBfree)(void *params);
-
-enum NamedCommandBuffersStates {NCBS_SUBMITTED, NCBS_IN_CREATION, NCBS_IN_USE, NCBS_TO_DELETE, NCBS_DELETING, NCBS_DETACHED, NCBS_DEAD};
-
-struct NamedCommandBuffer {
-	std::string name;
-	int order;
-	std::vector<VkCommandBuffer *> cb;
-	pNCBfunc filler;
-	pNCBfree cleaner;
-	void *params;
-
-	NamedCommandBuffersStates state;
-	std::vector<bool> inQueue;
-};
-
-struct NamedCommandBufferVersions {
-	NamedCommandBuffer *current;
-	std::vector<NamedCommandBuffer *>old;
+/* A buffer living in host-visible memory, persistently mapped (used for per-frame dynamic data) */
+struct HostBuffer {
+	VkBuffer buffer = VK_NULL_HANDLE;
+	VkDeviceMemory memory = VK_NULL_HANDLE;
+	void *mapped = nullptr;
+	VkDeviceSize size = 0;
 };
 
 // MAIN ! 
@@ -446,6 +489,8 @@ class BaseProject {
 	friend class Pipeline;
 	friend class DescriptorSetLayout;
 	friend class DescriptorSet;
+	friend class Scene;
+	friend struct TextMaker;
 
 public:
 	virtual void setWindowParameters() = 0;
@@ -469,9 +514,15 @@ protected:
     VkQueue graphicsQueue;
     VkQueue presentQueue;
 	VkCommandPool commandPool;
-	
-	std::unordered_map<std::string, NamedCommandBufferVersions> namedCommandBuffers = {};
-	
+	VkPhysicalDeviceProperties deviceProperties{};
+	bool enableValidationLayers = false;
+
+	/* PERFORMANCE: one primary command buffer per frame in flight, re-recorded every frame by
+	 * recordCommandBuffer(). This replaces the old "named command buffers" system, which recorded
+	 * the commands once and then had to re-allocate and re-record everything (with new GPU buffers)
+	 * every time something changed - e.g. at every frame for the text overlay. */
+	std::vector<VkCommandBuffer> frameCommandBuffers;
+
 	VkSampleCountFlagBits msaaSamples = VK_SAMPLE_COUNT_1_BIT;
 	
     VkSwapchainKHR swapChain;
@@ -487,8 +538,8 @@ protected:
 	size_t currentFrame = 0;
 	bool framebufferResized = false;
 
-	std::vector<VkSemaphore> imageAvailableSemaphores;
-	std::vector<VkSemaphore> renderFinishedSemaphores;
+	std::vector<VkSemaphore> imageAvailableSemaphores;	// one per frame in flight
+	std::vector<VkSemaphore> renderFinishedSemaphores;	// one per swap-chain image
 	std::vector<VkFence> inFlightFences;
 	std::vector<VkFence> imagesInFlight;
 	
@@ -497,6 +548,11 @@ protected:
 	virtual void onWindowResize(int w, int h) = 0;
 	
 	static void framebufferResizeCallback(GLFWwindow* window, int width, int height);	
+	/* PERFORMANCE: the cursor position is tracked through the GLFW event callback. Calling
+	 * glfwGetCursorPos() at every frame (as before) costs a synchronous round-trip to the X server
+	 * (XQueryPointer): ~4 ms per frame on WSLg, plus occasional multi-second stalls. */
+	static void cursorPosCallback(GLFWwindow* window, double xpos, double ypos);
+	double cursorX = 0.0, cursorY = 0.0;
 
 	virtual void localInit() = 0;
 	virtual void pipelinesAndDescriptorSetsInit() = 0;
@@ -562,6 +618,9 @@ protected:
 	void generateMipmaps(VkImage image, VkFormat imageFormat,
 					 int32_t texWidth, int32_t texHeight,
 					 uint32_t mipLevels, int layerCount);
+	void recordGenerateMipmaps(VkCommandBuffer commandBuffer, VkImage image, VkFormat imageFormat,
+					 int32_t texWidth, int32_t texHeight,
+					 uint32_t mipLevels, int layerCount);
 	void transitionImageLayout(VkImage image, VkFormat format,
 				VkImageLayout oldLayout, VkImageLayout newLayout,
 				uint32_t mipLevels, int layersCount);
@@ -569,29 +628,41 @@ protected:
 					   width, uint32_t height, int layerCount);
 	VkCommandBuffer beginSingleTimeCommands();
 	void endSingleTimeCommands(VkCommandBuffer commandBuffer);
+	public:
 	void createBuffer(VkDeviceSize size, VkBufferUsageFlags usage,
 				  VkMemoryPropertyFlags properties,
 				  VkBuffer& buffer, VkDeviceMemory& bufferMemory);
+	/* Creates a DEVICE_LOCAL buffer (video memory) and fills it with data through a staging buffer.
+	 * PERFORMANCE: vertex and index buffers used to live in HOST_VISIBLE memory, that on a discrete
+	 * GPU is system RAM: every vertex of the scene was fetched over PCIe twice per frame. */
+	void createDeviceLocalBuffer(const void *data, VkDeviceSize size, VkBufferUsageFlags usage,
+				  VkBuffer& buffer, VkDeviceMemory& bufferMemory);
+	/* Creates a host-visible, host-coherent buffer that stays mapped for its whole lifetime */
+	HostBuffer createHostBuffer(VkDeviceSize size, VkBufferUsageFlags usage);
+	void destroyHostBuffer(HostBuffer &hb);
+	/* Allocates (from the main descriptor pool) and writes a single descriptor set.
+	 * Image bindings take their infos from images[linkSize + k], buffer bindings consume the buffers
+	 * vector in binding order. */
+	VkDescriptorSet allocateDescriptorSet(DescriptorSetLayout *DSL,
+				  const std::vector<VkDescriptorImageInfo> &images,
+				  const std::vector<VkDescriptorBufferInfo> &buffers = {});
 	uint32_t findMemoryType(uint32_t typeFilter,
 						VkMemoryPropertyFlags properties);
-	void createDescriptorPool();
-						
-	public:
-	void submitCommandBuffer(std::string name, int order, pNCBfunc populateNewCommandBuffer, void *params, pNCBfree onErase = nullptr);
+	VkDevice getDevice() { return device; }
+	int getSwapChainImageCount() { return (int)swapChainImages.size(); }
+	size_t getCurrentFrame() { return currentFrame; }
 
 	protected:
-	void removeBuffer(std::string name);
-	void clearNamedCommandBufferForImage(NamedCommandBuffer *ncb, int img);
-	void clearNamedCommandBuffer(NamedCommandBuffer *ncb);
-	void clearCommandBuffers();
-	void resetCommandBuffers();
+	void createDescriptorPool();
 	void createSyncObjects();
+	void createFrameCommandBuffers();
 	void mainLoop();
-	void createCommandBuffer(NamedCommandBuffer *ncb, int imageIndex);
-	void updateCommandBuffers(std::vector<VkCommandBuffer> &buffers, int imageIndex);
 	void drawFrame();
-	
+
 	virtual void updateUniformBuffer(uint32_t currentImage) = 0;
+	/* Records all the commands of the current frame (render passes and draw calls) into commandBuffer.
+	 * It is called at every frame, after updateUniformBuffer(). The command buffer is already begun. */
+	virtual void recordCommandBuffer(VkCommandBuffer commandBuffer, uint32_t currentImage) = 0;
 	virtual void pipelinesAndDescriptorSetsCleanup() = 0;
 	virtual void localCleanup() = 0;
 
@@ -655,7 +726,38 @@ protected:
 	public:
 	bool screenshotSaved = false;
 	void saveScreenshot(const char *filename, int currentBuffer);
-	
+	/* Screenshot of a swap-chain image through an image->buffer copy (works also on drivers that
+	 * do not support linear host-visible images, e.g. the Dozen Vulkan-on-D3D12 driver of WSL) */
+	void saveScreenshotBuf(const char *filename, int imageIndex);
+
+	/* ---- Benchmark mode (all optional, driven by environment variables) ----
+	 *  CG_BENCH_FRAMES=N   run N frames with a fixed simulation step of 1/60 s (deterministic),
+	 *                      then print frame-time statistics and quit
+	 *  CG_SHOT=file.png    with CG_SHOT_FRAME=k, save a screenshot of frame k
+	 *  CG_STATS=1          print frame-time statistics every 5 seconds also in normal runs */
+	int benchFrames = 0;
+	int benchShotFrame = -1;
+	std::string benchShot;
+	bool printStats = false;
+	long frameCounter = 0;
+	std::vector<double> frameTimes;
+	std::chrono::high_resolution_clock::time_point lastFrameTP;
+	/* Time used for the animations: wall-clock time, or a fixed 60 fps clock in benchmark mode */
+	double appTime() { return benchFrames > 0 ? frameCounter / 60.0 : glfwGetTime(); }
+	void reportFrameStats(const char *label, size_t skip);
+
+	/* ---- Profiling (CG_PROFILE=1): CPU time of the phases of a frame and GPU time of the passes ----
+	 * The application marks GPU points with gpuTimestamp(commandBuffer, slot) inside recordCommandBuffer:
+	 * slot 0 at the beginning, slot k at the end of the k-th section. */
+	static const int MAX_GPU_TIMESTAMPS = 8;
+	bool profile = false;
+	VkQueryPool timestampPool = VK_NULL_HANDLE;
+	double timestampPeriodNs = 1.0;
+	int usedTimestamps[MAX_FRAMES_IN_FLIGHT] = {};
+	std::vector<double> gpuSectionMs[MAX_GPU_TIMESTAMPS];
+	enum CpuPhase {PH_WAIT_FENCE, PH_ACQUIRE, PH_UPDATE, PH_RECORD, PH_SUBMIT, PH_PRESENT, PH_COUNT};
+	std::vector<double> cpuPhaseMs[PH_COUNT];
+	void gpuTimestamp(VkCommandBuffer commandBuffer, int slot);
 };
 
 
@@ -769,6 +871,12 @@ std::vector<char> readFile(const std::string& filename) {
 
 void BaseProject::run() {
 	windowResizable = GLFW_FALSE;
+	enableValidationLayers = validationLayersRequested();
+	if(getenv("CG_BENCH_FRAMES")) benchFrames = atoi(getenv("CG_BENCH_FRAMES"));
+	if(getenv("CG_SHOT_FRAME")) benchShotFrame = atoi(getenv("CG_SHOT_FRAME"));
+	if(getenv("CG_SHOT")) benchShot = getenv("CG_SHOT");
+	if(getenv("CG_STATS")) printStats = getenv("CG_STATS")[0] == '1';
+	if(getenv("CG_PROFILE")) profile = getenv("CG_PROFILE")[0] == '1';
 
 	setWindowParameters();
 	initWindow();
@@ -787,7 +895,16 @@ void BaseProject::initWindow() {
 
 	glfwSetWindowUserPointer(window, this);
 	glfwSetFramebufferSizeCallback(window, framebufferResizeCallback);
+	glfwSetCursorPosCallback(window, cursorPosCallback);
+	glfwGetCursorPos(window, &cursorX, &cursorY);	// initial position (once)
+	glfwSetInputMode(window, GLFW_STICKY_MOUSE_BUTTONS, GLFW_TRUE);
 
+}
+
+void BaseProject::cursorPosCallback(GLFWwindow* window, double xpos, double ypos) {
+	auto app = reinterpret_cast<BaseProject*>(glfwGetWindowUserPointer(window));
+	app->cursorX = xpos;
+	app->cursorY = ypos;
 }
 
 void BaseProject::framebufferResizeCallback(GLFWwindow* window, int width, int height) {
@@ -806,14 +923,14 @@ void BaseProject::initVulkan() {
 	createSwapChain();				
 	createImageViews();				
 
-	createCommandPool();			
+	createCommandPool();
 	localInit();
 
-	createDescriptorPool();			
+	createDescriptorPool();
 	pipelinesAndDescriptorSetsInit();
 
-//		createCommandBuffers();			
-	createSyncObjects();			 
+	createFrameCommandBuffers();
+	createSyncObjects();
 }
 
 void BaseProject::createInstance() {
@@ -845,20 +962,24 @@ std::cout << "Starting createInstance()\n"  << std::flush;
 	createInfo.ppEnabledExtensionNames = extensions.data();		
 
 	createInfo.flags |= VK_INSTANCE_CREATE_ENUMERATE_PORTABILITY_BIT_KHR;
-	
-	if (!checkValidationLayerSupport()) {
-		throw std::runtime_error("validation layers requested, but not available!");
+
+	if (enableValidationLayers && !checkValidationLayerSupport()) {
+		std::cout << "Validation layers requested, but not available: continuing without them\n";
+		enableValidationLayers = false;
 	}
+	std::cout << "Validation layers: " << (enableValidationLayers ? "ON" : "OFF") << "\n";
 
 	VkDebugUtilsMessengerCreateInfoEXT debugCreateInfo;
+	if (enableValidationLayers) {
 		createInfo.enabledLayerCount =
 			static_cast<uint32_t>(validationLayers.size());
 		createInfo.ppEnabledLayerNames = validationLayers.data();
-		
+
 		populateDebugMessengerCreateInfo(debugCreateInfo);
 		createInfo.pNext = (VkDebugUtilsMessengerCreateInfoEXT*)
 								&debugCreateInfo;
-	
+	}
+
 	VkResult result = vkCreateInstance(&createInfo, nullptr, &instance);
 	
 	if(result != VK_SUCCESS) {
@@ -876,7 +997,9 @@ std::vector<const char*> BaseProject::getRequiredExtensions() {
 	std::vector<const char*> extensions(glfwExtensions,
 		glfwExtensions + glfwExtensionCount);
 		
-	extensions.push_back(VK_EXT_DEBUG_UTILS_EXTENSION_NAME);		
+	if(enableValidationLayers) {
+		extensions.push_back(VK_EXT_DEBUG_UTILS_EXTENSION_NAME);
+	}
 	
 	if(checkIfItHasExtension(VK_KHR_PORTABILITY_ENUMERATION_EXTENSION_NAME)) {
 		extensions.push_back(VK_KHR_PORTABILITY_ENUMERATION_EXTENSION_NAME);
@@ -958,7 +1081,6 @@ void BaseProject::populateDebugMessengerCreateInfo(
 	createInfo.sType =
 		VK_STRUCTURE_TYPE_DEBUG_UTILS_MESSENGER_CREATE_INFO_EXT;
 	createInfo.messageSeverity =
-		VK_DEBUG_UTILS_MESSAGE_SEVERITY_VERBOSE_BIT_EXT |
 		VK_DEBUG_UTILS_MESSAGE_SEVERITY_WARNING_BIT_EXT |
 		VK_DEBUG_UTILS_MESSAGE_SEVERITY_ERROR_BIT_EXT;
 	createInfo.messageType = VK_DEBUG_UTILS_MESSAGE_TYPE_GENERAL_BIT_EXT |
@@ -978,6 +1100,7 @@ VKAPI_ATTR VkBool32 VKAPI_CALL BaseProject::debugCallback(
 }
 
 void BaseProject::setupDebugMessenger() {
+	if(!enableValidationLayers) return;
 
 	VkDebugUtilsMessengerCreateInfoEXT createInfo{};
 	populateDebugMessengerCreateInfo(createInfo);
@@ -1021,27 +1144,39 @@ void BaseProject::pickPhysicalDevice() {
 	vkEnumeratePhysicalDevices(instance, &deviceCount, devices.data());
 	
 	std::cout << "Physical devices found: " << deviceCount << "\n";
-	
+
+	// Among the suitable devices, prefer a discrete GPU over integrated / software ones
+	int bestScore = -1;
 	for (const auto& device : devices) {
-		if(checkIfItHasDeviceExtension(device, "VK_KHR_portability_subset")) {
-			deviceExtensions.push_back("VK_KHR_portability_subset");
-		}
-					
 		bool suitable = isDeviceSuitable(device, devRep);
+		VkPhysicalDeviceProperties props;
+		vkGetPhysicalDeviceProperties(device, &props);
 		if (suitable) {
-			physicalDevice = device;
-			msaaSamples = getMaxUsableSampleCount();
-			std::cout << "\n\nMaximum samples for anti-aliasing: " << msaaSamples << "\n\n\n";
-			break;
+			int score = props.deviceType == VK_PHYSICAL_DEVICE_TYPE_DISCRETE_GPU   ? 3 :
+						props.deviceType == VK_PHYSICAL_DEVICE_TYPE_INTEGRATED_GPU ? 2 :
+						props.deviceType == VK_PHYSICAL_DEVICE_TYPE_CPU            ? 0 : 1;
+			std::cout << "Suitable device: " << props.deviceName << " (score " << score << ")\n";
+			if (score > bestScore) {
+				bestScore = score;
+				physicalDevice = device;
+			}
 		} else {
-			std::cout << "Device " << device << " is not suitable\n";
+			std::cout << "Device " << props.deviceName << " is not suitable\n";
 			devRep.print();
 		}
 	}
-	
+
 	if (physicalDevice == VK_NULL_HANDLE) {
 		throw std::runtime_error("failed to find a suitable GPU!");
 	}
+
+	if(checkIfItHasDeviceExtension(physicalDevice, "VK_KHR_portability_subset")) {
+		deviceExtensions.push_back("VK_KHR_portability_subset");
+	}
+	vkGetPhysicalDeviceProperties(physicalDevice, &deviceProperties);
+	std::cout << "Using GPU: " << deviceProperties.deviceName << "\n";
+	msaaSamples = getMaxUsableSampleCount();
+	std::cout << "\n\nMaximum samples for anti-aliasing: " << msaaSamples << "\n\n\n";
 }
 
 bool BaseProject::isDeviceSuitable(VkPhysicalDevice device, deviceReport &devRep) {
@@ -1201,9 +1336,11 @@ void BaseProject::createLogicalDevice() {
 			static_cast<uint32_t>(deviceExtensions.size());
 	createInfo.ppEnabledExtensionNames = deviceExtensions.data();
 
+	if(enableValidationLayers) {
 		createInfo.enabledLayerCount = 
 				static_cast<uint32_t>(validationLayers.size());
 		createInfo.ppEnabledLayerNames = validationLayers.data();
+	}
 	
 	VkResult result = vkCreateDevice(physicalDevice, &createInfo, nullptr, &device);
 	
@@ -1292,6 +1429,20 @@ VkSurfaceFormatKHR BaseProject::chooseSwapSurfaceFormat(
 
 VkPresentModeKHR BaseProject::chooseSwapPresentMode(
 		const std::vector<VkPresentModeKHR>& availablePresentModes) {
+	// Optional override (e.g. CG_PRESENT_MODE=immediate to measure the frame rate without v-sync)
+	if(const char *env = getenv("CG_PRESENT_MODE")) {
+		std::string m = env;
+		VkPresentModeKHR wanted = m == "immediate" ? VK_PRESENT_MODE_IMMEDIATE_KHR :
+								  m == "fifo"      ? VK_PRESENT_MODE_FIFO_KHR :
+								  m == "relaxed"   ? VK_PRESENT_MODE_FIFO_RELAXED_KHR : VK_PRESENT_MODE_MAILBOX_KHR;
+		for (const auto& availablePresentMode : availablePresentModes) {
+			if (availablePresentMode == wanted) {
+				std::cout << "Present mode: " << m << "\n";
+				return wanted;
+			}
+		}
+		std::cout << "Present mode " << m << " not available\n";
+	}
 	for (const auto& availablePresentMode : availablePresentModes) {
 		if (availablePresentMode == VK_PRESENT_MODE_MAILBOX_KHR) {
 			return availablePresentMode;
@@ -1361,8 +1512,9 @@ void BaseProject::createCommandPool() {
 	VkCommandPoolCreateInfo poolInfo{};
 	poolInfo.sType = VK_STRUCTURE_TYPE_COMMAND_POOL_CREATE_INFO;
 	poolInfo.queueFamilyIndex = queueFamilyIndices.graphicsFamily.value();
-	poolInfo.flags = 0; // Optional
-	
+	// The per-frame command buffers are reset and re-recorded at every frame
+	poolInfo.flags = VK_COMMAND_POOL_CREATE_RESET_COMMAND_BUFFER_BIT;
+
 	VkResult result = vkCreateCommandPool(device, &poolInfo, nullptr, &commandPool);
 	if (result != VK_SUCCESS) {
 		PrintVkError(result);
@@ -1461,7 +1613,13 @@ void BaseProject::generateMipmaps(VkImage image, VkFormat imageFormat,
 	}
 
 	VkCommandBuffer commandBuffer = beginSingleTimeCommands();
-	
+	recordGenerateMipmaps(commandBuffer, image, imageFormat, texWidth, texHeight, mipLevels, layerCount);
+	endSingleTimeCommands(commandBuffer);
+}
+
+void BaseProject::recordGenerateMipmaps(VkCommandBuffer commandBuffer, VkImage image, VkFormat imageFormat,
+					 int32_t texWidth, int32_t texHeight,
+					 uint32_t mipLevels, int layerCount) {
 	VkImageMemoryBarrier barrier{};
 	barrier.sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER;
 	barrier.image = image;
@@ -1532,8 +1690,6 @@ void BaseProject::generateMipmaps(VkImage image, VkFormat imageFormat,
 						 VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT, 0,
 						 0, nullptr, 0, nullptr,
 						 1, &barrier);
-
-	endSingleTimeCommands(commandBuffer);
 }
 
 void BaseProject::transitionImageLayout(VkImage image, VkFormat format,
@@ -1684,6 +1840,50 @@ void BaseProject::createBuffer(VkDeviceSize size, VkBufferUsageFlags usage,
 	vkBindBufferMemory(device, buffer, bufferMemory, 0);
 }
 
+void BaseProject::createDeviceLocalBuffer(const void *data, VkDeviceSize size, VkBufferUsageFlags usage,
+										  VkBuffer& buffer, VkDeviceMemory& bufferMemory) {
+	if(size == 0) size = 4;	// Vulkan does not allow empty buffers
+	VkBuffer stagingBuffer;
+	VkDeviceMemory stagingBufferMemory;
+	createBuffer(size, VK_BUFFER_USAGE_TRANSFER_SRC_BIT,
+				 VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT,
+				 stagingBuffer, stagingBufferMemory);
+	void *mapped;
+	vkMapMemory(device, stagingBufferMemory, 0, size, 0, &mapped);
+	if(data != nullptr) {
+		memcpy(mapped, data, (size_t)size);
+	}
+	vkUnmapMemory(device, stagingBufferMemory);
+
+	createBuffer(size, usage | VK_BUFFER_USAGE_TRANSFER_DST_BIT, VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT,
+				 buffer, bufferMemory);
+
+	VkCommandBuffer commandBuffer = beginSingleTimeCommands();
+	VkBufferCopy region{0, 0, size};
+	vkCmdCopyBuffer(commandBuffer, stagingBuffer, buffer, 1, &region);
+	endSingleTimeCommands(commandBuffer);
+
+	vkDestroyBuffer(device, stagingBuffer, nullptr);
+	vkFreeMemory(device, stagingBufferMemory, nullptr);
+}
+
+HostBuffer BaseProject::createHostBuffer(VkDeviceSize size, VkBufferUsageFlags usage) {
+	HostBuffer hb;
+	hb.size = size > 0 ? size : 4;
+	createBuffer(hb.size, usage, VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT,
+				 hb.buffer, hb.memory);
+	vkMapMemory(device, hb.memory, 0, hb.size, 0, &hb.mapped);
+	return hb;
+}
+
+void BaseProject::destroyHostBuffer(HostBuffer &hb) {
+	if(hb.buffer == VK_NULL_HANDLE) return;
+	vkUnmapMemory(device, hb.memory);
+	vkDestroyBuffer(device, hb.buffer, nullptr);
+	vkFreeMemory(device, hb.memory, nullptr);
+	hb = HostBuffer{};
+}
+
 uint32_t BaseProject::findMemoryType(uint32_t typeFilter,
 						VkMemoryPropertyFlags properties) {
 	 VkPhysicalDeviceMemoryProperties memProperties;
@@ -1701,18 +1901,21 @@ uint32_t BaseProject::findMemoryType(uint32_t typeFilter,
 }
 
 void BaseProject::createDescriptorPool() {
-	std::array<VkDescriptorPoolSize, 2> poolSizes{};
-	poolSizes[0].type = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER;
-	poolSizes[0].descriptorCount = static_cast<uint32_t>(DPSZs.uniformBlocksInPool * swapChainImages.size());
-	poolSizes[1].type = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
-	poolSizes[1].descriptorCount = static_cast<uint32_t>(DPSZs.texturesInPool * swapChainImages.size());
-														 
+	std::vector<VkDescriptorPoolSize> poolSizes;
+	int nImg = (int)swapChainImages.size();
+	auto addSize = [&](VkDescriptorType t, int n) {
+		if(n > 0) poolSizes.push_back({t, static_cast<uint32_t>(n * nImg)});
+	};
+	addSize(VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER, DPSZs.uniformBlocksInPool);
+	addSize(VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, DPSZs.texturesInPool);
+	addSize(VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, DPSZs.storageBlocksInPool);
+
 	VkDescriptorPoolCreateInfo poolInfo{};
 	poolInfo.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO;
-	poolInfo.poolSizeCount = static_cast<uint32_t>(poolSizes.size());;
+	poolInfo.poolSizeCount = static_cast<uint32_t>(poolSizes.size());
 	poolInfo.pPoolSizes = poolSizes.data();
-	poolInfo.maxSets = static_cast<uint32_t>(DPSZs.setsInPool * swapChainImages.size());
-	
+	poolInfo.maxSets = static_cast<uint32_t>(DPSZs.setsInPool * nImg);
+
 	VkResult result = vkCreateDescriptorPool(device, &poolInfo, nullptr,
 								&descriptorPool);
 	if (result != VK_SUCCESS) {
@@ -1721,126 +1924,103 @@ void BaseProject::createDescriptorPool() {
 	}
 }
 
-void BaseProject::submitCommandBuffer(std::string name, int order, pNCBfunc populateNewCommandBuffer, void *params, pNCBfree onErase) {
-	int sz = swapChainImageViews.size();
-
-	NamedCommandBuffer *nncb = new NamedCommandBuffer{name, order, {}, populateNewCommandBuffer, onErase, params, NCBS_SUBMITTED, {}};
-	nncb->cb.resize(sz);
-	nncb->inQueue.resize(sz);
-	for(int i = 0; i < sz; i++) {
-		nncb->inQueue[i] = false;
+VkDescriptorSet BaseProject::allocateDescriptorSet(DescriptorSetLayout *DSL,
+			const std::vector<VkDescriptorImageInfo> &images,
+			const std::vector<VkDescriptorBufferInfo> &buffers) {
+	VkDescriptorSetAllocateInfo allocInfo{};
+	allocInfo.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO;
+	allocInfo.descriptorPool = descriptorPool;
+	allocInfo.descriptorSetCount = 1;
+	allocInfo.pSetLayouts = &DSL->descriptorSetLayout;
+	VkDescriptorSet set;
+	VkResult result = vkAllocateDescriptorSets(device, &allocInfo, &set);
+	if (result != VK_SUCCESS) {
+		PrintVkError(result);
+		throw std::runtime_error("failed to allocate descriptor set!");
 	}
 
-	auto found = namedCommandBuffers.find(name);
-	if(found != namedCommandBuffers.end()) {
-		// If this named command buffer was already pending,
-		// remove the previous instance
-		found->second.current->state = NCBS_TO_DELETE;
-		found->second.old.push_back(found->second.current);
-		found->second.current = nncb;
-//std::cout << "Existing command buffer '" << name << "', old size: " << found->second.old.size() << "\n";
-	} else {
-		// otherwise, add a new named command buffer
-		namedCommandBuffers[name] = {nncb, {}};
-//std::cout << "New command buffer '" << name << "'\n";
-	}
-}
-
-void BaseProject::removeBuffer(std::string name) {
-	auto found = namedCommandBuffers.find(name);
-	if(found != namedCommandBuffers.end()) {
-		// A command buffer must be found to be removed
-		found->second.current->state = NCBS_TO_DELETE;
-		found->second.old.push_back(found->second.current);
-		found->second.current = nullptr;
-	} else {
-		// just print a warning message
-		std::cout << "Try to delete a non-submitted command buffer: " << name << "\n";
-	}
-}
-
-void BaseProject::clearNamedCommandBufferForImage(NamedCommandBuffer *ncb, int img) {
-	if(ncb->inQueue[img]) {
-		vkFreeCommandBuffers(device, commandPool, 1,
-						 ncb->cb[img]);
-		free(ncb->cb[img]);
-		ncb->inQueue[img] = false;
-	}
-}
-
-void BaseProject::clearNamedCommandBuffer(NamedCommandBuffer *ncb) {
-	int sz = swapChainImageViews.size();
-
-	for(int i = 0; i < sz; i++) {
-		clearNamedCommandBufferForImage(ncb, i);
-	}
-	if(ncb->cleaner != nullptr) {
-//std::cout << "Calling cleaner function\n";
-		ncb->cleaner(ncb->params);
-	} else {
-//std::cout << "Calling cleaner function is null, so no call for c.b. '" << ncb->name <<"'\n";
-	}
-	delete ncb;
-}
-
-void BaseProject::clearCommandBuffers() {
-	for(auto &v : namedCommandBuffers) {
-		// check it was allocated
-		if(v.second.current != nullptr) {
-			clearNamedCommandBuffer(v.second.current);
-		}
-		for(auto c : v.second.old) {
-			clearNamedCommandBuffer(c);
-		}
-	}
-	namedCommandBuffers.clear();
-}
-
-void BaseProject::resetCommandBuffers() {
-	int sz = swapChainImageViews.size();
-
-	for(auto &v : namedCommandBuffers) {
-		// check it was allocated
-		if(v.second.current != nullptr) {
-			for(int i = 0; i < sz; i++) {
-				if(v.second.current->inQueue[i]) {
-					vkFreeCommandBuffers(device, commandPool, 1,
-									 v.second.current->cb[i]);
-					free(v.second.current->cb[i]);
-					v.second.current->inQueue[i] = false;
-				}
+	std::vector<VkWriteDescriptorSet> writes;
+	writes.reserve(DSL->Bindings.size());
+	size_t nextBuffer = 0;
+	for(auto &B : DSL->Bindings) {
+		VkWriteDescriptorSet w{};
+		w.sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
+		w.dstSet = set;
+		w.dstBinding = B.binding;
+		w.dstArrayElement = 0;
+		w.descriptorType = B.type;
+		w.descriptorCount = B.count;
+		if(B.type == VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER) {
+			if(B.linkSize + B.count > (int)images.size()) {
+				throw std::runtime_error("allocateDescriptorSet: not enough images for the layout");
 			}
-			v.second.current->state = NCBS_SUBMITTED;
+			w.pImageInfo = &images[B.linkSize];
+		} else {
+			if(nextBuffer + B.count > buffers.size()) {
+				throw std::runtime_error("allocateDescriptorSet: not enough buffers for the layout");
+			}
+			w.pBufferInfo = &buffers[nextBuffer];
+			nextBuffer += B.count;
 		}
+		writes.push_back(w);
+	}
+	vkUpdateDescriptorSets(device, static_cast<uint32_t>(writes.size()), writes.data(), 0, nullptr);
+	return set;
+}
+
+void BaseProject::createFrameCommandBuffers() {
+	frameCommandBuffers.resize(MAX_FRAMES_IN_FLIGHT);
+	VkCommandBufferAllocateInfo allocInfo{};
+	allocInfo.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_ALLOCATE_INFO;
+	allocInfo.commandPool = commandPool;
+	allocInfo.level = VK_COMMAND_BUFFER_LEVEL_PRIMARY;
+	allocInfo.commandBufferCount = MAX_FRAMES_IN_FLIGHT;
+	VkResult result = vkAllocateCommandBuffers(device, &allocInfo, frameCommandBuffers.data());
+	if (result != VK_SUCCESS) {
+		PrintVkError(result);
+		throw std::runtime_error("failed to allocate the frame command buffers!");
 	}
 }
 
 void BaseProject::createSyncObjects() {
 	imageAvailableSemaphores.resize(MAX_FRAMES_IN_FLIGHT);
-	renderFinishedSemaphores.resize(MAX_FRAMES_IN_FLIGHT);
 	inFlightFences.resize(MAX_FRAMES_IN_FLIGHT);
-	imagesInFlight.resize(swapChainImages.size(), VK_NULL_HANDLE);
-			
+
 	VkSemaphoreCreateInfo semaphoreInfo{};
 	semaphoreInfo.sType = VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO;
-	
+
 	VkFenceCreateInfo fenceInfo{};
 	fenceInfo.sType = VK_STRUCTURE_TYPE_FENCE_CREATE_INFO;
 	fenceInfo.flags = VK_FENCE_CREATE_SIGNALED_BIT;
-	
+
 	for (size_t i = 0; i < MAX_FRAMES_IN_FLIGHT; i++) {
 		VkResult result1 = vkCreateSemaphore(device, &semaphoreInfo, nullptr,
 							&imageAvailableSemaphores[i]);
-		VkResult result2 = vkCreateSemaphore(device, &semaphoreInfo, nullptr,
-							&renderFinishedSemaphores[i]);
 		VkResult result3 = vkCreateFence(device, &fenceInfo, nullptr,
 							&inFlightFences[i]);
 		if (result1 != VK_SUCCESS ||
-			result2 != VK_SUCCESS ||
 			result3 != VK_SUCCESS) {
 			PrintVkError(result1);
-			PrintVkError(result2);
 			PrintVkError(result3);
+			throw std::runtime_error("failed to create synchronization objects for a frame!!");
+		}
+	}
+
+	if(profile && deviceProperties.limits.timestampComputeAndGraphics) {
+		VkQueryPoolCreateInfo qi{};
+		qi.sType = VK_STRUCTURE_TYPE_QUERY_POOL_CREATE_INFO;
+		qi.queryType = VK_QUERY_TYPE_TIMESTAMP;
+		qi.queryCount = MAX_FRAMES_IN_FLIGHT * MAX_GPU_TIMESTAMPS;
+		vkCreateQueryPool(device, &qi, nullptr, &timestampPool);
+		timestampPeriodNs = deviceProperties.limits.timestampPeriod;
+	}
+
+	// The "render finished" semaphore is waited by the presentation engine, hence it must be
+	// associated to the swap-chain image (and not to the frame in flight) to be safely reused
+	imagesInFlight.assign(swapChainImages.size(), VK_NULL_HANDLE);
+	renderFinishedSemaphores.resize(swapChainImages.size());
+	for (size_t i = 0; i < swapChainImages.size(); i++) {
+		if (vkCreateSemaphore(device, &semaphoreInfo, nullptr, &renderFinishedSemaphores[i]) != VK_SUCCESS) {
 			throw std::runtime_error("failed to create synchronization objects for a frame!!");
 		}
 	}
@@ -1851,125 +2031,72 @@ void BaseProject::mainLoop() {
 		glfwPollEvents();
 		drawFrame();
 	}
-	
+
 	vkDeviceWaitIdle(device);
 }
 
-void BaseProject::createCommandBuffer(NamedCommandBuffer *ncb, int imageIndex) {
-//std::cout << "Buffer: '" << ncb->name << "', id: " << imageIndex << "\n";
-
-	VkCommandBufferAllocateInfo allocInfo{};
-	allocInfo.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_ALLOCATE_INFO;
-	allocInfo.commandPool = commandPool;
-	allocInfo.level = VK_COMMAND_BUFFER_LEVEL_PRIMARY;
-	allocInfo.commandBufferCount = 1;
-	
-	VkCommandBuffer *cb = (VkCommandBuffer *)malloc(sizeof(VkCommandBuffer));
-//std::cout << "Allocating \n";		
-	VkResult result = vkAllocateCommandBuffers(device, &allocInfo, cb);
-//std::cout << "Checking \n";		
-	if (result != VK_SUCCESS) {
-		PrintVkError(result);
-		throw std::runtime_error("failed to allocate command buffer!");
-	}
-	ncb->cb[imageIndex] = cb;
-	ncb->inQueue[imageIndex] = true;
-
-//std::cout << "Beginning\n";
-	VkCommandBufferBeginInfo beginInfo{};
-	beginInfo.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO;
-	beginInfo.flags = 0; // Optional
-	beginInfo.pInheritanceInfo = nullptr; // Optional
-
-	if (vkBeginCommandBuffer(*cb, &beginInfo) !=
-				VK_SUCCESS) {
-		throw std::runtime_error("failed to begin recording command buffer!");
-	}
-	
-//std::cout << "Filling\n";
-	ncb->filler(*cb, imageIndex, ncb->params);
-	
-//std::cout << "Finishing\n";
-	if (vkEndCommandBuffer(*cb) != VK_SUCCESS) {
-		throw std::runtime_error("failed to record command buffer!");
-	}
-	
-//std::cout << "Closing: " << *cb << "\n";		
-
-	// check if all buffers are now updated
-	int updCnt = 0;
-	for(int i = 0; i < ncb->inQueue.size(); i++) {
-		updCnt += (ncb->inQueue[i] ? 1 : 0);
-	}
-	if(updCnt == ncb->inQueue.size()) {
-		ncb->state = NCBS_IN_USE;
-	} else {
-		ncb->state = NCBS_IN_CREATION;
+void BaseProject::reportFrameStats(const char *label, size_t skip) {
+	if(frameTimes.size() <= skip) return;
+	std::vector<double> ft(frameTimes.begin() + skip, frameTimes.end());
+	double sum = 0;
+	for(double v : ft) sum += v;
+	std::sort(ft.begin(), ft.end());
+	auto pct = [&](double p) { return ft[std::min(ft.size() - 1, (size_t)(p * ft.size()))]; };
+	std::cout << label << " frames=" << ft.size() << " avg_ms=" << sum / ft.size()
+			  << " fps=" << 1000.0 * ft.size() / sum
+			  << " p50=" << pct(0.5) << " p95=" << pct(0.95) << " p99=" << pct(0.99)
+			  << " max=" << ft.back() << std::endl;
+	if(profile) {
+		auto avg = [&](std::vector<double> &v) {
+			size_t s0 = std::min(skip, v.size());
+			double acc = 0; for(size_t i = s0; i < v.size(); i++) acc += v[i];
+			double r = v.size() > s0 ? acc / (v.size() - s0) : 0.0;
+			v.clear();
+			return r;
+		};
+		const char *names[PH_COUNT] = {"waitFence", "acquire", "update", "record", "submit", "present"};
+		std::cout << "PROFILE cpu_ms:";
+		for(int i = 0; i < PH_COUNT; i++) std::cout << " " << names[i] << "=" << avg(cpuPhaseMs[i]);
+		std::cout << "\nPROFILE gpu_ms: total=" << avg(gpuSectionMs[0]);
+		for(int k = 1; k < MAX_GPU_TIMESTAMPS; k++) {
+			if(!gpuSectionMs[k].empty()) std::cout << " section" << k << "=" << avg(gpuSectionMs[k]);
+		}
+		std::cout << std::endl;
 	}
 }
 
-void BaseProject::updateCommandBuffers(std::vector<VkCommandBuffer> &buffers, int imageIndex) {
-	// Creation of newly submitted command buffers
-	std::map<int, VkCommandBuffer>sortedBuffer = {};
-	
-	for(auto &v : namedCommandBuffers) {
-//std::cout << "Considering buffer: " << v.first << "\n";
-		NamedCommandBuffer *ncb = v.second.current;
-		if(ncb->state == NCBS_IN_USE) {
-			sortedBuffer[ncb->order] = *ncb->cb[imageIndex];
-//			buffers.push_back(*ncb->cb[imageIndex]);
-		} else if((ncb->state == NCBS_SUBMITTED) || (ncb->state == NCBS_IN_CREATION)) {
-			if(!ncb->inQueue[imageIndex]) {
-				// this command buffer needs to be created
-				createCommandBuffer(ncb, imageIndex);
-			}
-			sortedBuffer[ncb->order] = *ncb->cb[imageIndex];
-//			buffers.push_back(*ncb->cb[imageIndex]);
-		} else {
-			std::cout << "Error! state " << ncb->state << " not permitted here!\n";
-		}
-		
-		std::vector<int> toDelete = {};
-		for(int j = 0; j < v.second.old.size(); j++) {
-			NamedCommandBuffer *ocb = v.second.old[j];
-//std::cout << "Found old version for c.b. '" << ocb->name << "'\n";
-			if((ocb->state == NCBS_TO_DELETE) || (ocb->state == NCBS_DELETING)) {
-				if(ocb->inQueue[imageIndex]) {
-					// this command buffer needs to be deleted
-					clearNamedCommandBufferForImage(ocb, imageIndex);
-				}
-			}
-
-			// check if entry can be deleted
-			int onCnt = 0;
-			for(int i = 0; i < ocb->inQueue.size(); i++) {
-				onCnt += (ocb->inQueue[i] ? 1 : 0);
-			}
-			if(onCnt == 0) {
-				ocb->state = NCBS_DETACHED;
-				toDelete.push_back(j);
-			} else {
-				ocb->state = NCBS_DELETING;
-			}
-		}
-//std::cout << toDelete.size() << " old c.b. of '" << v.first << "' can be erased\n";
-		for(int j = 0; j < toDelete.size(); j++) {
-			clearNamedCommandBuffer(v.second.old[toDelete[j]]);
-			v.second.old.erase(v.second.old.begin() + toDelete[j]);
-		}
-	}
-	
-	for(auto &m : sortedBuffer) {
-		buffers.push_back(m.second);
-	}
+void BaseProject::gpuTimestamp(VkCommandBuffer commandBuffer, int slot) {
+	if(timestampPool == VK_NULL_HANDLE || slot >= MAX_GPU_TIMESTAMPS) return;
+	vkCmdWriteTimestamp(commandBuffer, slot == 0 ? VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT : VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT,
+						timestampPool, (uint32_t)(currentFrame * MAX_GPU_TIMESTAMPS + slot));
+	usedTimestamps[currentFrame] = std::max(usedTimestamps[currentFrame], slot + 1);
 }
 
 void BaseProject::drawFrame() {
+	using clk = std::chrono::high_resolution_clock;
+	auto msSince = [](clk::time_point t) { return std::chrono::duration<double, std::milli>(clk::now() - t).count(); };
+	auto t0 = clk::now();
 	vkWaitForFences(device, 1, &inFlightFences[currentFrame],
 					VK_TRUE, UINT64_MAX);
-	
+	if(profile) {
+		cpuPhaseMs[PH_WAIT_FENCE].push_back(msSince(t0));
+		// GPU times of the previous use of this frame's slots (its fence has just been waited)
+		int n = usedTimestamps[currentFrame];
+		if(n > 1) {
+			uint64_t ts[MAX_GPU_TIMESTAMPS];
+			if(vkGetQueryPoolResults(device, timestampPool, (uint32_t)(currentFrame * MAX_GPU_TIMESTAMPS), n,
+									 sizeof(ts), ts, sizeof(uint64_t), VK_QUERY_RESULT_64_BIT) == VK_SUCCESS) {
+				for(int k = 1; k < n; k++) {
+					gpuSectionMs[k].push_back((ts[k] - ts[k-1]) * timestampPeriodNs * 1e-6);
+				}
+				gpuSectionMs[0].push_back((ts[n-1] - ts[0]) * timestampPeriodNs * 1e-6);
+			}
+		}
+		t0 = clk::now();
+	}
+
 	uint32_t imageIndex;
-	
+
 	VkResult result = vkAcquireNextImageKHR(device, swapChain, UINT64_MAX,
 			imageAvailableSemaphores[currentFrame], VK_NULL_HANDLE, &imageIndex);
 
@@ -1985,14 +2112,33 @@ void BaseProject::drawFrame() {
 						VK_TRUE, UINT64_MAX);
 	}
 	imagesInFlight[imageIndex] = inFlightFences[currentFrame];
-	
+
+	if(profile) { cpuPhaseMs[PH_ACQUIRE].push_back(msSince(t0)); t0 = clk::now(); }
+
+	// From here on, the GPU is no longer using the resources of frame "currentFrame"
 	updateUniformBuffer(imageIndex);
-	
-	std::vector<VkCommandBuffer> buffers = {};
-	updateCommandBuffers(buffers, imageIndex);
-	
+	if(profile) { cpuPhaseMs[PH_UPDATE].push_back(msSince(t0)); t0 = clk::now(); }
+
+	VkCommandBuffer cb = frameCommandBuffers[currentFrame];
+	vkResetCommandBuffer(cb, 0);
+	VkCommandBufferBeginInfo beginInfo{};
+	beginInfo.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO;
+	beginInfo.flags = VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT;
+	if (vkBeginCommandBuffer(cb, &beginInfo) != VK_SUCCESS) {
+		throw std::runtime_error("failed to begin recording command buffer!");
+	}
+	usedTimestamps[currentFrame] = 0;
+	if(timestampPool != VK_NULL_HANDLE) {
+		vkCmdResetQueryPool(cb, timestampPool, (uint32_t)(currentFrame * MAX_GPU_TIMESTAMPS), MAX_GPU_TIMESTAMPS);
+	}
+	recordCommandBuffer(cb, imageIndex);
+	if (vkEndCommandBuffer(cb) != VK_SUCCESS) {
+		throw std::runtime_error("failed to record command buffer!");
+	}
+	if(profile) { cpuPhaseMs[PH_RECORD].push_back(msSince(t0)); t0 = clk::now(); }
+
 	VkSubmitInfo submitInfo{};
-	
+
 	submitInfo.sType = VK_STRUCTURE_TYPE_SUBMIT_INFO;
 	VkSemaphore waitSemaphores[] = {imageAvailableSemaphores[currentFrame]};
 	VkPipelineStageFlags waitStages[] =
@@ -2000,31 +2146,39 @@ void BaseProject::drawFrame() {
 	submitInfo.waitSemaphoreCount = 1;
 	submitInfo.pWaitSemaphores = waitSemaphores;
 	submitInfo.pWaitDstStageMask = waitStages;
-	submitInfo.commandBufferCount = buffers.size();
-	submitInfo.pCommandBuffers = buffers.data();
-	VkSemaphore signalSemaphores[] = {renderFinishedSemaphores[currentFrame]};
+	submitInfo.commandBufferCount = 1;
+	submitInfo.pCommandBuffers = &cb;
+	VkSemaphore signalSemaphores[] = {renderFinishedSemaphores[imageIndex]};
 	submitInfo.signalSemaphoreCount = 1;
 	submitInfo.pSignalSemaphores = signalSemaphores;
-	
+
 	vkResetFences(device, 1, &inFlightFences[currentFrame]);
 
 	if (vkQueueSubmit(graphicsQueue, 1, &submitInfo,
 			inFlightFences[currentFrame]) != VK_SUCCESS) {
 		throw std::runtime_error("failed to submit draw command buffer!");
 	}
-	
+
+	if(profile) { cpuPhaseMs[PH_SUBMIT].push_back(msSince(t0)); t0 = clk::now(); }
+
+	if(frameCounter == benchShotFrame && !benchShot.empty()) {
+		vkDeviceWaitIdle(device);
+		saveScreenshotBuf(benchShot.c_str(), imageIndex);
+	}
+
 	VkPresentInfoKHR presentInfo{};
 	presentInfo.sType = VK_STRUCTURE_TYPE_PRESENT_INFO_KHR;
 	presentInfo.waitSemaphoreCount = 1;
 	presentInfo.pWaitSemaphores = signalSemaphores;
-	
+
 	VkSwapchainKHR swapChains[] = {swapChain};
 	presentInfo.swapchainCount = 1;
 	presentInfo.pSwapchains = swapChains;
 	presentInfo.pImageIndices = &imageIndex;
 	presentInfo.pResults = nullptr; // Optional
-	
+
 	result = vkQueuePresentKHR(presentQueue, &presentInfo);
+	if(profile) { cpuPhaseMs[PH_PRESENT].push_back(msSince(t0)); }
 
 	if (result == VK_ERROR_OUT_OF_DATE_KHR || result == VK_SUBOPTIMAL_KHR ||
 		framebufferResized) {
@@ -2033,34 +2187,62 @@ void BaseProject::drawFrame() {
 	} else if (result != VK_SUCCESS) {
 		throw std::runtime_error("failed to present swap chain image!");
 	}
-	
+
 	currentFrame = (currentFrame + 1) % MAX_FRAMES_IN_FLIGHT;
+
+	// ---- frame time statistics (benchmark mode / CG_STATS=1) ----
+	auto nowTP = std::chrono::high_resolution_clock::now();
+	if(frameCounter > 0) {
+		double ft = std::chrono::duration<double, std::milli>(nowTP - lastFrameTP).count();
+		frameTimes.push_back(ft);
+		if(profile && ft > 100.0 && !cpuPhaseMs[PH_PRESENT].empty()) {
+			// Report where the time of a very slow frame was spent
+			const char *names[PH_COUNT] = {"waitFence", "acquire", "update", "record", "submit", "present"};
+			std::cout << "SLOW FRAME " << frameCounter << ": " << ft << " ms ->";
+			for(int i = 0; i < PH_COUNT; i++) std::cout << " " << names[i] << "=" << cpuPhaseMs[i].back();
+			std::cout << std::endl;
+		}
+	}
+	lastFrameTP = nowTP;
+	frameCounter++;
+	if(benchFrames > 0 && frameCounter >= benchFrames) {
+		reportFrameStats("BENCH", 120);	// skip the first frames (warm-up)
+		glfwSetWindowShouldClose(window, GLFW_TRUE);
+	} else if(printStats && frameTimes.size() >= 300) {
+		reportFrameStats("STATS", 0);
+		frameTimes.clear();
+	}
 }
 
 void BaseProject::recreateSwapChain() {
 	int width = 0, height = 0;
 	glfwGetFramebufferSize(window, &width, &height);
-	
+
 	while (width == 0 || height == 0) {
 		glfwGetFramebufferSize(window, &width, &height);
 		glfwWaitEvents();
 	}
 
 	vkDeviceWaitIdle(device);
-	
+
 	cleanupSwapChain();
 
 	createSwapChain();
 	createImageViews();
 
-	createDescriptorPool();			
+	createDescriptorPool();
 	pipelinesAndDescriptorSetsInit();
 
-	resetCommandBuffers();
+	// The number of swap-chain images may have changed: recreate the per-image semaphores
+	for (auto s : renderFinishedSemaphores) vkDestroySemaphore(device, s, nullptr);
+	VkSemaphoreCreateInfo semaphoreInfo{};
+	semaphoreInfo.sType = VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO;
+	renderFinishedSemaphores.resize(swapChainImages.size());
+	for (auto &s : renderFinishedSemaphores) vkCreateSemaphore(device, &semaphoreInfo, nullptr, &s);
+	imagesInFlight.assign(swapChainImages.size(), VK_NULL_HANDLE);
 }
 
 void BaseProject::cleanupSwapChain() {
-//		clearCommandBuffers();
 			
 	pipelinesAndDescriptorSetsCleanup();
 
@@ -2079,16 +2261,22 @@ void BaseProject::cleanup() {
 	localCleanup();
 	
 	for (size_t i = 0; i < MAX_FRAMES_IN_FLIGHT; i++) {
-		vkDestroySemaphore(device, renderFinishedSemaphores[i], nullptr);
 		vkDestroySemaphore(device, imageAvailableSemaphores[i], nullptr);
 		vkDestroyFence(device, inFlightFences[i], nullptr);
 	}
-	
+	for (auto s : renderFinishedSemaphores) {
+		vkDestroySemaphore(device, s, nullptr);
+	}
+
+	if(timestampPool != VK_NULL_HANDLE) vkDestroyQueryPool(device, timestampPool, nullptr);
+	vkFreeCommandBuffers(device, commandPool, (uint32_t)frameCommandBuffers.size(), frameCommandBuffers.data());
 	vkDestroyCommandPool(device, commandPool, nullptr);
 	
 	vkDestroyDevice(device, nullptr);
 	
-	DestroyDebugUtilsMessengerEXT(instance, debugMessenger, nullptr);
+	if(enableValidationLayers) {
+		DestroyDebugUtilsMessengerEXT(instance, debugMessenger, nullptr);
+	}
 	
 	vkDestroySurfaceKHR(instance, surface, nullptr);
 	vkDestroyInstance(instance, nullptr);
@@ -2147,16 +2335,17 @@ void BaseProject::getSixAxis(float &deltaT,
 				(currentTime - startTime).count();
 	deltaT = time - lastTime;
 	lastTime = time;
+	if(benchFrames > 0) {
+		deltaT = 1.0f / 60.0f;	// benchmark mode: deterministic fixed time step
+	}
 
 	static double old_xpos = 0, old_ypos = 0;
-	double xpos, ypos;
-	glfwGetCursorPos(window, &xpos, &ypos);
+	double xpos = cursorX, ypos = cursorY;	// updated by cursorPosCallback (no X server round-trip)
 	double m_dx = xpos - old_xpos;
 	double m_dy = ypos - old_ypos;
 	old_xpos = xpos; old_ypos = ypos;
 
 	const float MOUSE_RES = 10.0f;				
-	glfwSetInputMode(window, GLFW_STICKY_MOUSE_BUTTONS, GLFW_TRUE);
 	if(glfwGetMouseButton(window, GLFW_MOUSE_BUTTON_LEFT) == GLFW_PRESS) {
 		r.y = -m_dx / MOUSE_RES;
 		r.x = -m_dy / MOUSE_RES;
@@ -2342,7 +2531,7 @@ void BaseProject::vulkanDevice_flushCommandBuffer(VkCommandBuffer commandBuffer,
 	vkDestroyFence(device, fence, nullptr);
 	if (freeCmd)
 	{
-		clearCommandBuffers();
+		vkFreeCommandBuffers(device, pool, 1, &commandBuffer);
 	}
 }	
 
@@ -2396,6 +2585,38 @@ void BaseProject::vks_tools_insertImageMemoryBarrier(
 		0, nullptr,
 		0, nullptr,
 		1, &imageMemoryBarrier);
+}
+
+// Screenshot via image->buffer copy (works on drivers without linear host-visible images, e.g. Dozen)
+void BaseProject::saveScreenshotBuf(const char *filename, int imageIndex) {
+	uint32_t width = swapChainExtent.width, height = swapChainExtent.height;
+	VkDeviceSize size = (VkDeviceSize)width * height * 4;
+	VkBuffer buf; VkDeviceMemory mem;
+	createBuffer(size, VK_BUFFER_USAGE_TRANSFER_DST_BIT,
+				 VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT, buf, mem);
+	VkCommandBuffer cb = beginSingleTimeCommands();
+	VkImageMemoryBarrier b{VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER};
+	b.srcAccessMask = VK_ACCESS_MEMORY_READ_BIT; b.dstAccessMask = VK_ACCESS_TRANSFER_READ_BIT;
+	b.oldLayout = VK_IMAGE_LAYOUT_PRESENT_SRC_KHR; b.newLayout = VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL;
+	b.srcQueueFamilyIndex = b.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
+	b.image = swapChainImages[imageIndex]; b.subresourceRange = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1};
+	vkCmdPipelineBarrier(cb, VK_PIPELINE_STAGE_ALL_COMMANDS_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT, 0, 0, nullptr, 0, nullptr, 1, &b);
+	VkBufferImageCopy r{}; r.imageSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1}; r.imageExtent = {width, height, 1};
+	vkCmdCopyImageToBuffer(cb, swapChainImages[imageIndex], VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, buf, 1, &r);
+	b.srcAccessMask = VK_ACCESS_TRANSFER_READ_BIT; b.dstAccessMask = VK_ACCESS_MEMORY_READ_BIT;
+	b.oldLayout = VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL; b.newLayout = VK_IMAGE_LAYOUT_PRESENT_SRC_KHR;
+	vkCmdPipelineBarrier(cb, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT, 0, 0, nullptr, 0, nullptr, 1, &b);
+	endSingleTimeCommands(cb);
+	unsigned char *data; vkMapMemory(device, mem, 0, size, 0, (void**)&data);
+	bool bgr = swapChainImageFormat == VK_FORMAT_B8G8R8A8_SRGB || swapChainImageFormat == VK_FORMAT_B8G8R8A8_UNORM;
+	std::vector<unsigned char> rgb((size_t)width * height * 3);
+	for(size_t i = 0; i < (size_t)width * height; i++) {
+		rgb[3*i+0] = data[4*i + (bgr ? 2 : 0)]; rgb[3*i+1] = data[4*i+1]; rgb[3*i+2] = data[4*i + (bgr ? 0 : 2)];
+	}
+	vkUnmapMemory(device, mem);
+	stbi_write_png(filename, width, height, 3, rgb.data(), width * 3);
+	vkDestroyBuffer(device, buf, nullptr); vkFreeMemory(device, mem, nullptr);
+	std::cout << "Screenshot saved to " << filename << std::endl;
 }
 
 void BaseProject::saveScreenshot(const char *filename, int currentBuffer) {
@@ -3300,33 +3521,16 @@ std::cout << model.nodes[0].scale.size() << "\n";
 	makeGLTFwm(&model.nodes[0]);
 }
 
+// PERFORMANCE: vertex and index data now live in device-local (video) memory, uploaded once
+// through a staging buffer, instead of host-visible system memory read over PCIe at every draw.
 void Model::createVertexBuffer() {
-//	VkDeviceSize bufferSize = sizeof(vertices[0]) * vertices.size();
-	VkDeviceSize bufferSize = vertices.size();
-
-	BP->createBuffer(bufferSize, VK_BUFFER_USAGE_VERTEX_BUFFER_BIT, 
-						VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT |
-						VK_MEMORY_PROPERTY_HOST_COHERENT_BIT,
-						vertexBuffer, vertexBufferMemory);
-
-	void* data;
-	vkMapMemory(BP->device, vertexBufferMemory, 0, bufferSize, 0, &data);
-	memcpy(data, vertices.data(), (size_t) bufferSize);
-	vkUnmapMemory(BP->device, vertexBufferMemory);			
+	BP->createDeviceLocalBuffer(vertices.data(), vertices.size(), VK_BUFFER_USAGE_VERTEX_BUFFER_BIT,
+								vertexBuffer, vertexBufferMemory);
 }
 
 void Model::createIndexBuffer() {
-	VkDeviceSize bufferSize = sizeof(indices[0]) * indices.size();
-
-	BP->createBuffer(bufferSize, VK_BUFFER_USAGE_INDEX_BUFFER_BIT,
-							 VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT |
-							 VK_MEMORY_PROPERTY_HOST_COHERENT_BIT,
-							 indexBuffer, indexBufferMemory);
-
-	void* data;
-	vkMapMemory(BP->device, indexBufferMemory, 0, bufferSize, 0, &data);
-	memcpy(data, indices.data(), (size_t) bufferSize);
-	vkUnmapMemory(BP->device, indexBufferMemory);
+	BP->createDeviceLocalBuffer(indices.data(), sizeof(indices[0]) * indices.size(), VK_BUFFER_USAGE_INDEX_BUFFER_BIT,
+								indexBuffer, indexBufferMemory);
 }
 
 void Model::initMesh(BaseProject *bp, VertexDescriptor *vd, bool printDebug) {
@@ -3355,8 +3559,10 @@ void Model::init(BaseProject *bp, VertexDescriptor *vd, std::string file, ModelT
 		loadModelGLTF(file, true);
 	}
 	
-	createVertexBuffer();
-	createIndexBuffer();
+	if(createGPUBuffers) {
+		createVertexBuffer();
+		createIndexBuffer();
+	}
 }
 
 void Model::initFromAsset(BaseProject *bp, VertexDescriptor *vd, AssetFile *AF, std::string AN, int Mid, std::string NN) {
@@ -3410,11 +3616,14 @@ void Model::initFromAsset(BaseProject *bp, VertexDescriptor *vd, AssetFile *AF, 
 	    break;
 	}
 
-	createVertexBuffer();
-	createIndexBuffer();
+	if(createGPUBuffers) {
+		createVertexBuffer();
+		createIndexBuffer();
+	}
 }
 
 void Model::cleanup() {
+	if(!createGPUBuffers) return;
    	vkDestroyBuffer(BP->device, indexBuffer, nullptr);
    	vkFreeMemory(BP->device, indexBufferMemory, nullptr);
 	vkDestroyBuffer(BP->device, vertexBuffer, nullptr);
@@ -3436,14 +3645,65 @@ void Model::bind(VkCommandBuffer commandBuffer) {
 
 
 
+std::unordered_map<std::string, Texture::DecodedImage> Texture::decodedCache;
+std::mutex Texture::decodedCacheMutex;
+
+void Texture::predecode(const std::vector<std::string> &files) {
+	std::vector<std::string> todo;
+	{
+		std::lock_guard<std::mutex> lock(decodedCacheMutex);
+		for(auto &f : files) {
+			if(decodedCache.find(f) == decodedCache.end() &&
+			   std::find(todo.begin(), todo.end(), f) == todo.end()) {
+				todo.push_back(f);
+			}
+		}
+	}
+	std::atomic<size_t> next{0};
+	unsigned nThreads = std::max(1u, std::min<unsigned>(std::thread::hardware_concurrency(), (unsigned)todo.size()));
+	std::vector<std::thread> workers;
+	for(unsigned t = 0; t < nThreads; t++) {
+		workers.emplace_back([&]() {
+			for(size_t i = next++; i < todo.size(); i = next++) {
+				DecodedImage D;
+				D.pixels = stbi_load(todo[i].c_str(), &D.w, &D.h, &D.ch, STBI_rgb_alpha);
+				if(D.pixels != nullptr) {
+					std::lock_guard<std::mutex> lock(decodedCacheMutex);
+					decodedCache[todo[i]] = D;
+				}
+			}
+		});
+	}
+	for(auto &w : workers) w.join();
+}
+
+void Texture::clearDecodedCache() {
+	std::lock_guard<std::mutex> lock(decodedCacheMutex);
+	for(auto &e : decodedCache) stbi_image_free(e.second.pixels);
+	decodedCache.clear();
+}
+
 void Texture::createTextureImage(std::vector<std::string>files, VkFormat Fmt) {
 	int texWidth, texHeight, texChannels;
 	int curWidth = -1, curHeight = -1, curChannels = -1;
 	stbi_uc* pixels[maxImgs];
 	
 	for(int i = 0; i < imgs; i++) {
-	 	pixels[i] = stbi_load(files[i].c_str(), &texWidth, &texHeight,
-						&texChannels, STBI_rgb_alpha);
+		// Use the pixels decoded in parallel by predecode(), if available
+		pixels[i] = nullptr;
+		{
+			std::lock_guard<std::mutex> lock(decodedCacheMutex);
+			auto it = decodedCache.find(files[i]);
+			if(it != decodedCache.end()) {
+				pixels[i] = it->second.pixels;
+				texWidth = it->second.w; texHeight = it->second.h; texChannels = it->second.ch;
+				decodedCache.erase(it);
+			}
+		}
+		if(pixels[i] == nullptr) {
+	 		pixels[i] = stbi_load(files[i].c_str(), &texWidth, &texHeight,
+							&texChannels, STBI_rgb_alpha);
+		}
 		if (!pixels[i]) {
 			std::cout << "Not found: " << files[i] << "\n";
 			throw std::runtime_error("failed to load texture image!");
@@ -3484,6 +3744,11 @@ void Texture::createTextureImage(std::vector<std::string>files, VkFormat Fmt) {
 	}
 	vkUnmapMemory(BP->device, stagingBufferMemory);
 	
+	VkFormatProperties formatProperties;
+	vkGetPhysicalDeviceFormatProperties(BP->physicalDevice, Fmt, &formatProperties);
+	if (!(formatProperties.optimalTilingFeatures & VK_FORMAT_FEATURE_SAMPLED_IMAGE_FILTER_LINEAR_BIT)) {
+		throw std::runtime_error("texture image format does not support linear blitting!");
+	}
 	
 	BP->createImage(texWidth, texHeight, mipLevels, imgs, VK_SAMPLE_COUNT_1_BIT, Fmt,
 				VK_IMAGE_TILING_OPTIMAL, VK_IMAGE_USAGE_TRANSFER_SRC_BIT |
@@ -3491,14 +3756,28 @@ void Texture::createTextureImage(std::vector<std::string>files, VkFormat Fmt) {
 				imgs == 6 ? VK_IMAGE_CREATE_CUBE_COMPATIBLE_BIT : 0,
 				VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT, textureImage,
 				textureImageMemory);
-				
-	BP->transitionImageLayout(textureImage, Fmt,
-			VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, mipLevels, imgs);
-	BP->copyBufferToImage(stagingBuffer, textureImage,
-			static_cast<uint32_t>(texWidth), static_cast<uint32_t>(texHeight), imgs);
 
-	BP->generateMipmaps(textureImage, Fmt,
-					texWidth, texHeight, mipLevels, imgs);
+	// PERFORMANCE (loading): layout transition, copy and mipmap generation are recorded in a single
+	// command buffer, with one submission and one wait (instead of three full queue stalls)
+	VkCommandBuffer cb = BP->beginSingleTimeCommands();
+	VkImageMemoryBarrier barrier{};
+	barrier.sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER;
+	barrier.oldLayout = VK_IMAGE_LAYOUT_UNDEFINED;
+	barrier.newLayout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL;
+	barrier.srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
+	barrier.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
+	barrier.image = textureImage;
+	barrier.subresourceRange = {VK_IMAGE_ASPECT_COLOR_BIT, 0, mipLevels, 0, (uint32_t)imgs};
+	barrier.srcAccessMask = 0;
+	barrier.dstAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
+	vkCmdPipelineBarrier(cb, VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT, 0,
+						 0, nullptr, 0, nullptr, 1, &barrier);
+	VkBufferImageCopy region{};
+	region.imageSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, (uint32_t)imgs};
+	region.imageExtent = {(uint32_t)texWidth, (uint32_t)texHeight, 1};
+	vkCmdCopyBufferToImage(cb, stagingBuffer, textureImage, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &region);
+	BP->recordGenerateMipmaps(cb, textureImage, Fmt, texWidth, texHeight, mipLevels, imgs);
+	BP->endSingleTimeCommands(cb);
 
 	vkDestroyBuffer(BP->device, stagingBuffer, nullptr);
 	vkFreeMemory(BP->device, stagingBufferMemory, nullptr);
@@ -3927,6 +4206,8 @@ std::vector <AttachmentProperties> *RenderPass::getStandardAttchmentsProperties(
 			VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL }
 	};
 
+	// PERFORMANCE: the multisampled color and depth buffers are only needed during the pass
+	// (the color is resolved into the swap-chain image), so they are not stored (STORE_OP_DONT_CARE)
 	static std::vector <AttachmentProperties> SurfaceAADepth = {
 		{COLOR_AT, BP->swapChainImageFormat, VK_IMAGE_USAGE_TRANSIENT_ATTACHMENT_BIT |
 			VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT,
@@ -3934,7 +4215,7 @@ std::vector <AttachmentProperties> *RenderPass::getStandardAttchmentsProperties(
 			{.color = {.float32 = {0.0f,0.0f,0.0f,1.0f}}},
 			BP->msaaSamples,
 			VK_ATTACHMENT_LOAD_OP_CLEAR,
-			VK_ATTACHMENT_STORE_OP_STORE,
+			VK_ATTACHMENT_STORE_OP_DONT_CARE,
 			VK_ATTACHMENT_LOAD_OP_DONT_CARE,
 			VK_ATTACHMENT_STORE_OP_DONT_CARE,
 			VK_IMAGE_LAYOUT_UNDEFINED,
@@ -3946,7 +4227,7 @@ std::vector <AttachmentProperties> *RenderPass::getStandardAttchmentsProperties(
 			{.depthStencil = {1.0f,0}},
 			BP->msaaSamples,
 			VK_ATTACHMENT_LOAD_OP_CLEAR,
-			VK_ATTACHMENT_STORE_OP_STORE,
+			VK_ATTACHMENT_STORE_OP_DONT_CARE,
 			VK_ATTACHMENT_LOAD_OP_DONT_CARE,
 			VK_ATTACHMENT_STORE_OP_DONT_CARE,
 			VK_IMAGE_LAYOUT_UNDEFINED,
@@ -4214,7 +4495,7 @@ void Pipeline::create(RenderPass *RP) {
 	VkPipelineMultisampleStateCreateInfo multisampling{};
 	multisampling.sType =
 			VK_STRUCTURE_TYPE_PIPELINE_MULTISAMPLE_STATE_CREATE_INFO;
-	multisampling.sampleShadingEnable = VK_TRUE;
+	multisampling.sampleShadingEnable = (sampleShading && samples != VK_SAMPLE_COUNT_1_BIT) ? VK_TRUE : VK_FALSE;
 	multisampling.rasterizationSamples = samples;
 	multisampling.minSampleShading = 1.0f; // Optional
 	multisampling.pSampleMask = nullptr; // Optional
@@ -4392,40 +4673,35 @@ void DescriptorSet::init(BaseProject *bp, DescriptorSetLayout *DSL,
 	
 	int size = DSL->Bindings.size();
 	int imgInfoSize = DSL->imgInfoSize;
-//std::cout << "imgInfoSize: " << imgInfoSize << "(" << size << ")\n";
-	
-	uniformBuffers.resize(size);
-	uniformBuffersMemory.resize(size);
-	toFree.resize(size);
+	int nImg = BP->swapChainImages.size();
 
+	// All the uniform blocks (for all the bindings and all the swap-chain images) are packed in a
+	// single buffer, respecting the minimum offset alignment required by the device
+	VkDeviceSize align = std::max<VkDeviceSize>(16, BP->deviceProperties.limits.minUniformBufferOffsetAlignment);
+	VkDeviceSize total = 0;
+	uniformOffsets.assign(size, std::vector<VkDeviceSize>(nImg, 0));
 	for (int j = 0; j < size; j++) {
-		uniformBuffers[j].resize(BP->swapChainImages.size());
-		uniformBuffersMemory[j].resize(BP->swapChainImages.size());
-//std::cout << j << " " << (DSL->Bindings[j].type) << "\n";
 		if(DSL->Bindings[j].type == VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER) {
-//std::cout << "Uniform size: " << DSL->Bindings[j].linkSize << "\n";
-			for (size_t i = 0; i < BP->swapChainImages.size(); i++) {
-				VkDeviceSize bufferSize = DSL->Bindings[j].linkSize;
-				BP->createBuffer(bufferSize, VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT,
-									 	 VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT |
-									 	 VK_MEMORY_PROPERTY_HOST_COHERENT_BIT,
-									 	 uniformBuffers[j][i], uniformBuffersMemory[j][i]);
+			for (int i = 0; i < nImg; i++) {
+				uniformOffsets[j][i] = total;
+				total += (DSL->Bindings[j].linkSize + align - 1) / align * align;
 			}
-			toFree[j] = true;
-		} else {
-			toFree[j] = false;
 		}
 	}
+	if(total > 0) {
+		BP->createBuffer(total, VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT,
+						 VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT,
+						 uniformBuffer, uniformBufferMemory);
+		vkMapMemory(BP->device, uniformBufferMemory, 0, total, 0, (void **)&uniformMapped);
+	}
 	
-	std::vector<VkDescriptorSetLayout> layouts(BP->swapChainImages.size(),
-											   DSL->descriptorSetLayout);
+	std::vector<VkDescriptorSetLayout> layouts(nImg, DSL->descriptorSetLayout);
 	VkDescriptorSetAllocateInfo allocInfo{};
 	allocInfo.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO;
 	allocInfo.descriptorPool = BP->descriptorPool;
-	allocInfo.descriptorSetCount = static_cast<uint32_t>(BP->swapChainImages.size());
+	allocInfo.descriptorSetCount = static_cast<uint32_t>(nImg);
 	allocInfo.pSetLayouts = layouts.data();
-//std::cout << "Allocating\n";	
-	descriptorSets.resize(BP->swapChainImages.size());
+	descriptorSets.resize(nImg);
 	
 	VkResult result = vkAllocateDescriptorSets(BP->device, &allocInfo,
 										descriptorSets.data());
@@ -4434,18 +4710,14 @@ void DescriptorSet::init(BaseProject *bp, DescriptorSetLayout *DSL,
 		throw std::runtime_error("failed to allocate descriptor sets!");
 	}
 	
-	for (size_t i = 0; i < BP->swapChainImages.size(); i++) {
-//std::cout << "Consdering swap chain image " << i << "\n";	
-
+	for (int i = 0; i < nImg; i++) {
 		std::vector<VkWriteDescriptorSet> descriptorWrites(size);
 		std::vector<VkDescriptorBufferInfo> bufferInfo(size);
 		std::vector<VkDescriptorImageInfo> imageInfo(imgInfoSize);
 		for (int j = 0; j < size; j++) {
-//std::cout << "Consdering binding " << j << "\n";	
 			if(DSL->Bindings[j].type == VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER) {
-//std::cout << "Writing uniform buffer " << j <<"\n";			
-				bufferInfo[j].buffer = uniformBuffers[j][i];
-				bufferInfo[j].offset = 0;
+				bufferInfo[j].buffer = uniformBuffer;
+				bufferInfo[j].offset = uniformOffsets[j][i];
 				bufferInfo[j].range = DSL->Bindings[j].linkSize;
 				
 				descriptorWrites[j].sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
@@ -4456,18 +4728,10 @@ void DescriptorSet::init(BaseProject *bp, DescriptorSetLayout *DSL,
 				descriptorWrites[j].descriptorCount = DSL->Bindings[j].count;
 				descriptorWrites[j].pBufferInfo = &bufferInfo[j];
 			} else if(DSL->Bindings[j].type == VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER) {
-//std::cout << "Writing combined image sampler " << j << ", count " << DSL->Bindings[j].count << ", link " << DSL->Bindings[j].linkSize << "\n";
 				for(int k = 0; k < DSL->Bindings[j].count; k++) {
 					int h = DSL->Bindings[j].linkSize + k;
-//std::cout << k << " " << h << " " << (&VaSs[h]) << "\n";
-					VkDescriptorImageInfo VaS = VaSs[h];
-//std::cout << VaS.imageView << " " << VaS.sampler << "\n";
-					imageInfo[h] = VaS;
-/*					imageInfo[h].imageLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
-					imageInfo[h].imageView = VaS.textureImageView;
-					imageInfo[h].sampler = VaS.textureSampler;
-*/				}
-//std::cout << "Writing descriptor sets\n";			
+					imageInfo[h] = VaSs[h];
+				}
 				descriptorWrites[j].sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
 				descriptorWrites[j].dstSet = descriptorSets[i];
 				descriptorWrites[j].dstBinding = DSL->Bindings[j].binding;
@@ -4478,7 +4742,6 @@ void DescriptorSet::init(BaseProject *bp, DescriptorSetLayout *DSL,
 				descriptorWrites[j].pImageInfo = &imageInfo[DSL->Bindings[j].linkSize];
 			}
 		}		
-//std::cout << "Updating descriptor sets\n";	
 		vkUpdateDescriptorSets(BP->device,
 						static_cast<uint32_t>(descriptorWrites.size()),
 						descriptorWrites.data(), 0, nullptr);
@@ -4486,13 +4749,13 @@ void DescriptorSet::init(BaseProject *bp, DescriptorSetLayout *DSL,
 }
 
 void DescriptorSet::cleanup() {
-	for(int j = 0; j < uniformBuffers.size(); j++) {
-		if(toFree[j]) {
-			for (size_t i = 0; i < BP->swapChainImages.size(); i++) {
-				vkDestroyBuffer(BP->device, uniformBuffers[j][i], nullptr);
-				vkFreeMemory(BP->device, uniformBuffersMemory[j][i], nullptr);
-			}
-		}
+	if(uniformBuffer != VK_NULL_HANDLE) {
+		vkUnmapMemory(BP->device, uniformBufferMemory);
+		vkDestroyBuffer(BP->device, uniformBuffer, nullptr);
+		vkFreeMemory(BP->device, uniformBufferMemory, nullptr);
+		uniformBuffer = VK_NULL_HANDLE;
+		uniformBufferMemory = VK_NULL_HANDLE;
+		uniformMapped = nullptr;
 	}
 }
 
@@ -4506,14 +4769,8 @@ void DescriptorSet::bind(VkCommandBuffer commandBuffer, Pipeline &P, int setId,
 }
 
 void DescriptorSet::map(int currentImage, void *src, int slot) {
-	void* data;
-
-	int size = Layout->Bindings[slot].linkSize;
-
-	vkMapMemory(BP->device, uniformBuffersMemory[slot][currentImage], 0,
-						size, 0, &data);
-	memcpy(data, src, size);
-	vkUnmapMemory(BP->device, uniformBuffersMemory[slot][currentImage]);	
+	// The memory is persistently mapped and host-coherent: a plain copy is enough
+	memcpy(uniformMapped + uniformOffsets[slot][currentImage], src, Layout->Bindings[slot].linkSize);
 }
 
 #endif

@@ -100,7 +100,7 @@ private:
     float moveSpeed;
     glm::vec3 moveDir;
     glm::vec3 playerPos;
-	float playerYaw;
+	float playerYaw = 0.0f;		// (was uninitialized: it happened to be 0)
 
     // Final results per frame
     glm::mat4 ViewPrj;

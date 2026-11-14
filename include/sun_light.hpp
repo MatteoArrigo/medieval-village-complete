@@ -106,7 +106,8 @@ public:
         lightProj = vulkanCorrection * glm::ortho(borders.left, borders.right, borders.bottom, borders.top, borders.near, borders.far);
 
         // Compute the light view-projection matrices for each light
-        lightVPs.reserve(lights.size());
+        // NOTE: resize (not reserve): the elements are then assigned with operator[]
+        lightVPs.resize(lights.size());
         for(int i = 0; i < lights.size(); ++i) {
             lightVPs[i] = lightProj * glm::inverse(lights[i].getRotationMatrix());
         }

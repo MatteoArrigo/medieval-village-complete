@@ -1,25 +1,8 @@
 #version 450
 #extension GL_ARB_separate_shader_objects : enable
+#extension GL_GOOGLE_include_directive : require
 
-#define MAX_JOINTS 100
-layout(set = 1, binding = 0) uniform CharUBO {
-	mat4 mvpMat[MAX_JOINTS];
-	mat4 mMat[MAX_JOINTS];
-	mat4 nMat[MAX_JOINTS];
-	int jointsCount;
-} charUbo;
-
-layout(set = 1, binding = 1) uniform ShadowClipUBO {
-	mat4 lightVP;
-
-/** Debug vector for shadow map rendering.
-	 * If debug.x == 1.0, the character renders the greyscale version of the shadow coefficient used for shadow computations
-	 * If debug.x == 2.0, the character renders only (almost-)white if lit by at least one torch, black otherwise
-	 * If debug.y == 1.0, the light's clip space is visualized instead of the basic perspective view
-	 */
-	vec4 debug;
-} shadowClipUbo;
-
+#include "common.glsl"
 
 layout(location = 0) in vec3 inPosition;
 layout(location = 1) in vec3 inNorm;
@@ -35,49 +18,55 @@ layout(location = 3) out vec4 fragTan;
 layout(location = 4) out int toBeDiscarded;
 
 layout(location = 5) out vec4 fragPosLightSpace;
-layout(location = 6) out vec4 debug;
+// Per-object material factors: x = metallic factor, y = roughness factor
+layout(location = 6) flat out vec2 matMR;
 
 void main() {
-	if(	inJointIndex.x >= charUbo.jointsCount ||
-		inJointIndex.y >= charUbo.jointsCount ||
-		inJointIndex.z >= charUbo.jointsCount ||
-		inJointIndex.w >= charUbo.jointsCount
+	ObjectData obj = objects[OBJECT_INDEX];
+	int base = obj.i0.x;			// first joint of this character in the Joints buffer
+	uint jointsCount = uint(obj.i0.y);
+	matMR = vec2(obj.f0.a, obj.f1.a);
+
+	if(	inJointIndex.x >= jointsCount ||
+		inJointIndex.y >= jointsCount ||
+		inJointIndex.z >= jointsCount ||
+		inJointIndex.w >= jointsCount
 	) {
 		toBeDiscarded = 1;
+		gl_Position = vec4(0.0);
 		return;
 	} else
 		toBeDiscarded = 0;
 
-	gl_Position = inJointWeight.x * charUbo.mvpMat[inJointIndex.x] * vec4(inPosition, 1.0);
-	fragPos = inJointWeight.x * (charUbo.mMat[inJointIndex.x] * vec4(inPosition, 1.0)).xyz;
-	fragNorm = inJointWeight.x * (charUbo.nMat[inJointIndex.x] * vec4(inNorm, 0.0)).xyz;
+	JointData J0 = joints[base + int(inJointIndex.x)];
+	JointData J1 = joints[base + int(inJointIndex.y)];
+	JointData J2 = joints[base + int(inJointIndex.z)];
+	JointData J3 = joints[base + int(inJointIndex.w)];
+	vec4 p = vec4(inPosition, 1.0);
 
-	gl_Position += inJointWeight.y * charUbo.mvpMat[inJointIndex.y] * vec4(inPosition, 1.0);
-	fragPos += inJointWeight.y * (charUbo.mMat[inJointIndex.y] * vec4(inPosition, 1.0)).xyz;
-	fragNorm += inJointWeight.y * (charUbo.nMat[inJointIndex.y] * vec4(inNorm, 0.0)).xyz;
+	// Linear blend skinning. The weighted sum of the transformed positions is computed once and then
+	// projected (the view-projection is linear, so this is equal to summing the projected positions)
+	vec4 skinnedPos = inJointWeight.x * (J0.model * p) +
+					  inJointWeight.y * (J1.model * p) +
+					  inJointWeight.z * (J2.model * p) +
+					  inJointWeight.w * (J3.model * p);
 
-	gl_Position += inJointWeight.z * charUbo.mvpMat[inJointIndex.z] * vec4(inPosition, 1.0);
-	fragPos += inJointWeight.z * (charUbo.mMat[inJointIndex.z] * vec4(inPosition, 1.0)).xyz;
-	fragNorm += inJointWeight.z * (charUbo.nMat[inJointIndex.z] * vec4(inNorm, 0.0)).xyz;
+	gl_Position = frame.viewProj * skinnedPos;
+	fragPos = skinnedPos.xyz;
+	fragNorm = inJointWeight.x * (J0.normal * vec4(inNorm, 0.0)).xyz +
+			   inJointWeight.y * (J1.normal * vec4(inNorm, 0.0)).xyz +
+			   inJointWeight.z * (J2.normal * vec4(inNorm, 0.0)).xyz +
+			   inJointWeight.w * (J3.normal * vec4(inNorm, 0.0)).xyz;
 
-	gl_Position += inJointWeight.w * charUbo.mvpMat[inJointIndex.w] * vec4(inPosition, 1.0);
-	fragPos += inJointWeight.w * (charUbo.mMat[inJointIndex.w] * vec4(inPosition, 1.0)).xyz;
-	fragNorm += inJointWeight.w * (charUbo.nMat[inJointIndex.w] * vec4(inNorm, 0.0)).xyz;
-
-	fragPosLightSpace =
-		inJointWeight.x * shadowClipUbo.lightVP * charUbo.mMat[inJointIndex.x] * vec4(inPosition, 1.0) +
-		inJointWeight.y * shadowClipUbo.lightVP * charUbo.mMat[inJointIndex.y] * vec4(inPosition, 1.0) +
-		inJointWeight.z * shadowClipUbo.lightVP * charUbo.mMat[inJointIndex.z] * vec4(inPosition, 1.0) +
-		inJointWeight.w * shadowClipUbo.lightVP * charUbo.mMat[inJointIndex.w] * vec4(inPosition, 1.0);
-    debug = shadowClipUbo.debug;
+	fragPosLightSpace = frame.lightVP * skinnedPos;
 
 	fragUV = inUV;
 
 	vec3 tanTmp = vec3(0.0);
-	tanTmp += inJointWeight.x * (mat3(charUbo.mMat[inJointIndex.x]) * inTangent.xyz);
-	tanTmp += inJointWeight.y * (mat3(charUbo.mMat[inJointIndex.y]) * inTangent.xyz);
-	tanTmp += inJointWeight.z * (mat3(charUbo.mMat[inJointIndex.z]) * inTangent.xyz);
-	tanTmp += inJointWeight.w * (mat3(charUbo.mMat[inJointIndex.w]) * inTangent.xyz);
+	tanTmp += inJointWeight.x * (mat3(J0.model) * inTangent.xyz);
+	tanTmp += inJointWeight.y * (mat3(J1.model) * inTangent.xyz);
+	tanTmp += inJointWeight.z * (mat3(J2.model) * inTangent.xyz);
+	tanTmp += inJointWeight.w * (mat3(J3.model) * inTangent.xyz);
 	tanTmp = normalize(tanTmp);
 	fragTan = vec4(tanTmp, inTangent.w);
 }

@@ -3,7 +3,7 @@
 layout(location = 0) in vec2 fragUV; // Input UV coordinates from the vertex shader
 
 /** Albedo map used for alpha test */
-layout(set = 0, binding = 1) uniform sampler2D albedoMap;
+layout(set = 1, binding = 0) uniform sampler2D albedoMap;	// material (set 1)
 
 void main() {
     if( texture(albedoMap, fragUV).a < 0.5 ) {

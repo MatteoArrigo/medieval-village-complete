@@ -1,4 +1,5 @@
 #version 450
+#extension GL_GOOGLE_include_directive : require
 #extension GL_ARB_separate_shader_objects : enable
 /**
 This shader implements a Physically-Based Rendering (PBR) model using the Metallic-Roughness workflow.
@@ -34,34 +35,22 @@ layout(location = 3) in vec4 fragTan;
 layout(location = 4) flat in int toBeDiscarded;
 
 layout(location = 5) in vec4 fragPosLightSpace;
-layout(location = 6) in vec4 debug;
+// Per-object material factors: x = metallic factor, y = roughness factor
+layout(location = 6) flat in vec2 matMR;
 
 layout(location = 0) out vec4 outColor;
 
-// Global UBO (set=0)
-#define MAX_POINT_LIGHTS 20
-layout(set = 0, binding = 0) uniform LightModelUBO {
-    vec3 lightDir;
-    vec4 lightColor;
-    vec3 eyePos;
+// Global data (set=0)
+#include "common.glsl"
 
-    vec3 pointLightPositions[MAX_POINT_LIGHTS];
-    vec4 pointLightColors[MAX_POINT_LIGHTS];
-    int nPointLights;
-} lightUbo;
+#define debug (frame.debug)
 
-// Material factors (set=2)
-layout(set = 2, binding = 0) uniform PbrMRFactorsUBO {
-    float metallicFactor;   // scalar metallic factor
-    float roughnessFactor;  // scalar roughness factor
-} matFactors;
+// Textures (material, set = 1)
+layout(set = 1, binding = 0) uniform sampler2D diffuseMap;
+layout(set = 1, binding = 1) uniform sampler2D normalMap;
+layout(set = 1, binding = 2) uniform sampler2D specularMap;
 
-// Textures (set = 1)
-layout(set = 2, binding = 1) uniform sampler2D diffuseMap;
-layout(set = 2, binding = 2) uniform sampler2D normalMap;
-layout(set = 2, binding = 3) uniform sampler2D specularMap;
-
-layout(set = 2, binding = 4) uniform sampler2D shadowMap;
+layout(set = 1, binding = 3) uniform sampler2D shadowMap;
 
 // Constants
 const float PI = 3.14159265359;
@@ -181,8 +170,8 @@ void main() {
     } else if(debug.x == 2.0) {
         // Show only distance from one light
         // Almost-white is point near to at least one point light, black otherwise
-        for (int i = 0; i < lightUbo.nPointLights; ++i) {
-            vec3 lightPos = lightUbo.pointLightPositions[i];
+        for (int i = 0; i < frame.iparams.y; ++i) {
+            vec3 lightPos = frame.pointLightPositions[i].xyz;
             vec3 Lp = lightPos - fragPos;
             float distance = length(Lp);
             if( distance < 4.0) {
@@ -200,17 +189,17 @@ void main() {
         discard;
 
         vec3 N = getNormalFromMap();
-        vec3 V = normalize(lightUbo.eyePos - fragPos);
-        vec3 L = normalize(lightUbo.lightDir);
+        vec3 V = normalize(frame.eyePos.xyz - fragPos);
+        vec3 L = normalize(frame.lightDir.xyz);
         vec3 H = normalize(V + L);
-        vec3 R = lightUbo.lightColor.rgb; // reflect(-L, N);
+        vec3 R = frame.lightColor.rgb; // reflect(-L, N);
 
         // Sample specular map
         vec3 specColor = texture(specularMap, fragUV).rgb;
 
         // Blend between dielectric F0 and metallic F0 (which is albedo)
-        float metallicFactor = matFactors.metallicFactor;
-        float roughnessFactor = matFactors.roughnessFactor;
+        float metallicFactor = matMR.x;
+        float roughnessFactor = matMR.y;
         vec3 F0 = mix(vec3(0.04), albedo, metallicFactor);
         F0 = mix(F0, specColor, 0.5); // optional mix with specular texture
 
@@ -230,16 +219,19 @@ void main() {
 
         float NdotL = max(dot(N, L), 0.0);
         float shadow = ShadowCalculation(fragPosLightSpace);
-        vec3 irradiance = lightUbo.lightColor.rgb * NdotL;
+        vec3 irradiance = frame.lightColor.rgb * NdotL;
 
         vec3 Lo = (kD * albedo / PI + specular) * irradiance * shadow;
 
         // ===== Point lights contribution =====
-        for (int i = 0; i < lightUbo.nPointLights; ++i) {
-            vec3 L = normalize(lightUbo.pointLightPositions[i] - fragPos);
+        for (int i = 0; i < frame.iparams.y; ++i) {
+            // PERFORMANCE: a switched-off torch (black color) gives exactly zero contribution: skip it
+            // (all the torches are off during the day). The branch is uniform, hence cheap.
+            if (frame.pointLightColors[i].rgb == vec3(0.0)) continue;
+            vec3 L = normalize(frame.pointLightPositions[i].xyz - fragPos);
             vec3 H = normalize(V + L);
 
-            float distance = length(lightUbo.pointLightPositions[i] - fragPos);
+            float distance = length(frame.pointLightPositions[i].xyz - fragPos);
             float attenuation = 1.0 / (distance * distance); // simple inverse square
 
             vec3 NDF = vec3(distributionGGX(N, H, roughnessFactor));
@@ -255,7 +247,7 @@ void main() {
             kD *= 1.0 - metallicFactor;
 
             float NdotL = max(dot(N, L), 0.0);
-            vec3 irradiance = lightUbo.pointLightColors[i].rgb * NdotL * attenuation;
+            vec3 irradiance = frame.pointLightColors[i].rgb * NdotL * attenuation;
 
             Lo += (kD * albedo / PI + specular) * irradiance;
         }

@@ -1,5 +1,6 @@
 #version 450
 #extension GL_ARB_separate_shader_objects : enable
+#extension GL_GOOGLE_include_directive : require
 
 /**
  * Shadow Map Vertex Shader
@@ -14,7 +15,12 @@
  *  - Smaller z value means closer to the light source.
  * If rendered as grayscale image, the produces shaodw map will be black for points closer to the light,
 *   and white for points farther away.
+ *
+ * The light's view-projection matrix comes from the frame uniforms, the model matrix from the
+ * per-object data (see common.glsl)
  */
+
+#include "common.glsl"
 
 // VDTan vertex shader
 layout(location = 0) in vec3 inPosition;
@@ -24,17 +30,8 @@ layout(location = 3) in vec4 inTangent;
 
 layout(location = 0) out vec2 fragUV;
 
-/**
-* Uniform buffer object for passing transformation matrices.
-* This includes the light's view-projection matrix and the model matrix.
-*/
-layout(set = 0, binding = 0) uniform ShadowMapUBO {
-    mat4 lightVP;  // Light's view-projection matrix (orthographic)
-    mat4 model;    // Model matrix of the object
-} shadowMapUbo;
-
 void main() {
     // Transform vertex position from model space to light clip space
-    gl_Position = shadowMapUbo.lightVP * shadowMapUbo.model * vec4(inPosition, 1.0);
+    gl_Position = frame.lightVP * (objects[OBJECT_INDEX].model * vec4(inPosition, 1.0));
     fragUV = inUV;
 }

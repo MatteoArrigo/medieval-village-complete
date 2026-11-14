@@ -1,4 +1,5 @@
 #version 450
+#extension GL_GOOGLE_include_directive : require
 #extension GL_ARB_separate_shader_objects : enable
 
 /**
@@ -34,19 +35,10 @@ layout(location = 4) in vec3 fragBitangent;
 
 layout(location = 0) out vec4 outColor;
 
-layout(set = 2, binding = 0) uniform sampler2D albedoMap;
-layout(set = 2, binding = 1) uniform sampler2D normalMap;
+layout(set = 1, binding = 0) uniform sampler2D albedoMap;
+layout(set = 1, binding = 1) uniform sampler2D normalMap;
 
-#define MAX_POINT_LIGHTS 20
-layout(set = 0, binding = 0) uniform LightModelUBO {
-    vec3 lightDir;
-    vec4 lightColor;
-    vec3 eyePos;
-
-    vec3 pointLightPositions[MAX_POINT_LIGHTS];
-    vec4 pointLightColors[MAX_POINT_LIGHTS];
-    int nPointLights;
-} lightUbo;
+#include "common.glsl"
 
 vec3 getNormalFromMap() {
     vec3 tangentNormal = texture(normalMap, fragUV).rgb * 2.0 - 1.0;
@@ -62,8 +54,8 @@ vec3 getNormalFromMap() {
 void main() {
     vec4 albedo = texture(albedoMap, fragUV);
     vec3 normal = getNormalFromMap();
-    vec3 viewDir = normalize(lightUbo.eyePos - fragPosWorld);
-    vec3 lightDir = normalize(lightUbo.lightDir);
+    vec3 viewDir = normalize(frame.eyePos.xyz - fragPosWorld);
+    vec3 lightDir = normalize(frame.lightDir.xyz);
 
     // Alpha test for MASK mode
     if (albedo.a < 0.5)
@@ -76,9 +68,9 @@ void main() {
     // Blinn-Phong specular
     vec3 halfway = normalize(lightDir + viewDir);
     float spec = pow(max(dot(normal, halfway), 0.0), 32.0); // hardcoded shininess
-    vec3 specular = lightUbo.lightColor.rgb * spec * 0.2;
+    vec3 specular = frame.lightColor.rgb * spec * 0.2;
 
-    vec3 finalColor = (diffuse + specular) * lightUbo.lightColor.rgb;
+    vec3 finalColor = (diffuse + specular) * frame.lightColor.rgb;
 
     outColor = vec4(finalColor, 1.0);
 }

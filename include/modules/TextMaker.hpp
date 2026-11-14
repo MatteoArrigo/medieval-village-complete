@@ -1,4 +1,5 @@
 #pragma once
+#include <map>
 
 struct CharData {
 	int x;
@@ -71,11 +72,6 @@ struct TextVertex {
 };
 
 struct TextMaker;
-
-struct TextMakerAndModel {
-	TextMaker *txt;
-	Model *M;
-};
 
 struct TextColorPushConstant {
 	alignas(16) glm::vec4 Fill;
@@ -2490,27 +2486,45 @@ extern const Font mainFont = {
 extern const Font mainFont;
 #endif
 
+/*
+ * PERFORMANCE: the text overlay used to rebuild its mesh, allocate new GPU buffers and submit a
+ * brand new command buffer every time print() was called - and the application calls print()
+ * at every frame. Now:
+ *   - print() marks the text as changed only if something actually changed;
+ *   - the mesh is rebuilt on the CPU only when the text changed, and copied into persistently
+ *     mapped per-frame buffers (no GPU allocations at run time);
+ *   - the text is drawn by draw() inside the main render pass of the application
+ *     (no extra render pass, no extra command buffer).
+ */
 struct TextMaker {
-	VertexDescriptor VD;	
-	
+	VertexDescriptor VD;
+
 	BaseProject *BP;
 	int screenW, screenH;
-	int submitOrder;
 
 	DescriptorSetLayout DSL;
-	RenderPass RP;
 	Pipeline P;
-	Model *M, *oldM = nullptr;
 	Texture T;
-	DescriptorSet DS;
-	
-	std::unordered_map<int, TextBlock> Blocks = {};
+	VkDescriptorSet DS = VK_NULL_HANDLE;
+	RenderPass *targetRP = nullptr;
+
+	std::map<int, TextBlock> Blocks = {};
 	int maxTextId = 0;
-	
+
 	Font fnt = mainFont;
-	
-	bool commandBufferMustUpdate = false;
-	
+
+	// CPU copy of the text mesh, and its version
+	std::vector<TextVertex> vertices;
+	std::vector<uint32_t> indices;
+	bool meshMustUpdate = false;
+	uint64_t meshVersion = 0;
+	// Per frame-in-flight GPU copies of the mesh
+	struct FrameMesh {
+		HostBuffer vb, ib;
+		uint64_t version = ~0ull;
+	};
+	std::vector<FrameMesh> frameMeshes;
+
 	void measureText(std::string Text, int &fontId, int &w, int &h, int &nlines, int &totChars, std::vector<int> &linew, std::vector<std::string> &lines);
 	int print(float x, float y, std::string Text, int id = -1,
 			  std::string FontFace = "SS",
@@ -2523,27 +2537,24 @@ struct TextMaker {
 			  float sx = 1.0f, float sy = 1.0f);
 	void removeText(int id);
 	void removeAllText();
-	void init(BaseProject *_BP, int sW, int sH, int so = 10000);
+	/* The text is drawn inside the render pass RP (normally the main render pass of the application) */
+	void init(BaseProject *_BP, int sW, int sH, RenderPass *RP);
 	void resizeScreen(int sW, int sH);
 	void createTextDescriptorSetAndVertexLayout();
  	void createTextPipeline();
 	void pixelToScr(float x, float y, float &sx, float &sy);
 	void atlasToUV(int x, int y, Font &Fnt, float &u, float &v);void makeVertex(TextVertex *V, Font &Fnt, int px, int py, int tx, int ty);
 	void createTextMesh();
-	void createTextDescriptorSets();
 	void pipelinesAndDescriptorSetsInit();
 	void pipelinesAndDescriptorSetsCleanup();
 	void localCleanup();
-	static void populateCommandBufferAccess(VkCommandBuffer commandBuffer, int currentImage, void *Params);
-	// This is the real place where the Command Buffer is written
-    void populateCommandBuffer(VkCommandBuffer commandBuffer, int currentImage);
-	static void freeCommandBuffer(void *Params);
-	void updateCommandBuffer();
+	/* Records the draw calls of the text, inside the target render pass */
+	void draw(VkCommandBuffer commandBuffer, int frameIndex);
 };
 
 
 
-#ifdef TEXTMAKER_IMPLEMENTATION 
+#ifdef TEXTMAKER_IMPLEMENTATION
 
 void TextMaker::measureText(std::string Text, int &fontId, int &w, int &h, int &nlines, int &totChars, std::vector<int> &linew, std::vector<std::string> &lines) {
 	int curWidth = 0;
@@ -2555,7 +2566,6 @@ void TextMaker::measureText(std::string Text, int &fontId, int &w, int &h, int &
 
 	for(int j = 0; j < Text.length(); j++) {
 		int c = ((int)Text[j]) - fnt.minChar;
-//std::cout << "Considering char: " << c << "(" << (int)Text[j] << ")\n";
 		if((c >= 0) && (c <= fnt.maxChar)) {
 			CharData d = fnt.faces[fontId].P[c];
 			curWidth += d.xadvance;
@@ -2597,7 +2607,7 @@ int TextMaker::print(float x, float y, std::string Text, int id,
 	int w = 0, h = 0, nlines = 0, totChars, fontId;
 	std::vector<int> linew = {};
 	std::vector<std::string> lines = {};
-	
+
 	if(id == -1) {
 		id = maxTextId;
 		maxTextId++;
@@ -2605,59 +2615,61 @@ int TextMaker::print(float x, float y, std::string Text, int id,
 	if(id > maxTextId) {
 		maxTextId = id;
 	}
-	
+
+	// If exactly the same text is already present, there is nothing to do
+	auto old = Blocks.find(id);
+	if(old != Blocks.end()) {
+		const TextBlock &B = old->second;
+		if(B.Text == Text && B.FontFace == FontFace && B.Italic == Italic && B.Bold == Bold &&
+		   B.Small == Small && B.x == x && B.y == y && B.sx == sx && B.sy == sy &&
+		   B.Fill == Fill && B.Stroke == Stroke && B.Shadow == Shadow &&
+		   B.Alignment == Alignment && B.RegH == RegH && B.RegV == RegV) {
+			return id;
+		}
+	}
+
 	fontId = (FontFace == "SS" ? 8 : (FontFace == "SR" ? 16 : 0)) +
 			 (Bold   ? 2 : 0) + (Italic ? 1 : 0) +(Small  ? 4 : 0);
 
 	measureText(Text, fontId, w, h, nlines, totChars, linew, lines);
-//std::cout << id << "\n";
-//std::cout << w << " " << h << " " << nlines  << "\n";
-//for(int i = 0; i < nlines; i++) {std::cout << linew[i] << " ";}std::cout << "\n";
 	Blocks[id] = {Text, FontFace, Italic, Bold, Small, x, y, sx, sy, Fill, Stroke, Shadow, Alignment, RegH, RegV, w, h, nlines,totChars, linew, lines, fontId, 0, 0};
-/*		std::string FaceName = FontFace + (Bold   ? "B" : "") +
-									  (Italic ? "I" : "") +
-									  (Small  ? "S" : "");*/
-	commandBufferMustUpdate = true;
+	meshMustUpdate = true;
 	return id;
 }
 
 void TextMaker::removeText(int id) {
-	Blocks.erase(id);
-	commandBufferMustUpdate = true;
+	if(Blocks.erase(id) > 0) {
+		meshMustUpdate = true;
+	}
 }
 
 void TextMaker::removeAllText() {
-	Blocks.clear();
-	commandBufferMustUpdate = true;
+	if(!Blocks.empty()) {
+		Blocks.clear();
+		meshMustUpdate = true;
+	}
 }
 
-void TextMaker::init(BaseProject *_BP, int sW, int sH, int so) {
+void TextMaker::init(BaseProject *_BP, int sW, int sH, RenderPass *RP) {
 	BP = _BP;
 	screenW = sW;
 	screenH = sH;
-	submitOrder = so;
+	targetRP = RP;
 
 	createTextDescriptorSetAndVertexLayout();
 	createTextPipeline();
 
-//		RP.init(BP);
-	RP.init(BP, sW, sH, -1,
-				RenderPass::getStandardAttchmentsProperties(AT_SURFACE_NOAA_DEPTH, BP));
-	RP.properties[0].loadOp = VK_ATTACHMENT_LOAD_OP_DONT_CARE;
-	RP.properties[1].loadOp = VK_ATTACHMENT_LOAD_OP_DONT_CARE;
-
 	T.init(BP, fnt.textureFile);
-	
-	BP->DPSZs.texturesInPool += 2;	// Since text can be written before the old is released
-	BP->DPSZs.setsInPool += 2;		// we need twice the descriptors (old + new)
+	frameMeshes.resize(MAX_FRAMES_IN_FLIGHT);
+
+	BP->DPSZs.texturesInPool += 1;
+	BP->DPSZs.setsInPool += 1;
 }
 
 void TextMaker::resizeScreen(int sW, int sH) {
 	screenW = sW;
 	screenH = sH;
-	RP.width = sW;
-	RP.height = sH;
-	commandBufferMustUpdate = true;
+	meshMustUpdate = true;
 }
 
 void TextMaker::createTextDescriptorSetAndVertexLayout() {
@@ -2677,7 +2689,7 @@ void TextMaker::createTextDescriptorSetAndVertexLayout() {
 void TextMaker::createTextPipeline() {
 	P.init(BP, &VD, "shaders/Text.vert.spv", "shaders/Text.frag.spv", {&DSL},
 		{{VK_SHADER_STAGE_FRAGMENT_BIT, 0, sizeof(TextColorPushConstant)}});
-	P.setCompareOp(VK_COMPARE_OP_LESS_OR_EQUAL);
+	P.setCompareOp(VK_COMPARE_OP_ALWAYS);	// the text is always on top of the scene
 	P.setCullMode(VK_CULL_MODE_NONE);
 	P.setTransparency(true);
 }
@@ -2698,27 +2710,21 @@ void TextMaker::makeVertex(TextVertex *V, Font &Fnt, int px, int py, int tx, int
 }
 
 void TextMaker::createTextMesh() {
-	M = new Model();
-	Font fnt = mainFont;
 	int totLen = 0;
-	
 	for(auto& Blk : Blocks) {
 		totLen += Blk.second.totChars;
-//std::cout << Blk.first << ", characters: " << Blk.second.totChars << ", lines:" << Blk.second.nlines << ", w: " << Blk.second.w << ", h:" << Blk.second.h << "\n";
 	}
-	int mainStride = VD.Bindings[0].stride;
-	
-//std::cout << "Total characters: " << totLen << "\n";
-	M->indices.resize(6 * totLen);
-	M->vertices.resize(4 * totLen * mainStride);
+
+	indices.resize(6 * totLen);
+	vertices.resize(4 * totLen);
 
 	float btpx = 0;
 	float tpx = 0;
 	float tpy = 0;
-	
+
 	int k = 0;
 	int ib = 0;
-	TextVertex *V_vertex = (TextVertex *)(&M->vertices[0]);
+	TextVertex *V_vertex = vertices.data();
 	for(auto& B : Blocks) {
 		auto& Blk = B.second;
 		Blk.start = ib;
@@ -2737,10 +2743,9 @@ void TextMaker::createTextMesh() {
 			   ;
 			for(int j = 0; j < Blk.lines[i].length(); j++) {
 				int c = ((int)Blk.lines[i][j]) - fnt.minChar;
-//std::cout << "]>" << Blk.lines[i][j] << "<[ (" << ((int)Blk.lines[i][j]) << ") - c: " << c << " (< " << (fnt.maxChar - fnt.minChar) << ")\n";
 				if((c >= 0) && (c <= fnt.maxChar - fnt.minChar)) {
 					CharData d = fnt.faces[Blk.fontId].P[c];
-					
+
 					makeVertex(V_vertex, fnt,
 							   tpx + (float)d.xoffset * Blk.sx,
 							   tpy + (float)d.yoffset * Blk.sy,
@@ -2752,7 +2757,7 @@ void TextMaker::createTextMesh() {
 							   tpy + (float) d.yoffset * Blk.sy,
 							   d.x + d.width, d.y);
 					V_vertex++;
-					
+
 					makeVertex(V_vertex, fnt,
 							   tpx + (float) d.xoffset * Blk.sx,
 							   tpy + (float)(d.yoffset + d.height) * Blk.sy,
@@ -2764,13 +2769,13 @@ void TextMaker::createTextMesh() {
 							   tpy + (float)(d.yoffset + d.height) * Blk.sy,
 							   d.x + d.width, d.y + d.height);
 					V_vertex++;
-					
-					M->indices[ib + 0] = 4 * k + 0;
-					M->indices[ib + 1] = 4 * k + 1;
-					M->indices[ib + 2] = 4 * k + 2;
-					M->indices[ib + 3] = 4 * k + 1;
-					M->indices[ib + 4] = 4 * k + 2;
-					M->indices[ib + 5] = 4 * k + 3;
+
+					indices[ib + 0] = 4 * k + 0;
+					indices[ib + 1] = 4 * k + 1;
+					indices[ib + 2] = 4 * k + 2;
+					indices[ib + 3] = 4 * k + 1;
+					indices[ib + 4] = 4 * k + 2;
+					indices[ib + 5] = 4 * k + 3;
 
 					ib += 6;
 					tpx += (float)d.xadvance * Blk.sx;
@@ -2781,55 +2786,69 @@ void TextMaker::createTextMesh() {
 		}
 		Blk.len = ib - Blk.start;
 	}
-	M->initMesh(BP, &VD, false);
-	
-/*std::cout << "[Text] Vertices: " << (M->vertices.size()/VD.Bindings[0].stride)
-			  << ", Indices: " << M->indices.size() << "\n";*/
-}
-
-void TextMaker::createTextDescriptorSets() {
-	DS.init(BP, &DSL, {T.getViewAndSampler()});
+	// characters outside the font are skipped: keep only what was actually generated
+	vertices.resize(4 * k);
+	indices.resize(ib);
+	meshVersion++;
 }
 
 void TextMaker::pipelinesAndDescriptorSetsInit() {
-	RP.create();
-	P.create(&RP);
-	createTextDescriptorSets();
+	P.create(targetRP);
+	DS = BP->allocateDescriptorSet(&DSL, {T.getViewAndSampler()});
+	meshMustUpdate = true;
 }
 
 void TextMaker::pipelinesAndDescriptorSetsCleanup() {
 	P.cleanup();
-	RP.cleanup();
-	DS.cleanup();
+	DS = VK_NULL_HANDLE;	// released with the descriptor pool
 }
 
 void TextMaker::localCleanup() {
 	T.cleanup();
-	
-	if(M != nullptr) {
-		M->cleanup();
+	for(auto &fm : frameMeshes) {
+		BP->destroyHostBuffer(fm.vb);
+		BP->destroyHostBuffer(fm.ib);
 	}
 	DSL.cleanup();
-	
 	P.destroy();
-	RP.destroy();
 }
 
-void TextMaker::populateCommandBufferAccess(VkCommandBuffer commandBuffer, int currentImage, void *Params) {
-//std::cout << "Populating access (" << commandBuffer << ") for image: " << currentImage << "\n";
-	TextMaker *T = ((TextMakerAndModel *)Params)->txt;
-	T->populateCommandBuffer(commandBuffer, currentImage);
-}
-// This is the real place where the Command Buffer is written
-void TextMaker::populateCommandBuffer(VkCommandBuffer commandBuffer, int currentImage) {
-//std::cout << "Populating for image: " << currentImage << "\n";
-	RP.begin(commandBuffer, currentImage);
+void TextMaker::draw(VkCommandBuffer commandBuffer, int frameIndex) {
+	if(meshMustUpdate) {
+		createTextMesh();
+		meshMustUpdate = false;
+	}
+	if(indices.empty()) {
+		return;
+	}
+
+	// Upload the current mesh in the buffers of this frame, if they are outdated.
+	// The GPU has already finished using them (the fence of this frame has been waited for).
+	FrameMesh &fm = frameMeshes[frameIndex];
+	if(fm.version != meshVersion) {
+		VkDeviceSize vbSize = vertices.size() * sizeof(TextVertex);
+		VkDeviceSize ibSize = indices.size() * sizeof(uint32_t);
+		if(fm.vb.size < vbSize) {
+			BP->destroyHostBuffer(fm.vb);
+			fm.vb = BP->createHostBuffer(std::max<VkDeviceSize>(vbSize * 2, 4096), VK_BUFFER_USAGE_VERTEX_BUFFER_BIT);
+		}
+		if(fm.ib.size < ibSize) {
+			BP->destroyHostBuffer(fm.ib);
+			fm.ib = BP->createHostBuffer(std::max<VkDeviceSize>(ibSize * 2, 4096), VK_BUFFER_USAGE_INDEX_BUFFER_BIT);
+		}
+		memcpy(fm.vb.mapped, vertices.data(), vbSize);
+		memcpy(fm.ib.mapped, indices.data(), ibSize);
+		fm.version = meshVersion;
+	}
+
 	P.bind(commandBuffer);
-	M->bind(commandBuffer);
-	DS.bind(commandBuffer, P, 0, currentImage);
-	
+	VkDeviceSize offset = 0;
+	vkCmdBindVertexBuffers(commandBuffer, 0, 1, &fm.vb.buffer, &offset);
+	vkCmdBindIndexBuffer(commandBuffer, fm.ib.buffer, 0, VK_INDEX_TYPE_UINT32);
+	vkCmdBindDescriptorSets(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, P.pipelineLayout, 0, 1, &DS, 0, nullptr);
+
 	for(auto& Blk : Blocks) {
-//std::cout << Blk.second.start << " " << Blk.second.len << "\n";
+		if(Blk.second.len == 0) continue;
 		// Sends the Push-Constant with the colors
 		TextColorPushConstant PKv;
 		PKv.Fill   = Blk.second.Fill;
@@ -2842,35 +2861,10 @@ void TextMaker::populateCommandBuffer(VkCommandBuffer commandBuffer, int current
 			0,
 			sizeof(PKv),
 			&PKv);
-				
+
 		vkCmdDrawIndexed(commandBuffer,
 						static_cast<uint32_t>(Blk.second.len), 1,
 						static_cast<uint32_t>(Blk.second.start), 0, 0);
 	}
-	RP.end(commandBuffer);			
 }
-
-void TextMaker::freeCommandBuffer(void *Params) {
-	Model *M = ((TextMakerAndModel *)Params)->M;
-	M->cleanup();
-	
-	free(Params);
-}	
-
-void TextMaker::updateCommandBuffer() {
-	if(commandBufferMustUpdate) {
-//std::cout << "Creating text mesh\n";
-		createTextMesh();	// creates the new mesh
-		
-//std::cout << "Submitting command buffer\n";
-		TextMakerAndModel *tm = (TextMakerAndModel *)malloc(sizeof(TextMakerAndModel));
-		tm->txt = this;
-		tm->M = M;
-		BP->submitCommandBuffer("text", submitOrder,
-							TextMaker::populateCommandBufferAccess,tm,
-							TextMaker::freeCommandBuffer);
-//std::cout << "Submitted\n";							
-		commandBufferMustUpdate = false;
-	}
-}
-#endif    
+#endif
