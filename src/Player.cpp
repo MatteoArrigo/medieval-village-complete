@@ -6,7 +6,6 @@
 
 #include "PhysicsManager.hpp"
 #include "character/character.hpp"
-#include "modules/Scene.hpp"
 #include "Utils.hpp"
 
 #define ANIM_BLEND_T 0.5f
@@ -19,44 +18,41 @@
 #define ANIM_JUMP_TIME 0.8f
 
 
-Player::Player(const std::shared_ptr<Character>& playerCharacter, PhysicsManager * physicsManager)
-    : playerCharacter(playerCharacter), physicsManager(physicsManager) {
+Player::Player(const std::shared_ptr<Character>& playerCharacter, PhysicsManager * physicsManager, World * world)
+    : playerCharacter(playerCharacter), physicsManager(physicsManager), world(world) {
     if (!playerCharacter) {
         throw std::runtime_error("Player character cannot be null");
     }
     if (!physicsManager) {
         throw std::runtime_error("PhysicsManager cannot be null");
     }
+    entity = playerCharacter->getEntity();
 }
 
 Player::~Player() = default;
-
-std::vector<Instance*>& Player::getModelInstances() {
-    return playerCharacter->getInstances();
-}
 
 std::shared_ptr<Character> Player::getCharacter() {
     return playerCharacter;
 }
 
 void Player::moveModelInScene(glm::vec3 position, float rotation) {
-    for (Instance* I : getModelInstances()) {
-        I->Wm = glm::translate(glm::mat4(1.0f), position) *
-                glm::rotate(glm::mat4(1.0f), rotation, glm::vec3(0,1,0)) *
-                glm::scale(glm::mat4(1.0f), playerScale);
-    }
+    // The player's entity follows the physics capsule; the RenderSystem moves its meshes
+    world->setTransform(entity,
+                        glm::translate(glm::mat4(1.0f), position) *
+                        glm::rotate(glm::mat4(1.0f), rotation, glm::vec3(0,1,0)) *
+                        glm::scale(glm::mat4(1.0f), playerScale));
 }
 
-void Player::movePlayerPhysics(glm::vec3 direction) {
-		physicsManager->movePlayer(direction, playerMovementState == PlayerMovementState::Running);
+void Player::movePlayerPhysics(glm::vec3 direction, float deltaT) {
+		physicsManager->movePlayer(direction, playerMovementState == PlayerMovementState::Running, deltaT);
 }
 
-void Player::move(glm::vec3 direction, float rotation) {
+void Player::move(glm::vec3 direction, float rotation, float deltaT) {
     glm::vec3 playerPosition = physicsManager->getPlayerPosition();
 
     moveModelInScene(playerPosition, rotation);
 
-    movePlayerPhysics(direction);
+    movePlayerPhysics(direction, deltaT);
 }
 
 void Player::jump() {

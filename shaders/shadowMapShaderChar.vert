@@ -27,11 +27,9 @@ layout(location = 0) out vec2 fragUV;
 void main() {
     int base = objects[OBJECT_INDEX].i0.x;
     vec4 p = vec4(inPosition, 1.0);
-    // NOTE: as in the original version of this shader, only the first three joint weights are used
     gl_Position = inJointWeight.x * (frame.lightVP * (joints[base + int(inJointIndex.x)].model * p));
     gl_Position += inJointWeight.y * (frame.lightVP * (joints[base + int(inJointIndex.y)].model * p));
     gl_Position += inJointWeight.z * (frame.lightVP * (joints[base + int(inJointIndex.z)].model * p));
-    // NOTE: the original version of this shader never wrote fragUV (undefined value, in practice 0):
-    // it is set explicitly to keep exactly the same alpha-test result in the fragment shader
-    fragUV = vec2(0.0);
+    gl_Position += inJointWeight.w * (frame.lightVP * (joints[base + int(inJointIndex.w)].model * p));
+    fragUV = inUV;      // for the alpha test of shadowMapShader.frag
 }

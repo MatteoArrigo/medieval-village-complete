@@ -1,6 +1,7 @@
 #include <PhysicsManager.hpp>
 #include <iostream>
 #include <algorithm>
+#include <cmath>
 
 struct VertexDescriptor;
 // Utility functions for GLM <-> Bullet conversion
@@ -18,7 +19,7 @@ PhysicsObject::~PhysicsObject() {
         delete body->getMotionState();
     }
     delete body;
-    delete shape;
+    if (ownsShape) delete shape;
 }
 
 // PhysicsManager implementation
@@ -101,7 +102,7 @@ void PhysicsManager::createTerrain() {
  * This function creates a dummy player object with a capsule shape inside the physics world.
  * The shape is not based on any character model. Will be used configuration settings from `playerConfig`.
  */
-void PhysicsManager::addCapsulePlayer() {
+void PhysicsManager::addCapsulePlayer(const glm::vec3 &spawn) {
     player = std::make_unique<PhysicsObject>();
 
     // Create capsule shape
@@ -109,10 +110,10 @@ void PhysicsManager::addCapsulePlayer() {
 
     btTransform startTransform;
     startTransform.setIdentity();
-    startTransform.setOrigin(glmToBt(playerConfig.startPosition));
+    startTransform.setOrigin(glmToBt(spawn));
 
     player->motionState = new btDefaultMotionState(startTransform);
-    player->initialPosition = playerConfig.startPosition;
+    player->initialPosition = spawn;
 
     btVector3 inertia(0, 0, 0);
     player->shape->calculateLocalInertia(playerConfig.mass, inertia);
@@ -122,6 +123,8 @@ void PhysicsManager::addCapsulePlayer() {
 
     // Prevent deactivation
     player->body->setActivationState(DISABLE_DEACTIVATION);
+    // A character capsule must not rotate (it would slowly tip over and roll): lock its rotation
+    player->body->setAngularFactor(btVector3(0, 0, 0));
 
     // Set some physics properties
     player->body->setFriction(playerConfig.friction);
@@ -131,7 +134,7 @@ void PhysicsManager::addCapsulePlayer() {
     dynamicsWorld->addRigidBody(player->body);
 }
 
-void PhysicsManager::addPlayerFromModel(const Model* modelRef) {
+void PhysicsManager::addPlayerFromModel(const Model* modelRef, const glm::vec3 &spawn) {
     player = std::make_unique<PhysicsObject>();
 
     // Create shape from model
@@ -143,10 +146,10 @@ void PhysicsManager::addPlayerFromModel(const Model* modelRef) {
 
     btTransform startTransform;
     startTransform.setIdentity();
-    startTransform.setOrigin(glmToBt(playerConfig.startPosition));
+    startTransform.setOrigin(glmToBt(spawn));
 
     player->motionState = new btDefaultMotionState(startTransform);
-    player->initialPosition = playerConfig.startPosition;
+    player->initialPosition = spawn;
 
     btVector3 inertia(0, 0, 0);
     player->shape->calculateLocalInertia(playerConfig.mass, inertia);
@@ -204,7 +207,10 @@ bool PhysicsManager::checkGrounded() {
         btVector3(0, 0, -playerConfig.capsuleRadius * 0.7f)   // Backward
     };
 
-    float rayLength = playerConfig.capsuleHeight * 0.5f + groundCheckDistance;
+    // NOTE: the capsule extends capsuleHeight/2 + capsuleRadius below its center (in Bullet, the height of a
+    // capsule does not include its two hemispheres). Without the radius the rays stopped 5 cm above the
+    // ground, so the player was never detected as grounded (no jumping, no slope and step handling).
+    float rayLength = playerConfig.capsuleHeight * 0.5f + playerConfig.capsuleRadius + groundCheckDistance;
     bool groundFound = false;
     float closestHitDistance = rayLength;
     btVector3 avgNormal(0, 0, 0);
@@ -250,7 +256,7 @@ bool PhysicsManager::canJump() const {
     return isGrounded || lastGroundedTime <= coyoteTime;
 }
 
-void PhysicsManager::movePlayer(const glm::vec3& moveDirection, bool isRunning) {
+void PhysicsManager::movePlayer(const glm::vec3& moveDirection, bool isRunning, float deltaTime) {
     if (!player || !player->body) return;
 
     float speed = isRunning ? playerConfig.runSpeed : playerConfig.moveSpeed;
@@ -307,19 +313,23 @@ void PhysicsManager::movePlayer(const glm::vec3& moveDirection, bool isRunning) 
             float lerpFactor = isGrounded ? 10.0f : 2.0f;
             if (isRunning && isGrounded) lerpFactor *= 1.3f;
 
-            btVector3 newVel = currentVel.lerp(desiredVel, lerpFactor * (1.0f/60.0f));
+            // Frame-rate independent smoothing: the original tuning applied lerpFactor/60 per frame at 60 FPS;
+            // the equivalent fraction for a frame of any duration is 1 - (1 - lerpFactor/60)^(deltaTime*60)
+            float alpha = 1.0f - std::pow(std::max(0.0f, 1.0f - lerpFactor / 60.0f), deltaTime * 60.0f);
+            btVector3 newVel = currentVel.lerp(desiredVel, alpha);
             player->body->setLinearVelocity(newVel);
             player->body->activate(true);
 
         } else if (isGrounded) {
             // Enhanced damping
-            float dampingFactor = playerConfig.groundDamping;
+            float dampingFactor = playerConfig.groundDamping;	// per 1/60 s (made frame-rate independent below)
 
             // Stronger damping on steep slopes to prevent sliding
             if (slopeAngle > 0.3f) {
                 dampingFactor *= 0.6f;
             }
 
+            dampingFactor = std::pow(dampingFactor, deltaTime * 60.0f);
             btVector3 dampedVel(
                 currentVel.getX() * dampingFactor,
                 currentVel.getY(),
@@ -352,17 +362,17 @@ glm::vec3 PhysicsManager::projectMovementOntoSlope(const glm::vec3& movement) {
 }
 
 void PhysicsManager::handleSlopeMovement(float deltaTime) {
-    if (!isGrounded || slopeAngle < 0.1f) return;
-
+    // Prevent sliding down slopes when standing still: remove the component of gravity parallel to the
+    // ground. It is done with the body's own gravity, which Bullet applies at every internal simulation
+    // step (a force applied here would only act in the next step, and be lost in frames without steps).
+    btVector3 gravity = dynamicsWorld->getGravity();
     btVector3 currentVel = player->body->getLinearVelocity();
-
-    // Prevent sliding down slopes when not moving
-    if (abs(currentVel.getX()) < 0.1f && abs(currentVel.getZ()) < 0.1f) {
-        // Apply counter-force to gravity on slopes
-        float antiSlideForce = sin(slopeAngle) * 9.81f * playerConfig.mass;
-        btVector3 slopeUp = glmToBt(groundNormal) * antiSlideForce;
-        player->body->applyCentralForce(slopeUp);
+    bool standing = std::abs(currentVel.getX()) < 0.1f && std::abs(currentVel.getZ()) < 0.1f;
+    if (isGrounded && slopeAngle >= 0.1f && standing) {
+        btVector3 n = glmToBt(groundNormal);
+        gravity = n * gravity.dot(n);   // only the component pushing into the ground
     }
+    player->body->setGravity(gravity);
 }
 
 void PhysicsManager::handleStepClimbing(float deltaTime) {
@@ -403,7 +413,8 @@ void PhysicsManager::handleStepClimbing(float deltaTime) {
 
             if (stepHeight > 0.05f && stepHeight <= maxStepHeight) {
                 // Apply upward impulse to climb the step
-                float stepForce = stepHeight * playerConfig.mass * 15.0f;
+                // (scaled with the frame duration: the impulse is applied at every frame while climbing)
+                float stepForce = stepHeight * playerConfig.mass * 15.0f * (deltaTime * 60.0f);
                 player->body->applyCentralImpulse(btVector3(0, stepForce, 0));
                 canClimbStep = true;
             }
@@ -424,7 +435,7 @@ void PhysicsManager::applyMovementCorrections(float deltaTime) {
 
     // Apply additional drag in air for more realistic movement
     if (!isGrounded) {
-        float airDrag = 0.98f;
+        float airDrag = std::pow(0.98f, deltaTime * 60.0f);	// 0.98 per 1/60 s, frame-rate independent
         btVector3 draggedVel = currentVel * airDrag;
         player->body->setLinearVelocity(draggedVel);
     }
@@ -522,94 +533,69 @@ PhysicsObject* PhysicsManager::addStaticSphere(const glm::vec3& position, float 
     return result;
 }
 
-btTransform glmMat4ToBtTransform(const glm::mat4& mat) {
-    btMatrix3x3 basis(
-            mat[0][0], mat[0][1], mat[0][2],
-            mat[1][0], mat[1][1], mat[1][2],
-            mat[2][0], mat[2][1], mat[2][2]
-    );
-    btVector3 origin(mat[3][0], mat[3][1], mat[3][2]);
-    btTransform transform;
-    transform.setBasis(basis);
-    transform.setOrigin(origin);
-    return transform;
+btTriangleMesh * PhysicsManager::buildTriangleMesh(const Model* modelRef) {
+    const Model &model = *modelRef;
+    const uint32_t stride = model.VD->Bindings[0].stride;
+    const uint32_t posOffset = model.VD->Position.offset;
+    auto position = [&](uint32_t idx) {
+        glm::vec3 p;
+        memcpy(&p, &model.vertices[(size_t)idx * stride + posOffset], sizeof(glm::vec3));
+        return glmToBt(p);
+    };
+    // Every 3 indices are one triangle (the previous version read the indices in groups of 4 and could
+    // drop the last triangle)
+    btTriangleMesh* mesh = new btTriangleMesh();
+    for (size_t i = 0; i + 2 < model.indices.size(); i += 3) {
+        mesh->addTriangle(position(model.indices[i]), position(model.indices[i + 1]), position(model.indices[i + 2]));
+    }
+    return mesh;
 }
 
 btCollisionShape * PhysicsManager::getShapeFromModel(const Model* modelRef) {
-    const Model &model = *modelRef;
-    const std::vector<unsigned char> &vertices = model.vertices;
-    const std::vector<uint32_t> &indices = model.indices;
-    const VertexDescriptor *VD = model.VD;
-
-    const uint32_t stride = VD->Bindings[0].stride;
-    const uint32_t posOffset = VD->Position.offset;
-    std::vector<float> Xs, Ys, Zs;
-
-    for (size_t i = 0; i + 3 < indices.size(); i += 4) {
-        for (int j = 0; j < 4; ++j) {
-            const uint32_t idx = indices[i + j];
-            const size_t base = idx * stride + posOffset;
-
-            float x = *reinterpret_cast<const float*>(&vertices[base]);
-            float y = *reinterpret_cast<const float*>(&vertices[base + 4]);
-            float z = *reinterpret_cast<const float*>(&vertices[base + 8]);
-
-            Xs.push_back(x);
-            Ys.push_back(y);
-            Zs.push_back(z);
-        }
-    }
-
-    if (Xs.size() >= 9) {
-        // At least 3 triangles (9 vertices)
-        btTriangleMesh* mesh = new btTriangleMesh();
-
-        // Each 3 vertices form a triangle
-        for (size_t i = 0; i + 2 < Xs.size(); i += 3) {
-            btVector3 v0(Xs[i], Ys[i], Zs[i]);
-            btVector3 v1(Xs[i + 1], Ys[i + 1], Zs[i + 1]);
-            btVector3 v2(Xs[i + 2], Ys[i + 2], Zs[i + 2]);
-            mesh->addTriangle(v0, v1, v2);
-        }
-
-        return new btBvhTriangleMeshShape(mesh, true);
-    };
-
-    return nullptr; // No valid shape created
+    if (modelRef->indices.size() < 3) return nullptr;
+    return new btBvhTriangleMeshShape(buildTriangleMesh(modelRef), true);
 }
 
-void PhysicsManager::addStaticMeshes(Model **modelRefs, Instance **instanceRefs, int instanceCount) {
-    for (int instanceIdx=0; instanceIdx<instanceCount; instanceIdx++) {
-
-        // Skip instances that are not used for physics
-        if(!instanceRefs[instanceIdx]->usedForPhysics) {
-            continue;
-        }
-
-        // retrieve instance and model references
-        int modelIdx = instanceRefs[instanceIdx]->Mid;
-        if (modelIdx < 0 || modelIdx >= instanceCount) {
-            std::cerr << "Invalid model index: " << modelIdx << std::endl;
-            continue;
-        }
-        const Instance* instanceRef = instanceRefs[instanceIdx];
-        const Model* modelRef = modelRefs[modelIdx];
-
-        auto obj = std::make_unique<PhysicsObject>();
-
-        obj->shape = getShapeFromModel(modelRef);
-        btTransform transform = glmMat4ToBtTransform(instanceRef->Wm);
-        obj->motionState = new btDefaultMotionState(transform);
-        btRigidBody::btRigidBodyConstructionInfo info(0.0f, obj->motionState, obj->shape);
-        obj->body = new btRigidBody(info);
-
-        obj->body->setFriction(0.5f);
-        obj->body->setRollingFriction(0.1f);
-        obj->body->setRestitution(0.0f);
-
-        dynamicsWorld->addRigidBody(obj->body);
-        staticObjects.push_back(std::move(obj));
+void PhysicsManager::addStaticMesh(const Model *model, const glm::mat4 &worldMatrix) {
+    if (model->indices.size() < 3) return;
+    // One BVH per model, shared by all its instances
+    auto it = sharedMeshShapes.find(model);
+    if (it == sharedMeshShapes.end()) {
+        SharedMeshShape sms;
+        sms.mesh = buildTriangleMesh(model);
+        sms.shape = new btBvhTriangleMeshShape(sms.mesh, true);
+        it = sharedMeshShapes.insert({model, sms}).first;
     }
+
+    // Decompose the world matrix (translate * rotate * scale) into a rigid transform and a scale:
+    // Bullet transforms must be rotations + translations; the scale goes into the shape
+    glm::vec3 scale(glm::length(glm::vec3(worldMatrix[0])), glm::length(glm::vec3(worldMatrix[1])), glm::length(glm::vec3(worldMatrix[2])));
+    glm::mat3 R(glm::vec3(worldMatrix[0]) / scale.x, glm::vec3(worldMatrix[1]) / scale.y, glm::vec3(worldMatrix[2]) / scale.z);
+    btTransform transform;
+    // btMatrix3x3 takes the elements ROW by row, GLM stores them column by column: R[c][r] is row r, column c.
+    // (The previous conversion passed the columns as rows: the colliders were rotated the opposite way.)
+    transform.setBasis(btMatrix3x3(R[0][0], R[1][0], R[2][0],
+                                   R[0][1], R[1][1], R[2][1],
+                                   R[0][2], R[1][2], R[2][2]));
+    transform.setOrigin(btVector3(worldMatrix[3][0], worldMatrix[3][1], worldMatrix[3][2]));
+
+    auto obj = std::make_unique<PhysicsObject>();
+    if (glm::all(glm::lessThan(glm::abs(scale - glm::vec3(1.0f)), glm::vec3(1e-6f)))) {
+        obj->shape = it->second.shape;
+        obj->ownsShape = false;
+    } else {
+        obj->shape = new btScaledBvhTriangleMeshShape(it->second.shape, glmToBt(scale));
+    }
+    obj->motionState = new btDefaultMotionState(transform);
+    btRigidBody::btRigidBodyConstructionInfo info(0.0f, obj->motionState, obj->shape);
+    obj->body = new btRigidBody(info);
+
+    obj->body->setFriction(0.5f);
+    obj->body->setRollingFriction(0.1f);
+    obj->body->setRestitution(0.0f);
+
+    dynamicsWorld->addRigidBody(obj->body);
+    staticObjects.push_back(std::move(obj));
 }
 
 void PhysicsManager::setGravity(const glm::vec3& gravity) {
@@ -657,6 +643,12 @@ void PhysicsManager::cleanup() {
     staticObjects.clear();
     player.reset();
     terrain.reset();
+    // Shared shapes (after the objects that used them)
+    for (auto &kv : sharedMeshShapes) {
+        delete kv.second.shape;
+        delete kv.second.mesh;
+    }
+    sharedMeshShapes.clear();
 
     if (dynamicsWorld) {
         delete dynamicsWorld;

@@ -3,10 +3,12 @@
  *
  * Set 0 is the same for every pipeline and is bound once per frame:
  *   binding 0: FrameUBO    - data equal for all the objects (camera, lights, time, debug)
- *   binding 1: Objects[]   - per-object data (world/normal matrices, material factors)
+ *   binding 1: Objects[]   - per-object data (world/normal matrices, joints, user and material indices)
  *   binding 2: Visible[]   - indices of the visible objects: instance i of a draw call is the
  *                            object Visible[gl_InstanceIndex] (gl_InstanceIndex includes firstInstance)
  *   binding 3: Joints[]    - per-joint matrices of the skinned characters
+ *   binding 4: Materials[] - packed parameters of every material (see TechniqueLibrary.cpp for the
+ *                            meaning of p[0], p[1] in each technique)
  * Set 1 is the material: the textures of the technique (see each fragment shader).
  */
 
@@ -34,9 +36,7 @@ layout(set = 0, binding = 0) uniform FrameUBO {
 struct ObjectData {
     mat4 model;         // world matrix
     mat4 normal;        // inverse transpose of the world matrix
-    vec4 f0;            // rgb: diffuse factor, a: factor1 (glossiness / metallic / mask blend)
-    vec4 f1;            // rgb: specular factor, a: factor2 (ambient occlusion / roughness / tiling)
-    ivec4 i0;           // x: first joint, y: joints count, z: user integer (e.g. torch index)
+    ivec4 i0;           // x: first joint, y: joints count, z: user integer (e.g. light index), w: material index
 };
 
 layout(std430, set = 0, binding = 1) readonly buffer ObjectsBuffer {
@@ -54,6 +54,14 @@ struct JointData {
 
 layout(std430, set = 0, binding = 3) readonly buffer JointsBuffer {
     JointData joints[];
+};
+
+struct MaterialData {
+    vec4 p[4];          // packed parameters: their meaning depends on the technique
+};
+
+layout(std430, set = 0, binding = 4) readonly buffer MaterialsBuffer {
+    MaterialData materials[];
 };
 
 // Index of the object drawn by the current instance (vertex shader only)

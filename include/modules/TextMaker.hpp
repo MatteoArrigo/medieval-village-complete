@@ -2566,7 +2566,7 @@ void TextMaker::measureText(std::string Text, int &fontId, int &w, int &h, int &
 
 	for(int j = 0; j < Text.length(); j++) {
 		int c = ((int)Text[j]) - fnt.minChar;
-		if((c >= 0) && (c <= fnt.maxChar)) {
+		if((c >= 0) && (c <= fnt.maxChar - fnt.minChar)) {
 			CharData d = fnt.faces[fontId].P[c];
 			curWidth += d.xadvance;
 			curStr = curStr + Text[j];
@@ -2659,7 +2659,8 @@ void TextMaker::init(BaseProject *_BP, int sW, int sH, RenderPass *RP) {
 	createTextDescriptorSetAndVertexLayout();
 	createTextPipeline();
 
-	T.init(BP, fnt.textureFile);
+	// The atlas contains masks (fill, outline, shadow), not colors: linear UNORM, not sRGB
+	T.init(BP, fnt.textureFile, VK_FORMAT_R8G8B8A8_UNORM);
 	frameMeshes.resize(MAX_FRAMES_IN_FLIGHT);
 
 	BP->DPSZs.texturesInPool += 1;

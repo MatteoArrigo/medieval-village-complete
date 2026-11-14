@@ -1,0 +1,134 @@
+#include "scene/Components.hpp"
+
+using nlohmann::json;
+
+static bool loadRenderPart(const AssetLibrary &assets, const json &j, RenderPart &part) {
+	if(!j.contains("model")) {
+		std::cout << "  render: missing \"model\"\n";
+		return false;
+	}
+	std::string modelId = j["model"];
+	part.model = assets.modelIndex(modelId);
+	if(part.model < 0) {
+		std::cout << "  render: unknown model " << modelId << "\n";
+		return false;
+	}
+	if(j.contains("material")) {
+		std::string matId = j["material"];
+		part.material = assets.material(matId);
+		if(part.material == nullptr) {
+			std::cout << "  render: unknown material " << matId << "\n";
+			return false;
+		}
+	} else {
+		part.material = assets.modelMaterial(part.model);
+		if(part.material == nullptr) {
+			std::cout << "  render: model " << modelId << " has no default material, and none is given\n";
+			return false;
+		}
+	}
+	return true;
+}
+
+void registerStandardComponents(ComponentRegistry &registry, const AssetLibrary &assets) {
+	const AssetLibrary *A = &assets;
+
+	registry.add("render", [A](World &w, Entity e, const json &j) {
+		RenderComponent rc;
+		if(j.is_array()) {
+			for(const auto &pj : j) {
+				RenderPart part;
+				if(!loadRenderPart(*A, pj, part)) return false;
+				rc.parts.push_back(part);
+			}
+		} else {
+			RenderPart part;
+			if(!loadRenderPart(*A, j, part)) return false;
+			rc.parts.push_back(part);
+		}
+		w.add(e, rc);
+		return true;
+	});
+
+	registry.add("collider", [A](World &w, Entity e, const json &j) {
+		ColliderComponent cc;
+		std::string shape = j.value("shape", "mesh");
+		if(shape != "mesh") {
+			std::cout << "  collider: unsupported shape " << shape << "\n";
+			return false;
+		}
+		if(j.contains("model")) {
+			cc.model = A->modelIndex(j["model"]);
+			if(cc.model < 0) {
+				std::cout << "  collider: unknown model " << j["model"] << "\n";
+				return false;
+			}
+		}
+		w.add(e, cc);
+		return true;
+	});
+
+	registry.add("light", [](World &w, Entity e, const json &j) {
+		LightComponent lc;
+		lc.color = jsonVec3(j, "color", lc.color);
+		lc.offset = jsonVec3(j, "offset", lc.offset);
+		lc.flicker = j.value("flicker", false);
+		lc.nightAuto = j.value("nightAuto", false);
+		w.add(e, lc);
+		return true;
+	});
+
+	registry.add("interactable", [](World &w, Entity e, const json &j) {
+		InteractableComponent ic;
+		ic.label = j.value("label", w.id(e));
+		ic.action = j.value("action", "toggle");
+		ic.offset = jsonVec3(j, "offset", ic.offset);
+		ic.radius = j.value("radius", ic.radius);
+		if(j.contains("targets")) {
+			for(const auto &t : j["targets"]) {
+				Entity te = w.find(t.get<std::string>());
+				if(te == NO_ENTITY) {
+					std::cout << "  interactable: unknown target " << t << "\n";
+					return false;
+				}
+				ic.targets.push_back(te);
+			}
+		} else {
+			ic.targets.push_back(e);
+		}
+		w.add(e, ic);
+		return true;
+	});
+
+	registry.add("rotator", [](World &w, Entity e, const json &j) {
+		RotatorComponent rc;
+		rc.axis = jsonVec3(j, "axis", rc.axis);
+		rc.speed = j.value("speed", rc.speed);
+		w.add(e, rc);
+		return true;
+	});
+
+	registry.add("character", [](World &w, Entity e, const json &j) {
+		CharacterComponent cc;
+		cc.name = j.value("name", w.id(e));
+		cc.animations = j.value("animations", std::vector<std::string>{});
+		for(const auto &s : j.value("segments", std::vector<std::vector<int>>{})) {
+			if(s.size() != 2) return false;
+			cc.segments.push_back(glm::ivec2(s[0], s[1]));
+		}
+		cc.states = j.value("states", std::vector<std::string>{});
+		cc.baseTrack = j.value("baseTrack", "");
+		cc.dialogues = j.value("dialogues", std::vector<std::string>{});
+		if(cc.animations.size() != cc.segments.size() || cc.animations.size() != cc.states.size()) {
+			std::cout << "  character: animations, segments and states must have the same length\n";
+			return false;
+		}
+		w.add(e, cc);
+		return true;
+	});
+
+	registry.add("player", [](World &w, Entity e, const json &) {
+		w.add(e, PlayerComponent{});
+		return true;
+	});
+}

@@ -347,6 +347,10 @@ struct FrameBufferAttachment {
 	void createDescriptionAndReference(int num);
 	VkImageView getView(int currentImage);
 	VkDescriptorImageInfo getViewAndSampler();	
+	/* Replaces the sampler with a depth-COMPARISON sampler, for shadow maps sampled with sampler2DShadow:
+	 * each lookup compares the reference depth with the stored one and returns 0/1, and LINEAR filtering
+	 * averages the comparisons of the 4 nearest texels (hardware percentage-closer filtering) */
+	void createShadowSampler();
 	void createTextureSampler(
 							 VkFilter magFilter = VK_FILTER_LINEAR,
 							 VkFilter minFilter = VK_FILTER_LINEAR,
@@ -1189,7 +1193,8 @@ bool BaseProject::isDeviceSuitable(VkPhysicalDevice device, deviceReport &devRep
 		SwapChainSupportDetails swapChainSupport = querySwapChainSupport(device);
 		devRep.swapChainFormatSupport = swapChainSupport.formats.empty();
 		devRep.swapChainPresentModeSupport = swapChainSupport.presentModes.empty();
-		devRep.swapChainAdequate = !devRep.swapChainPresentModeSupport &&
+		// (the two flags are true when the corresponding list is EMPTY)
+		devRep.swapChainAdequate = !devRep.swapChainFormatSupport &&
 							!devRep.swapChainPresentModeSupport;
 	}
 	
@@ -3172,244 +3177,123 @@ void Model::loadModelOBJ(std::string file) {
 	
 }
 
+/* Reads the elements of a GLTF accessor, whatever their storage: interleaved buffers (byteStride),
+ * float / integer / normalized integer components */
+struct GLTFAccessorReader {
+	const unsigned char *data = nullptr;
+	size_t stride = 0;
+	int componentType = 0;
+	bool normalized = false;
+	int count = 0;
+
+	void init(const tinygltf::Model *M, int accessorIndex) {
+		const tinygltf::Accessor &acc = M->accessors[accessorIndex];
+		const tinygltf::BufferView &view = M->bufferViews[acc.bufferView];
+		data = &M->buffers[view.buffer].data[acc.byteOffset + view.byteOffset];
+		componentType = acc.componentType;
+		normalized = acc.normalized;
+		count = (int)acc.count;
+		int s = acc.ByteStride(view);	// the view's byteStride, or the packed element size
+		stride = s > 0 ? (size_t)s : (size_t)(tinygltf::GetNumComponentsInType(acc.type) *
+											  tinygltf::GetComponentSizeInBytes(componentType));
+	}
+	double raw(int i, int c) const {
+		const unsigned char *p = data + (size_t)i * stride;
+		switch(componentType) {
+			case TINYGLTF_COMPONENT_TYPE_FLOAT:          return reinterpret_cast<const float *>(p)[c];
+			case TINYGLTF_COMPONENT_TYPE_UNSIGNED_BYTE:  return p[c];
+			case TINYGLTF_COMPONENT_TYPE_BYTE:           return reinterpret_cast<const int8_t *>(p)[c];
+			case TINYGLTF_COMPONENT_TYPE_UNSIGNED_SHORT: return reinterpret_cast<const uint16_t *>(p)[c];
+			case TINYGLTF_COMPONENT_TYPE_SHORT:          return reinterpret_cast<const int16_t *>(p)[c];
+			case TINYGLTF_COMPONENT_TYPE_UNSIGNED_INT:   return reinterpret_cast<const uint32_t *>(p)[c];
+			default: return 0.0;
+		}
+	}
+	/* Float value of component c of element i (normalized integers are mapped to [0,1] / [-1,1]) */
+	float getFloat(int i, int c) const {
+		if(componentType == TINYGLTF_COMPONENT_TYPE_FLOAT) {
+			return reinterpret_cast<const float *>(data + (size_t)i * stride)[c];
+		}
+		double v = raw(i, c);
+		if(!normalized) return (float)v;
+		switch(componentType) {
+			case TINYGLTF_COMPONENT_TYPE_UNSIGNED_BYTE:  return (float)(v / 255.0);
+			case TINYGLTF_COMPONENT_TYPE_BYTE:           return (float)std::max(v / 127.0, -1.0);
+			case TINYGLTF_COMPONENT_TYPE_UNSIGNED_SHORT: return (float)(v / 65535.0);
+			case TINYGLTF_COMPONENT_TYPE_SHORT:          return (float)std::max(v / 32767.0, -1.0);
+			default: return (float)v;
+		}
+	}
+	uint32_t getUint(int i, int c) const { return (uint32_t)raw(i, c); }
+};
+
 void Model::makeGLTFMesh(tinygltf::Model *M, const tinygltf::Primitive *Prm) {
 	int mainStride = VD->Bindings[0].stride;
 
-	const float *bufferPos = nullptr;
-	const float *bufferNormals = nullptr;
-	const float *bufferTangents = nullptr;
-	const float *bufferTexCoords = nullptr;
-	const glm::u8 *bufferJointIndex = nullptr;
-	const float *bufferJointWeight = nullptr;
-	
-	bool meshHasPos = false;
-	bool meshHasNorm = false;
-	bool meshHasTan = false;
-	bool meshHasUV = false;
-	bool meshHasJointIndex = false;
-	bool meshHasJointWeight = false;
-	
-	int cntPos = 0;
-	int cntNorm = 0;
-	int cntTan = 0;
-	int cntUV = 0;
-	int cntJointIndex = 0;
-	int cntJointWeight = 0;
+	// One reader for each attribute the file has (missing ones stay with count 0)
+	struct Attr { const char *name; VertexComponent *comp; GLTFAccessorReader reader; bool present = false; };
+	Attr attrs[] = {
+		{"POSITION", &VD->Position}, {"NORMAL", &VD->Normal}, {"TANGENT", &VD->Tangent},
+		{"TEXCOORD_0", &VD->UV}, {"JOINTS_0", &VD->JointIndex}, {"WEIGHTS_0", &VD->JointWeight}
+	};
 	int cntTot = 0;
-
-	auto pIt = Prm->attributes.find("POSITION");
-	if(pIt != Prm->attributes.end()) {
-		const tinygltf::Accessor &posAccessor = M->accessors[pIt->second];
-		const tinygltf::BufferView &posView = M->bufferViews[posAccessor.bufferView];
-		bufferPos = reinterpret_cast<const float *>(&(M->buffers[posView.buffer].data[posAccessor.byteOffset + posView.byteOffset]));
-		meshHasPos = true;
-		cntPos = posAccessor.count;
-		if(cntPos > cntTot) cntTot = cntPos;
-	} else {
-		if(VD->Position.hasIt) {
-			std::cout << "Warning: vertex layout has position, but file hasn't\n";
+	for(Attr &a : attrs) {
+		auto it = Prm->attributes.find(a.name);
+		if(it != Prm->attributes.end()) {
+			a.reader.init(M, it->second);
+			a.present = true;
+			cntTot = std::max(cntTot, a.reader.count);
+		} else if(a.comp->hasIt) {
+			std::cout << "Warning: vertex layout has " << a.name << ", but file hasn't\n";
 		}
 	}
-	
-	auto nIt = Prm->attributes.find("NORMAL");
-	if(nIt != Prm->attributes.end()) {
-		const tinygltf::Accessor &normAccessor = M->accessors[nIt->second];
-		const tinygltf::BufferView &normView = M->bufferViews[normAccessor.bufferView];
-		bufferNormals = reinterpret_cast<const float *>(&(M->buffers[normView.buffer].data[normAccessor.byteOffset + normView.byteOffset]));
-		meshHasNorm = true;
-		cntNorm = normAccessor.count;
-		if(cntNorm > cntTot) cntTot = cntNorm;
-	} else {
-		if(VD->Normal.hasIt) {
-			std::cout << "Warning: vertex layout has normal, but file hasn't\n";
-		}
-	}
-
-	auto tIt = Prm->attributes.find("TANGENT");
-	if(tIt != Prm->attributes.end()) {
-		const tinygltf::Accessor &tanAccessor = M->accessors[tIt->second];
-		const tinygltf::BufferView &tanView = M->bufferViews[tanAccessor.bufferView];
-		bufferTangents = reinterpret_cast<const float *>(&(M->buffers[tanView.buffer].data[tanAccessor.byteOffset + tanView.byteOffset]));
-		meshHasTan = true;
-		cntTan = tanAccessor.count;
-		if(cntTan > cntTot) cntTot = cntTan;
-	} else {
-		if(VD->Tangent.hasIt) {
-			std::cout << "Warning: vertex layout has tangent, but file hasn't\n";
-		}
-	}
-
-	auto uIt = Prm->attributes.find("TEXCOORD_0");
-	if(uIt != Prm->attributes.end()) {
-		const tinygltf::Accessor &uvAccessor = M->accessors[uIt->second];
-		const tinygltf::BufferView &uvView = M->bufferViews[uvAccessor.bufferView];
-		bufferTexCoords = reinterpret_cast<const float *>(&(M->buffers[uvView.buffer].data[uvAccessor.byteOffset + uvView.byteOffset]));
-		meshHasUV = true;
-		cntUV = uvAccessor.count;
-		if(cntUV > cntTot) cntTot = cntUV;
-	} else {
-		if(VD->UV.hasIt) {
-			std::cout << "Warning: vertex layout has UV, but file hasn't\n";
-		}
-	}
-
-	auto iIt = Prm->attributes.find("JOINTS_0");
-	if(iIt != Prm->attributes.end()) {
-		const tinygltf::Accessor &jointAccessor = M->accessors[iIt->second];
-		const tinygltf::BufferView &jointView = M->bufferViews[jointAccessor.bufferView];
-		bufferJointIndex = reinterpret_cast<const glm::u8 *>(&(M->buffers[jointView.buffer].data[jointAccessor.byteOffset + jointView.byteOffset]));
-		meshHasJointIndex = true;
-		cntJointIndex = jointAccessor.count;
-		if(cntJointIndex > cntTot) cntTot = cntJointIndex;
-	} else {
-		if(VD->JointIndex.hasIt) {
-			std::cout << "Warning: vertex layout has Joint, but file hasn't\n";
-		}
-	}
-	auto wIt = Prm->attributes.find("WEIGHTS_0");
-	if(wIt != Prm->attributes.end()) {
-		const tinygltf::Accessor &weightsAccessor = M->accessors[wIt->second];
-		const tinygltf::BufferView &weightsView = M->bufferViews[weightsAccessor.bufferView];
-		bufferJointWeight = reinterpret_cast<const float *>(&(M->buffers[weightsView.buffer].data[weightsAccessor.byteOffset + weightsView.byteOffset]));
-		meshHasJointWeight = true;
-		cntJointWeight = weightsAccessor.count;
-		if(cntJointWeight > cntTot) cntTot = cntJointWeight;
-	} else {
-		if(VD->JointWeight.hasIt) {
-			std::cout << "Warning: vertex layout has Weights, but file hasn't\n";
-		}
-	}
-
-//std::cout << "making vertex array. Stride:" << mainStride << "\n";
-//	std::unordered_map<int, bool> usedIndices;
+	Attr &aPos = attrs[0], &aNorm = attrs[1], &aTan = attrs[2], &aUV = attrs[3], &aJoint = attrs[4], &aWeight = attrs[5];
 
 	for(int i = 0; i < cntTot; i++) {
 		std::vector<unsigned char> vertex(mainStride, 0);
-//std::cout << vertices.size() << "," << vertex.size() << "," << &vertex << " " << &vertex[0] << " ";
-//std::cout << i << "\n";
-		
-		if((i < cntPos) && meshHasPos && VD->Position.hasIt) {
-			glm::vec3 pos = {
-				bufferPos[3 * i + 0],
-				bufferPos[3 * i + 1],
-				bufferPos[3 * i + 2]
-			};
-//std::cout << "Pos: " <<	VD->Position.offset << "\n";
-			glm::vec3 *o = (glm::vec3 *)((char*)(&vertex[0]) + VD->Position.offset);
-//std::cout << "at: " << o << "\n";
-			*o = pos;
-//std::cout << "Copied: " << o->x << "\n";
-		}
-		if((i < cntNorm) && meshHasNorm && VD->Normal.hasIt) {
-			glm::vec3 normal = {
-				bufferNormals[3 * i + 0],
-				bufferNormals[3 * i + 1],
-				bufferNormals[3 * i + 2]
-			};
-//std::cout << "Nor: " <<	VD->Normal.offset << "\n";
-			glm::vec3 *o = (glm::vec3 *)((char*)(&vertex[0]) + VD->Normal.offset);
-			*o = normal;
-		}
+		unsigned char *v = vertex.data();
 
-		if((i < cntTan) && meshHasTan && VD->Tangent.hasIt) {
-			glm::vec4 tangent = {
-				bufferTangents[4 * i + 0],
-				bufferTangents[4 * i + 1],
-				bufferTangents[4 * i + 2],
-				bufferTangents[4 * i + 3]
-			};
-//std::cout << "Tan: " <<	VD->Tangent.offset << "\n";
-			glm::vec4 *o = (glm::vec4 *)((char*)(&vertex[0]) + VD->Tangent.offset);
-			*o = tangent;
+		if(aPos.present && i < aPos.reader.count && VD->Position.hasIt) {
+			*(glm::vec3 *)(v + VD->Position.offset) =
+				glm::vec3(aPos.reader.getFloat(i, 0), aPos.reader.getFloat(i, 1), aPos.reader.getFloat(i, 2));
 		}
-		
-		if((i < cntUV) && meshHasUV && VD->UV.hasIt) {
-			glm::vec2 texCoord = {
-				bufferTexCoords[2 * i + 0],
-				bufferTexCoords[2 * i + 1] 
-			};
-//std::cout << "UV : " <<	VD->UV.offset << "\n";
-			glm::vec2 *o = (glm::vec2 *)((char*)(&vertex[0]) + VD->UV.offset);
-			*o = texCoord;
+		if(aNorm.present && i < aNorm.reader.count && VD->Normal.hasIt) {
+			*(glm::vec3 *)(v + VD->Normal.offset) =
+				glm::vec3(aNorm.reader.getFloat(i, 0), aNorm.reader.getFloat(i, 1), aNorm.reader.getFloat(i, 2));
+		}
+		if(aTan.present && i < aTan.reader.count && VD->Tangent.hasIt) {
+			*(glm::vec4 *)(v + VD->Tangent.offset) =
+				glm::vec4(aTan.reader.getFloat(i, 0), aTan.reader.getFloat(i, 1), aTan.reader.getFloat(i, 2), aTan.reader.getFloat(i, 3));
+		}
+		if(aUV.present && i < aUV.reader.count && VD->UV.hasIt) {
+			*(glm::vec2 *)(v + VD->UV.offset) = glm::vec2(aUV.reader.getFloat(i, 0), aUV.reader.getFloat(i, 1));
+		}
+		if(aJoint.present && i < aJoint.reader.count && VD->JointIndex.hasIt) {
+			// joint indices can be stored as 8 or 16 bit integers
+			*(glm::uvec4 *)(v + VD->JointIndex.offset) =
+				glm::uvec4(aJoint.reader.getUint(i, 0), aJoint.reader.getUint(i, 1), aJoint.reader.getUint(i, 2), aJoint.reader.getUint(i, 3));
+		}
+		if(aWeight.present && i < aWeight.reader.count && VD->JointWeight.hasIt) {
+			// weights can be floats or normalized integers
+			*(glm::vec4 *)(v + VD->JointWeight.offset) =
+				glm::vec4(aWeight.reader.getFloat(i, 0), aWeight.reader.getFloat(i, 1), aWeight.reader.getFloat(i, 2), aWeight.reader.getFloat(i, 3));
 		}
 
-
-		if((i < cntJointIndex) && meshHasJointIndex && VD->JointIndex.hasIt) {
-			glm::uvec4 jointIndex = {
-				(glm::uint)bufferJointIndex[4 * i + 0],
-				(glm::uint)bufferJointIndex[4 * i + 1],
-				(glm::uint)bufferJointIndex[4 * i + 2],
-				(glm::uint)bufferJointIndex[4 * i + 3]
-			};
-//std::cout << jointIndex.x << " " << jointIndex.y << " " << jointIndex.z << " " << jointIndex.w << "\t\t";
-
-//usedIndices[jointIndex.x] = true;
-//usedIndices[jointIndex.y] = true;
-//usedIndices[jointIndex.z] = true;
-//usedIndices[jointIndex.w] = true;
-
-			glm::uvec4 *o = (glm::uvec4 *)((char*)(&vertex[0]) + VD->JointIndex.offset);
-			*o = jointIndex;
-		}
-
-		if((i < cntJointWeight) && meshHasJointWeight && VD->JointWeight.hasIt) {
-			glm::vec4 jointWeight = {
-				bufferJointWeight[4 * i + 0],
-				bufferJointWeight[4 * i + 1],
-				bufferJointWeight[4 * i + 2],
-				bufferJointWeight[4 * i + 3]
-			};
-//std::cout << bufferJointWeight[4 * i + 0] << " " << bufferJointWeight[4 * i + 1] << " " << bufferJointWeight[4 * i + 2] << " " << 
-//				bufferJointWeight[4 * i + 3] << "\n";
-
-			glm::vec4 *o = (glm::vec4 *)((char*)(&vertex[0]) + VD->JointWeight.offset);
-			*o = jointWeight;
-		}
-
-//std::cout << vertices.size() << "," << vertex.size() << " Inserting\n";
 		vertices.insert(vertices.end(), vertex.begin(), vertex.end());
-//std::cout << vertices.size() << " Inserted\n";
-	} 
+	}
 
-//std::cout << "Used indices: " << usedIndices.size() << "\n";
-//for(auto kkk: usedIndices) {
-//	std::cout << kkk.first << ", ";
-//}
-//std::cout << "\n";
-
-	const tinygltf::Accessor &accessor = M->accessors[Prm->indices];
-	const tinygltf::BufferView &bufferView = M->bufferViews[accessor.bufferView];
-	const tinygltf::Buffer &buffer = M->buffers[bufferView.buffer];
-	
-    switch(accessor.componentType) {
-        case TINYGLTF_PARAMETER_TYPE_UNSIGNED_SHORT:
-            {
-                const uint16_t *bufferIndex = reinterpret_cast<const uint16_t *>(&(buffer.data[accessor.byteOffset + bufferView.byteOffset]));
-                for(int i = 0; i < accessor.count; i++) {
-                    indices.push_back(bufferIndex[i]);
-                }
-            }
-            break;
-        case TINYGLTF_PARAMETER_TYPE_UNSIGNED_INT:
-            {
-                const uint32_t *bufferIndex = reinterpret_cast<const uint32_t *>(&(buffer.data[accessor.byteOffset + bufferView.byteOffset]));
-                for(int i = 0; i < accessor.count; i++) {
-                    indices.push_back(bufferIndex[i]);
-                }
-            }
-            break;
-        case TINYGLTF_PARAMETER_TYPE_UNSIGNED_BYTE:
-            {
-                const uint8_t *bufferIndex = reinterpret_cast<const uint8_t *>(&(buffer.data[accessor.byteOffset + bufferView.byteOffset]));
-                for(int i = 0; i < accessor.count; i++) {
-                    indices.push_back(bufferIndex[i]);
-                }
-            }
-            break;
-        default:
-            std::cerr << "Index component type " << accessor.componentType << " not supported!" << std::endl;
-            throw std::runtime_error("Error loading GLTF component");
-    }
+	// Indices: 8, 16 or 32 bit
+	GLTFAccessorReader idx;
+	idx.init(M, Prm->indices);
+	if(idx.componentType != TINYGLTF_COMPONENT_TYPE_UNSIGNED_BYTE &&
+	   idx.componentType != TINYGLTF_COMPONENT_TYPE_UNSIGNED_SHORT &&
+	   idx.componentType != TINYGLTF_COMPONENT_TYPE_UNSIGNED_INT) {
+		std::cerr << "Index component type " << idx.componentType << " not supported!" << std::endl;
+		throw std::runtime_error("Error loading GLTF component");
+	}
+	for(int i = 0; i < idx.count; i++) {
+		indices.push_back(idx.getUint(i, 0));
+	}
 }
 
 
@@ -3904,6 +3788,34 @@ VkFilter magFilter,
 	}
 }
 
+void FrameBufferAttachment::createShadowSampler() {
+	BaseProject *BP = RP->BP;
+	if(freeSampler) {
+		vkDestroySampler(BP->device, sampler, nullptr);
+	}
+	VkSamplerCreateInfo samplerInfo{};
+	samplerInfo.sType = VK_STRUCTURE_TYPE_SAMPLER_CREATE_INFO;
+	samplerInfo.magFilter = VK_FILTER_LINEAR;
+	samplerInfo.minFilter = VK_FILTER_LINEAR;
+	samplerInfo.mipmapMode = VK_SAMPLER_MIPMAP_MODE_NEAREST;
+	samplerInfo.addressModeU = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
+	samplerInfo.addressModeV = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
+	samplerInfo.addressModeW = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
+	samplerInfo.anisotropyEnable = VK_FALSE;
+	samplerInfo.maxAnisotropy = 1.0f;
+	samplerInfo.compareEnable = VK_TRUE;
+	samplerInfo.compareOp = VK_COMPARE_OP_LESS_OR_EQUAL;	// lit if reference depth <= stored depth
+	samplerInfo.minLod = 0.0f;
+	samplerInfo.maxLod = 0.0f;
+	samplerInfo.borderColor = VK_BORDER_COLOR_FLOAT_OPAQUE_WHITE;
+	VkResult result = vkCreateSampler(BP->device, &samplerInfo, nullptr, &sampler);
+	if (result != VK_SUCCESS) {
+	 	PrintVkError(result);
+	 	throw std::runtime_error("failed to create shadow sampler!");
+	}
+	freeSampler = true;
+}
+
 void FrameBufferAttachment::init(RenderPass *rp, AttachmentProperties *p, bool initSampler) {
 	RP = rp;
 	properties = p;
@@ -4333,14 +4245,16 @@ std::vector<VkSubpassDependency> *RenderPass::getStandardDependencies(StockAttch
 		VK_DEPENDENCY_BY_REGION_BIT	  }
 	};
 
+	// The depth attachment is shared by the frames in flight: the dependency must also order the depth
+	// writes of the previous frame before the depth clear/writes of this one (fragment test stages)
 	static std::vector<VkSubpassDependency> SurfaceOnly = {
 			{
 				VK_SUBPASS_EXTERNAL,
 				0,
-				VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT,
-				VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT,
-				0,
-				VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT,
+				VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT | VK_PIPELINE_STAGE_EARLY_FRAGMENT_TESTS_BIT | VK_PIPELINE_STAGE_LATE_FRAGMENT_TESTS_BIT,
+				VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT | VK_PIPELINE_STAGE_EARLY_FRAGMENT_TESTS_BIT | VK_PIPELINE_STAGE_LATE_FRAGMENT_TESTS_BIT,
+				VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT,
+				VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT | VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_READ_BIT | VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT,
 				0
 			}	
 	};

@@ -25,7 +25,8 @@ void main() {
 	ObjectData obj = objects[OBJECT_INDEX];
 	int base = obj.i0.x;			// first joint of this character in the Joints buffer
 	uint jointsCount = uint(obj.i0.y);
-	matMR = vec2(obj.f0.a, obj.f1.a);
+	MaterialData mat = materials[obj.i0.w];
+	matMR = vec2(mat.p[0].a, mat.p[1].a);	// metallic, roughness
 
 	if(	inJointIndex.x >= jointsCount ||
 		inJointIndex.y >= jointsCount ||

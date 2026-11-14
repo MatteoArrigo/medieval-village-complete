@@ -50,7 +50,7 @@ layout(set = 1, binding = 0) uniform sampler2D diffuseMap;
 layout(set = 1, binding = 1) uniform sampler2D normalMap;
 layout(set = 1, binding = 2) uniform sampler2D specularMap;
 
-layout(set = 1, binding = 3) uniform sampler2D shadowMap;
+layout(set = 1, binding = 3) uniform sampler2DShadow shadowMap;	// depth-comparison sampler (hardware PCF)
 
 // Constants
 const float PI = 3.14159265359;
@@ -89,20 +89,19 @@ float ShadowCalculation(vec4 fragPosLightSpace) {
 
     float currentDepth = projCoords.z;                          // Current fragment depth from light's POV
 
-    float shadow = 0.0;
+    // Percentage-closer filtering: each lookup COMPARES the fragment depth (minus the bias) with the depth
+    // stored in the shadow map and returns 1 if lit, 0 if in shadow; the LINEAR comparison sampler also
+    // averages the results of the 4 nearest texels. The average of the lookups is the lit fraction.
+    // (The previous version filtered the depth values and then compared them, which is not correct PCF.)
+    float lit = 0.0;
     vec2 texelSize = 1.0 / vec2(textureSize(shadowMap, 0));  // Get texel size in UV space
-
-    // Perform PCF sampling, controlled by pcfRadius and pcfStride
     for (int x = -pcfRadius; x <= pcfRadius; x+=pcfStride) {
         for (int y = -pcfRadius; y <= pcfRadius; y+=pcfStride) {
             vec2 offset = vec2(x, y) * texelSize;
-            float sampleDepth = texture(shadowMap, projCoords.xy + offset).r;
-            shadow += currentDepth > sampleDepth + shadowBias ? 1.0 : 0.0;
-            // 1 if is in shadow --> I'm counting how many considered samples are in shadow
+            lit += texture(shadowMap, vec3(projCoords.xy + offset, currentDepth - shadowBias));
         }
     }
-    shadow /= pcfNSamples;  // Normalize to [0,1] --> is percentage of samples in shadow
-    return 1-shadow;        // Actual factor must be inverted, 1.0 if fully lit, 0.0 if fully in shadow
+    return lit / pcfNSamples;   // 1.0 if fully lit, 0.0 if fully in shadow
 }
 
 // Utility: Convert normal map from tangent space to world space
@@ -116,7 +115,7 @@ vec3 getNormalFromMap() {
 
     vec3 T = normalize(fragTan.xyz);
     vec3 N = normalize(fragNorm);
-    vec3 B = normalize(cross(N, T));
+    vec3 B = normalize(cross(N, T) * fragTan.w);   // w = handedness (mirrored UVs), it was ignored
 
     mat3 TBN = mat3(T, B, N);
     return normalize(TBN * tangentNormal);

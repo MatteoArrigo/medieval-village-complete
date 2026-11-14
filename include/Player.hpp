@@ -5,9 +5,9 @@
 #include <glm/vec3.hpp>
 
 #include "character/character.hpp"
+#include "scene/World.hpp"
 
 class PhysicsManager;
-struct Instance;
 class Character;
 
 enum class PlayerMovementState {
@@ -28,6 +28,9 @@ private:
 
     // Reference to the PhysicsManager
     PhysicsManager * physicsManager;
+    // The world, and the entity of the player in it
+    World * world;
+    Entity entity;
 
     // Scaling factor for the player character model. Hardcoded and should be adjusted based on the imported model.
     const glm::vec3 playerScale = glm::vec3(1.33f);;
@@ -61,19 +64,19 @@ private:
     void idle();
 
     void moveModelInScene(glm::vec3 position, float rotation);
-    void movePlayerPhysics(glm::vec3 direction);
+    void movePlayerPhysics(glm::vec3 direction, float deltaT);
 
 public:
-    explicit Player(const std::shared_ptr<Character>& playerCharacter, PhysicsManager * physicsManager);
+    explicit Player(const std::shared_ptr<Character>& playerCharacter, PhysicsManager * physicsManager, World * world);
     ~Player();
 
     // Player movement in scene
-    void move(glm::vec3 direction, float rotation);
+    /** Moves the player: direction = unit vector in world space (or zero), rotation = facing angle */
+    void move(glm::vec3 direction, float rotation, float deltaT);
     // Player key press interactions
     void handleKeyActions(GLFWwindow * window, double deltaT);
 
     // Utils
     std::shared_ptr<Character> getCharacter();
-    std::vector<Instance*>& getModelInstances();
 
 };

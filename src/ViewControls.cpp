@@ -7,7 +7,6 @@
  * It computes both the new world matrix and the view-projection matrix.
  */
 void ViewControls::updateFrame(float deltaT, glm::vec3 moveInput, glm::vec3 rotInput, bool isRunning) {
-    moveSpeed = isRunning ? MOVE_SPEED_RUN : MOVE_SPEED_BASE;
     efCamera = exp(-10.0 * deltaT);		// Exponential smoothing factor for camera damping
 	efPlayerYaw = exp(-8.0f * deltaT);	// Exponential smoothing factor for player yaw
     playerPos = physicsMgr.getPlayerPosition();
@@ -39,7 +38,9 @@ void ViewControls::updateFrame(float deltaT, glm::vec3 moveInput, glm::vec3 rotI
         rawMoveDir += moveInput.y * glm::vec3(0,1,0);
     if (glm::length(rawMoveDir) > 0.0f)
         rawMoveDir = glm::normalize(rawMoveDir);
-    moveDir = moveSpeed * rawMoveDir;
+    // Unit direction (or zero): the speed (walk/run) is applied by the physics (PhysicsManager::movePlayer).
+    // NOTE: it was multiplied by the speed here AND in movePlayer, squaring it.
+    moveDir = rawMoveDir;
 
     // Final results computation
     updateViewPrj();
@@ -54,7 +55,9 @@ void ViewControls::updateViewPrj() {
 
     switch(viewMode) {
         case ViewMode::THIRD_PERSON: {
-			Prj = glm::perspective(FOVy, ar, prospNearPlane, prospFarPlane);
+			// RH_ZO: right-handed, depth in [0,1] as Vulkan expects (the default GLM convention is [-1,1],
+			// which made Vulkan clip everything closer than ~2 x near)
+			Prj = glm::perspectiveRH_ZO(FOVy, ar, prospNearPlane, prospFarPlane);
 			Prj[1][1] *= -1;
 
             glm::vec3 target = playerPos + glm::vec3(0.0f, camHeight, 0.0f);
@@ -63,13 +66,17 @@ void ViewControls::updateViewPrj() {
             cameraPos = camWorld * glm::vec4(0.0f, camHeight - camDist * sin(pitch), camDist * cos(pitch), 1.0);
             dampedCamPos = efCamera * dampedCamPos + (1.0f - efCamera) * cameraPos;
             View = glm::lookAt(dampedCamPos, target, glm::vec3(0,1,0));
+            // The camera is really at the damped position: use it also for the lighting (eyePos)
+            cameraPos = dampedCamPos;
 
 			ViewPrj = Prj * View;
 			break;
         }
 
         case ViewMode::FIRST_PERSON: {
-			Prj = glm::perspective(FOVy, ar, prospNearPlane, prospFarPlane);
+			// RH_ZO: right-handed, depth in [0,1] as Vulkan expects (the default GLM convention is [-1,1],
+			// which made Vulkan clip everything closer than ~2 x near)
+			Prj = glm::perspectiveRH_ZO(FOVy, ar, prospNearPlane, prospFarPlane);
 			Prj[1][1] *= -1;
 
 			cameraPos = playerPos + glm::vec3(0,2.1,0);		// More or less elevated to player's head
@@ -84,11 +91,14 @@ void ViewControls::updateViewPrj() {
 
 		case ViewMode::SHADOW_CLIP: {
 			ViewPrj = sunLightManager.getLightVP();
+			// The view comes from the sun: put the eye far along the sun direction (it was never set in
+			// this mode, so the shaders used an uninitialized eye position)
+			cameraPos = playerPos + 200.0f * sunLightManager.getDirection();
 			break;
 		}
 
         case ViewMode::ISOMETRIC: {
-			Prj = glm::ortho(-orthoSize, orthoSize,
+			Prj = glm::orthoRH_ZO(-orthoSize, orthoSize,
 							 -orthoSize / ar,orthoSize / ar,
 							 orthoNearPlane, orthoFarPlane );
 			Prj[1][1] *= -1;
@@ -108,7 +118,7 @@ void ViewControls::updateViewPrj() {
         }
 
 		case ViewMode::DIMETRIC: {
-			Prj = glm::ortho(-orthoSize, orthoSize,
+			Prj = glm::orthoRH_ZO(-orthoSize, orthoSize,
 							 -orthoSize / ar,orthoSize / ar,
 							 orthoNearPlane, orthoFarPlane );
 			Prj[1][1] *= -1;
@@ -123,7 +133,7 @@ void ViewControls::updateViewPrj() {
 		}
 
 		case ViewMode::TRIMETRIC: {
-			Prj = glm::ortho(-orthoSize, orthoSize,
+			Prj = glm::orthoRH_ZO(-orthoSize, orthoSize,
 							 -orthoSize / ar,orthoSize / ar,
 							 orthoNearPlane, orthoFarPlane );
 			Prj[1][1] *= -1;
@@ -138,7 +148,7 @@ void ViewControls::updateViewPrj() {
 		}
 
 		case ViewMode::CABINET: {
-			Prj = glm::ortho(-orthoSize, orthoSize,
+			Prj = glm::orthoRH_ZO(-orthoSize, orthoSize,
 							 -orthoSize / ar, orthoSize / ar,
 							 orthoNearPlane, orthoFarPlane );
 			Prj[1][1] *= -1;

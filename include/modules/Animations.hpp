@@ -71,6 +71,11 @@ class SkeletalAnimation {
 	std::vector<glm::mat4> BaseTMs;
 	std::vector<glm::mat4> IBMs;
 	std::unordered_map<int,int> NidDec;
+	/* The arrays above with "node" indices (TMs, BaseTMs, IBMs) have one element per GLTF node.
+	 * jointParent[node] = parent node if it is a joint, else -1; jointOrder = the joint nodes sorted so
+	 * that every parent comes before its children (the order in which the hierarchy is composed) */
+	std::vector<int> jointParent;
+	std::vector<int> jointOrder;
 
 
 	public:
@@ -329,7 +334,7 @@ std::cout << "\n";*/
 					Rot[targetNode] += 4;
 				}
 				if(Scale[targetNode] != nullptr) {
-					S = glm::vec3(Scale[targetNode][0],Scale[targetNode][0],Scale[targetNode][0]);
+					S = glm::vec3(Scale[targetNode][0],Scale[targetNode][1],Scale[targetNode][2]);	// (only x was used for all the axes)
 					Scale[targetNode] += 3;
 				}
 				AnimFrame A = {kfTm, T, Q, S};
@@ -376,10 +381,29 @@ void SkeletalAnimation::init(Animations *_anims, int _NAnims, std::string BaseTr
 		  }
 	  }
 	}
-	oTMs.resize(skin->joints.size());
-	TMs.resize(skin->joints.size());
-	BaseTMs.resize(skin->joints.size());
-	IBMs.resize(skin->joints.size());
+	// Arrays indexed by GLTF node (the joints are not necessarily nodes 0..N-1)
+	size_t nNodes = anims[0].AF->getGLTFmodel()->nodes.size();
+	oTMs.assign(skin->joints.size(), glm::mat4(1.0f));
+	TMs.assign(nNodes, glm::mat4(1.0f));
+	BaseTMs.assign(nNodes, glm::mat4(1.0f));
+	IBMs.assign(nNodes, glm::mat4(1.0f));
+
+	// Hierarchy of the joints: parent of each joint, and an order with the parents before the children
+	{
+		const tinygltf::Model *m0 = anims[0].AF->getGLTFmodel();
+		jointParent.assign(nNodes, -1);
+		for(size_t n = 0; n < nNodes; n++) {
+			for(int c : m0->nodes[n].children) {
+				if(NidDec.count((int)n) && NidDec.count(c)) jointParent[c] = (int)n;
+			}
+		}
+		std::vector<int> depth(nNodes, 0);
+		for(int j : skin->joints) {
+			for(int p = jointParent[j]; p >= 0; p = jointParent[p]) depth[j]++;
+		}
+		jointOrder = skin->joints;
+		std::stable_sort(jointOrder.begin(), jointOrder.end(), [&](int a, int b) { return depth[a] < depth[b]; });
+	}
 
 std::cout << "Base animation track name: " << BaseTrackName << "\n";
 
@@ -473,67 +497,31 @@ void SkeletalAnimation::cleanup() {
 }
 
 std::vector<glm::mat4> *SkeletalAnimation::getTransformMatrices() {
-	for(int i = 0; i < NTMs; i++) {
-		oTMs[NidDec[i]] = TMs[i];
+	// From node order to joint order (the order used by the JOINTS_0 attribute of the vertices)
+	for(size_t j = 0; j < skin->joints.size(); j++) {
+		oTMs[j] = TMs[skin->joints[j]];
 	}
 	return &oTMs;
 }
 
 void SkeletalAnimation::Sample(AnimBlender &AB) {
+	// 1. local transform of every joint: sampled from its track (blended), or its rest transform
 	for(int i = 0; i < NATs; i++) {
 		BaseTMs[ATsNodeId[i]] = AB.Sample(&ATs[i]);
-/*std::cout << ATs[i]->nKeyFrames << " = \n";
-std::cout << i << ": nd :" << ATsNodeId[i] << " = \n";
-for(int mi = 0; mi<16; mi++) {
-std::cout << BaseTMs[ATsNodeId[i]] [mi%4][mi/4] << ((mi%4 < 3) ? ", " : "\n");}*/
-
-/*if(ATsNodeId[i] == 25) {
-std::cout << "Found Target\n";
-AnimTrack *ATT = ATs[i];
-for(int frm = 0; frm < ATT->Frames.size(); frm++) {
-std::cout << ATT->Frames[frm].time << ": ";
-std::cout << ATT->Frames[frm].T.x << ", ";
-std::cout << ATT->Frames[frm].T.y << ", ";
-std::cout << ATT->Frames[frm].T.z << " <> ";
-std::cout << ATT->Frames[frm].Q.x << ", ";
-std::cout << ATT->Frames[frm].Q.y << ", ";
-std::cout << ATT->Frames[frm].Q.z << ", ";
-std::cout << ATT->Frames[frm].Q.w << " <> ";
-std::cout << ATT->Frames[frm].S.x << ", ";
-std::cout << ATT->Frames[frm].S.y << ", ";
-std::cout << ATT->Frames[frm].S.z << "\n";
-}
-exit(0);
-}*/
 	}
-	
-	for(int i = 0; i < NTMs; i++) {
-		TMs[i] = BaseTMs[i];
+	for(int node : skin->joints) {
+		TMs[node] = BaseTMs[node];
 	}
-
-	tinygltf::Model *model = anims[0].AF->getGLTFmodel();
-	for(int i = 0; i < skin->joints.size(); i++) {
-		int targetNode;
-		targetNode = skin->joints[i];
-		
-/*std::cout << targetNode << " = \n";
-for(int mi = 0; mi<16; mi++) {
-std::cout << TMs[targetNode] [mi%4][mi/4] << ((mi%4 < 3) ? ", " : "\n");}
-*/
-		for(int icc = 0; icc < model->nodes[targetNode].children.size(); icc++) {
-			int childNode = model->nodes[targetNode].children[icc];
-			TMs[childNode] = TMs[targetNode] * TMs[childNode];
+	// 2. hierarchy: global = parent's global * local, parents first
+	for(int node : jointOrder) {
+		if(jointParent[node] >= 0) {
+			TMs[node] = TMs[jointParent[node]] * TMs[node];
 		}
 	}
-
-	for(int i = 0; i < NTMs; i++) {
-		TMs[i] = TMs[i] * IBMs[i];
-//std::cout << i << " <> " << model->nodes[i].name << ": " << (-IBMs[i][3][0]) << " " << (-IBMs[i][3][1]) << " " << (-IBMs[i][3][2]) << "\n";
-/*std::cout << i << " = \n";
-for(int mi = 0; mi<16; mi++) {
-std::cout << IBMs[i] [mi%4][mi/4] << ((mi%4 < 3) ? ", " : "\n");} */
+	// 3. skinning matrices: global * inverse bind matrix
+	for(int node : skin->joints) {
+		TMs[node] = TMs[node] * IBMs[node];
 	}
-//	exit(0);
 }
 
 int SkeletalAnimation::getNTMs() {

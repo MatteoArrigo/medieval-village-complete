@@ -5,17 +5,20 @@
 #include <glm/gtc/matrix_transform.hpp>
 #include <vector>
 #include <memory>
+#include <unordered_map>
 #include "modules/Starter.hpp"
-#include "modules/Scene.hpp"
 
 // Structure to hold Bullet Physics objects
 struct PhysicsObject {
     btRigidBody* body;
     btCollisionShape* shape;
+    bool ownsShape = true;      // false for shapes shared between objects (owned by the PhysicsManager)
     btDefaultMotionState* motionState;
     glm::vec3 initialPosition;
 
     PhysicsObject() : body(nullptr), shape(nullptr), motionState(nullptr) {}
+    PhysicsObject(const PhysicsObject &) = delete;
+    PhysicsObject &operator=(const PhysicsObject &) = delete;
     ~PhysicsObject();
 };
 
@@ -24,7 +27,6 @@ struct PlayerConfig {
     static constexpr float capsuleRadius = 0.15f;
     static constexpr float capsuleHeight = 1.3f;
     static constexpr float mass = 100.0f;
-    static constexpr glm::vec3 startPosition = glm::vec3(30,10,15);
 
     static constexpr float moveSpeed = 2.3f;
     static constexpr float runSpeed = 3.5f;
@@ -56,6 +58,14 @@ private:
     std::unique_ptr<PhysicsObject> terrain;
     std::vector<std::unique_ptr<PhysicsObject>> staticObjects;
 
+    /* Triangle-mesh shapes shared by all the static objects using the same model: the bounding volume
+     * hierarchy is built once per model, and each object only adds its scale (btScaledBvhTriangleMeshShape) */
+    struct SharedMeshShape {
+        btTriangleMesh *mesh;
+        btBvhTriangleMeshShape *shape;
+    };
+    std::unordered_map<const Model *, SharedMeshShape> sharedMeshShapes;
+
     // Configuration
     PlayerConfig playerConfig;
     BackgroundTerrainConfig terrainConfig;
@@ -76,6 +86,8 @@ private:
     void initializePhysicsWorld();
     void createTerrain();
     bool checkGrounded();
+    /** Builds a triangle mesh with all the triangles of a model (positions read from its CPU vertex data) */
+    static btTriangleMesh * buildTriangleMesh(const Model* modelRef);
     static btCollisionShape * getShapeFromModel(const Model* modelRef);
     glm::vec3 projectMovementOntoSlope(const glm::vec3& movement);
     void handleSlopeMovement(float deltaTime);
@@ -98,7 +110,12 @@ public:
     void update(float deltaTime);
 
     // Player control
-    void movePlayer(const glm::vec3& moveDirection, bool isRunning = false);
+    /**
+     * Moves the player.
+     * @param moveDirection  unit direction in world space (zero = no movement): the speed comes from PlayerConfig
+     * @param deltaTime      duration of the frame (the smoothing is frame-rate independent)
+     */
+    void movePlayer(const glm::vec3& moveDirection, bool isRunning, float deltaTime);
     void jumpPlayer();
     glm::vec3 getPlayerPosition() const;
     glm::vec3 getPlayerVelocity() const;
@@ -107,9 +124,11 @@ public:
     // Object management
     PhysicsObject* addStaticBox(const glm::vec3& position, const glm::vec3& size);
     PhysicsObject* addStaticSphere(const glm::vec3& position, float radius);
-    void addStaticMeshes(Model **modelRefs, Instance **instanceRefs, int instanceCount);
-    void addPlayerFromModel(const Model* modelRef);
-    void addCapsulePlayer();
+    /** Adds a static (immovable) collider with the triangles of a model, placed with a world matrix */
+    void addStaticMesh(const Model *model, const glm::mat4 &transform);
+    void addPlayerFromModel(const Model* modelRef, const glm::vec3 &spawn);
+    /** Creates the player's capsule at the spawn point */
+    void addCapsulePlayer(const glm::vec3 &spawn);
 
     // Utility
     void setGravity(const glm::vec3& gravity);

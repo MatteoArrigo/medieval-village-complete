@@ -30,7 +30,8 @@ void main() {
 	fragTan = vec4(normalize(mat3(obj.model) * inTangent.xyz), inTangent.w);
 
 	fragPosLightSpace = frame.lightVP * worldPos;
-	matF0 = obj.f0;
-	matF1 = obj.f1;
+	MaterialData mat = materials[obj.i0.w];
+	matF0 = mat.p[0];
+	matF1 = mat.p[1];
 	userInt = obj.i0.z;
 }

@@ -1,0 +1,183 @@
+#include "scene/Assets.hpp"
+#include <chrono>
+
+int AssetLibrary::load(BaseProject *bp, const nlohmann::json &js, const TechniqueLibrary &techniques) {
+	// ---- ASSET FILES
+	for(const auto &af : js["assetfiles"]) {
+		std::string id = af["id"];
+		std::string fmt = af["format"];
+		auto *A = new AssetFile();
+		A->init(af["file"], (fmt[0] == 'O') ? OBJ : ((fmt[0] == 'G') ? GLTF : MGCG));
+		assetFileIds[id] = (int)assetFiles.size();
+		assetFiles.push_back(A);
+	}
+	std::cout << "Asset files: " << assetFiles.size() << "\n";
+
+	// ---- TEXTURES (decoded in parallel first: the slowest part of the loading)
+	{
+		std::vector<std::string> files;
+		for(const auto &t : js["textures"]) files.push_back(t["texture"]);
+		auto t0 = std::chrono::high_resolution_clock::now();
+		Texture::predecode(files);
+		auto t1 = std::chrono::high_resolution_clock::now();
+		std::cout << "Decoded " << files.size() << " texture files in "
+				  << std::chrono::duration<double>(t1 - t0).count() << " s\n";
+	}
+	for(const auto &t : js["textures"]) {
+		std::string id = t["id"];
+		std::string fmt = t["format"];
+		auto *T = new Texture();
+		if(fmt[0] == 'C') {
+			T->init(bp, t["texture"]);								// color: sRGB
+		} else if(fmt[0] == 'D') {
+			T->init(bp, t["texture"], VK_FORMAT_R8G8B8A8_UNORM);	// data: linear
+		} else {
+			std::cout << "Texture " << id << ": unknown format " << fmt << "\n";
+			return 1;
+		}
+		textureIds[id] = (int)textures.size();
+		textures.push_back(T);
+	}
+	Texture::clearDecodedCache();
+	std::cout << "Textures: " << textures.size() << "\n";
+
+	// ---- MATERIALS (they need the textures)
+	if(js.contains("materials")) {
+		for(const auto &m : js["materials"]) {
+			if(loadMaterial(m, techniques) != 0) return 1;
+		}
+	}
+	std::cout << "Materials: " << materials.size() << "\n";
+
+	// ---- MODELS (CPU data only: the Renderer packs them into shared GPU buffers)
+	for(const auto &m : js["models"]) {
+		std::string id = m["id"];
+		std::string fmt = m["format"];
+		std::string vdName = m["VD"];
+		VertexDescriptor *VD = techniques.vertexFormat(vdName);
+		if(VD == nullptr) {
+			std::cout << "Model " << id << ": unknown vertex format " << vdName << "\n";
+			return 1;
+		}
+		auto *M = new Model();
+		M->createGPUBuffers = false;
+		if(fmt[0] == 'A') {
+			AssetFile *A = assetFile(m["asset"]);
+			if(A == nullptr) {
+				std::cout << "Model " << id << ": unknown asset file " << m["asset"] << "\n";
+				return 1;
+			}
+			M->initFromAsset(bp, VD, A, m["model"], m["meshId"], m["node"]);
+		} else {
+			M->init(bp, VD, m["model"], (fmt[0] == 'O') ? OBJ : ((fmt[0] == 'G') ? GLTF : MGCG));
+		}
+		const Material *mat = nullptr;
+		if(m.contains("material")) {
+			mat = material(m["material"]);
+			if(mat == nullptr) {
+				std::cout << "Model " << id << ": unknown material " << m["material"] << "\n";
+				return 1;
+			}
+		}
+		modelIndices[id] = (int)models.size();
+		models.push_back(M);
+		modelIds.push_back(id);
+		modelMaterials.push_back(mat);
+	}
+	std::cout << "Models: " << models.size() << "\n";
+	return 0;
+}
+
+int AssetLibrary::loadMaterial(const nlohmann::json &m, const TechniqueLibrary &techniques) {
+	Material mat;
+	mat.id = m["id"];
+	std::string techName = m["technique"];
+	mat.technique = techniques.find(techName);
+	if(mat.technique == nullptr) {
+		std::cout << "Material " << mat.id << ": unknown technique " << techName << "\n";
+		return 1;
+	}
+	const TechniqueDef &T = *mat.technique;
+
+	// Textures: named slots, defaults for the slots left empty
+	mat.textures.resize(T.textureSlots.size());
+	for(size_t s = 0; s < T.textureSlots.size(); s++) {
+		mat.textures[s] = textureIndex(T.slotDefaults[s]);
+	}
+	if(m.contains("textures")) {
+		for(auto it = m["textures"].begin(); it != m["textures"].end(); ++it) {
+			int slot = T.slotIndex(it.key());
+			if(slot < 0) {
+				std::cout << "Material " << mat.id << ": technique " << T.name << " has no texture slot '" << it.key() << "'\n";
+				return 1;
+			}
+			int tex = textureIndex(it.value().get<std::string>());
+			if(tex < 0) {
+				std::cout << "Material " << mat.id << ": unknown texture " << it.value() << "\n";
+				return 1;
+			}
+			mat.textures[slot] = tex;
+		}
+	}
+	for(size_t s = 0; s < mat.textures.size(); s++) {
+		if(mat.textures[s] < 0) {
+			std::cout << "Material " << mat.id << ": no texture for slot '" << T.textureSlots[s]
+					  << "' and its default '" << T.slotDefaults[s] << "' does not exist\n";
+			return 1;
+		}
+	}
+
+	// Parameters: defaults, then the values of the material, packed in 16 floats
+	float *p = &mat.params[0].x;
+	for(const auto &P : T.params) {
+		for(int k = 0; k < P.size; k++) p[P.offset + k] = P.defaults[k];
+	}
+	if(m.contains("params")) {
+		for(auto it = m["params"].begin(); it != m["params"].end(); ++it) {
+			const TechniqueParam *P = T.param(it.key());
+			if(P == nullptr) {
+				std::cout << "Material " << mat.id << ": technique " << T.name << " has no parameter '" << it.key() << "'\n";
+				return 1;
+			}
+			if(it.value().is_array()) {
+				for(int k = 0; k < P->size && k < (int)it.value().size(); k++) p[P->offset + k] = it.value()[k];
+			} else {
+				p[P->offset] = it.value();
+			}
+		}
+	}
+
+	mat.index = (int)materials.size();
+	materialIds[mat.id] = mat.index;
+	materials.push_back(mat);
+	return 0;
+}
+
+void AssetLibrary::cleanup() {
+	for(auto *T : textures) { T->cleanup(); delete T; }
+	for(auto *M : models) { M->cleanup(); delete M; }
+	for(auto *A : assetFiles) { A->cleanup(); delete A; }
+	textures.clear();
+	models.clear();
+	assetFiles.clear();
+}
+
+int AssetLibrary::modelIndex(const std::string &id) const {
+	auto it = modelIndices.find(id);
+	return it == modelIndices.end() ? -1 : it->second;
+}
+
+int AssetLibrary::textureIndex(const std::string &id) const {
+	auto it = textureIds.find(id);
+	return it == textureIds.end() ? -1 : it->second;
+}
+
+const Material *AssetLibrary::material(const std::string &id) const {
+	auto it = materialIds.find(id);
+	return it == materialIds.end() ? nullptr : &materials[it->second];
+}
+
+AssetFile *AssetLibrary::assetFile(const std::string &id) const {
+	auto it = assetFileIds.find(id);
+	return it == assetFileIds.end() ? nullptr : assetFiles[it->second];
+}

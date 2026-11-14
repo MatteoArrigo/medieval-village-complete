@@ -1,7 +1,7 @@
 #ifndef CGPROJECT_SUNLIGHT_HPP
 #define CGPROJECT_SUNLIGHT_HPP
 
-#include "InteractionsManager.hpp"
+#include "modules/Starter.hpp"
 
 /**
  * Parameters used for orthogonal projection of the scene from light pov, in shadow mapping render pass
@@ -103,7 +103,8 @@ public:
         auto vulkanCorrection =
                 glm::translate(glm::mat4(1.0), glm::vec3(0.0f, 0.0f, 0.5f)) *   // translation of axis z
                 glm::scale(glm::mat4(1.0), glm::vec3(1.0f, -1.0f, 0.5f));       // scale of axis y and z
-        lightProj = vulkanCorrection * glm::ortho(borders.left, borders.right, borders.bottom, borders.top, borders.near, borders.far);
+        // orthoRH_NO: explicitly the [-1,1] depth convention, which vulkanCorrection converts to [0,1]
+        lightProj = vulkanCorrection * glm::orthoRH_NO(borders.left, borders.right, borders.bottom, borders.top, borders.near, borders.far);
 
         // Compute the light view-projection matrices for each light
         // NOTE: resize (not reserve): the elements are then assigned with operator[]
@@ -115,16 +116,15 @@ public:
 
     /**
      * Changes the current light to the next one in the vector, in circular fashion.
-     * If switching from night to day, turns off the torches. If switching from day to night, turns on the torches.
+     * (The torches react to the change of isNight(), see LightSystem::setNight)
      */
-    void nextLight(InteractableState& interactableState) {
-        bool wasNight = glm::length(glm::vec3(getColor())) < 0.1f;
+    void nextLight() {
         index = (index + 1) % lights.size();
-        bool isNight = glm::length(glm::vec3(getColor())) < 0.1f;
-        if(wasNight && !isNight)
-            std::fill(interactableState.torchesOn.begin(), interactableState.torchesOn.end(), false);
-        else if(!wasNight && isNight)
-            std::fill(interactableState.torchesOn.begin(), interactableState.torchesOn.end(), true);
+    }
+
+    /** True when the current sun gives (almost) no light: the night, when the torches are needed */
+    bool isNight() const {
+        return glm::length(glm::vec3(getColor())) < 0.1f;
     }
 
     const glm::vec3& getDirection() const { return lights[index].getDirection(); }

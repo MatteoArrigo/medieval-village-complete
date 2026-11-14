@@ -1,21 +1,28 @@
 // This has been adapted from the Vulkan tutorial
+#include <fstream>
 #include <json.hpp>
 
 #include "modules/Starter.hpp"
-#include "modules/Scene.hpp"
 #include "modules/Animations.hpp"
 #include "render/FrameData.hpp"
-#include "render/SceneTechniques.hpp"
+#include "render/TechniqueLibrary.hpp"
+#include "render/Renderer.hpp"
 #include "render/ShadowRenderer.hpp"
-#include "Hud.hpp"
-#include "AnimatedProps.hpp"
+#include "scene/Assets.hpp"
+#include "scene/World.hpp"
+#include "scene/Components.hpp"
+#include "systems/RenderSystem.hpp"
+#include "systems/LightSystem.hpp"
+#include "systems/InteractionSystem.hpp"
+#include "systems/RotatorSystem.hpp"
+#include "systems/PhysicsSystem.hpp"
 #include "character/char_manager.hpp"
 #include "character/character.hpp"
+#include "Hud.hpp"
 #include "PhysicsManager.hpp"
 #include "Player.hpp"
 #include "Utils.hpp"
 #include "sun_light.hpp"
-#include "InteractionsManager.hpp"
 #include "ViewControls.hpp"
 
 /** If true, gravity and inertia are disabled
@@ -33,36 +40,45 @@ const std::string SCENE_FILEPATH = "assets/scene.json";
 const bool SAMPLE_SHADING_VEGETATION = false;
 
 /*
- * Structure of the application:
- *  - SceneTechniques:  layouts, vertex formats, pipelines and techniques (HOW things are drawn)
- *  - Scene:            the content of scene.json on the GPU, culling and instanced drawing (WHAT is drawn)
- *  - ShadowRenderer:   the shadow map of the sun, with the cached static shadows
- *  - Hud:              all the text on screen
- *  - game logic:       physics, player, camera, characters, interactions, animated props
- * This class creates them in the right order and runs the frame:
+ * Structure of the application (data-driven: scene.json says WHAT exists, the code says HOW it behaves):
+ *
+ *  - TechniqueLibrary  rendering techniques: pipelines, material layouts, named texture slots and parameters
+ *  - AssetLibrary      models, textures and materials of scene.json (a material = technique + its inputs)
+ *  - World             the entities of scene.json, each with a transform and a list of components
+ *  - systems           the code processing each kind of component:
+ *                        RenderSystem (render) -> Renderer, LightSystem (light), InteractionSystem
+ *                        (interactable), RotatorSystem (rotator), PhysicsSystem (collider),
+ *                        CharManager (character), Player (player)
+ *  - Renderer          instanced, culled drawing of the render objects; ShadowRenderer for the sun's shadows
+ *  - Hud               all the text on screen
+ * This class creates everything in the right order and runs the frame:
  *  updateUniformBuffer() (game logic + frame data) and then recordCommandBuffer() (GPU commands).
  */
 class CGProject : public BaseProject {
 	protected:
 
+	// --- DATA ---
+	TechniqueLibrary techniques;	// how materials are rendered
+	AssetLibrary assets;			// models, textures, materials
+	World world;					// entities and components
+
 	// --- RENDERING ---
-	SceneTechniques techniques;		// pipelines and techniques of the scene
-	Scene SC;						// models, textures, instances
+	Renderer renderer;				// instanced drawing of the render objects
 	ShadowRenderer shadows;			// pass 0: shadow map
 	RenderPass RP;					// pass 1: main pass (scene + text)
 	Hud hud;						// text on screen
     Texture Tvoid;					// Blank texture
     FrameUBO frameUbo{};			// data of the frame, shared by all the shaders
 
-	// --- GAME LOGIC ---
-	PhysicsManager physicsMgr;					// Physics manager
-    ViewControls* viewControls;					// Camera and view controls
-    SunLightManager sunLightManager;			// Sunlight manager
-	CharManager charManager;					// Character manager for animations
-	Player* player;								// Player manger
-    InteractionsManager interactionsManager;	// Interactions manager
-    InteractableState interactableState;		// State of the interactions
-	AnimatedProps* animatedProps;				// Animated props manager
+	// --- SYSTEMS AND GAME LOGIC ---
+	LightSystem lights;
+	InteractionSystem interactions;
+	CharManager charManager;
+	PhysicsManager physicsMgr;
+    ViewControls* viewControls;
+    SunLightManager sunLightManager;
+	Player* player;
+	bool night = false;			// current night state (the "nightAuto" lights follow it)
 
 	float ar;					// Aspect ratio
 
@@ -88,100 +104,71 @@ class CGProject : public BaseProject {
 	void onWindowResize(int w, int h) {
 		std::cout << "Window resized to: " << w << " x " << h << "\n";
         ar = (float)w / (float)h;
-		// Update Render Pass
 		RP.width = w;
 		RP.height = h;
         // Note: the shadow render pass has fixed square resolution, doesn't need to be resized
 		hud.resize(w, h);
 	}
 
+	static void fail(const std::string &what) {
+		std::cout << "ERROR: " << what << "\n";
+		exit(1);
+	}
+
 	void localInit() {
         Tvoid.init(this, "assets/textures/void.png", VK_FORMAT_R8G8B8A8_SRGB, VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT);
 
-        // --------- RENDER PASSES ---------
+        // --------- RENDER PASSES AND TECHNIQUES ---------
         shadows.init(this);
-		/* Main pass: default options of starter.hpp (color with MSAA + depth, resolved on the swap chain) */
-        RP.init(this);
+        RP.init(this);	// default: color with MSAA + depth, resolved on the swap chain
 		RP.properties[0].clearValue = {0.5f,0.5f,0.5f,1.0f};	// Grey as default clear value
+        techniques.init(this, sunLightManager.getNumLights(), SAMPLE_SHADING_VEGETATION);
 
-        // --------- PIPELINES AND TECHNIQUES ---------
-        techniques.init(this, sunLightManager.getNumLights(), shadows.shadowMap(), Tvoid, SAMPLE_SHADING_VEGETATION);
-
-        // --------- SCENE ---------
+        // --------- SCENE FILE ---------
         std::cout << "\nLoading the scene\n\n";
-		if(SC.init(this, 2, techniques.vertexDescriptors(), techniques.techniques(), SCENE_FILEPATH,
-				   {techniques.globalLayout(), sizeof(FrameUBO), MAX_JOINTS}) != 0) {
-			std::cout << "ERROR LOADING THE SCENE\n";
-			exit(0);
-		}
+        nlohmann::json sceneJson;
+        {
+        	std::ifstream ifs(SCENE_FILEPATH);
+        	if(!ifs.is_open()) fail("scene file " + SCENE_FILEPATH + " not found");
+        	ifs >> sceneJson;
+        }
+        if(assets.load(this, sceneJson, techniques) != 0) fail("loading the assets");
+        ComponentRegistry registry;
+        registerStandardComponents(registry, assets);
+        if(world.load(sceneJson["entities"], registry) != 0) fail("loading the entities");
 
-		// Characters and animations initialization
-		if (charManager.init(SCENE_FILEPATH, SC) != 0) {
-			std::cout << "ERROR LOADING CHARACTERs\n";
-			exit(0);
-		}
+        // --------- SYSTEMS (order matters: each one uses the results of the previous ones) ---------
+        if(!lights.init(world)) fail("initializing the lights");
+        renderer.init(this, &assets, {techniques.globalLayout(), sizeof(FrameUBO), MAX_JOINTS, &Tvoid, shadows.shadowMap()});
+        RenderSystem::init(world, assets, renderer);	// needs the light indices
+        renderer.build();
+        if(charManager.init(world, assets) != 0) fail("loading the characters");
+        if(!charManager.getPlayer()) fail("no entity has the \"player\" component");
 
-        if (interactionsManager.init(SCENE_FILEPATH) != 0) {
-			std::cout << "ERROR LOADING INTERACTION POINTS\n";
-			exit(0);
-		}
-        std::cout << "Scanned " << interactionsManager.getAllInteractions().size() << " interactable points\n";
-
-		// Text on screen (drawn inside the main render pass)
 		hud.init(this, windowWidth, windowHeight, &RP);
 
-		// --------- PHYSICS AND PLAYER ---------
-		if(!physicsMgr.initialize(FLY_MODE)) {
-			exit(0);
-		}
-		/*
-		 * TODO: PhysicsMgr.addPlayerFromModel() creates a player object based on a model reference. The problem is that, at the current state of
-		 * this project, getShapeFromModel() is not able to correctly extract a collision shape from the player model we are using.
-		 * That method should be re-implemented to better support different model types.
-		 */
-		physicsMgr.addCapsulePlayer();
-		// Add static meshes to the PhysicsManager for collision detection
-		physicsMgr.addStaticMeshes(SC.M, SC.I, SC.InstanceCount);
-		// NOTE: the first character in scene.json is supposed to be the player character
-		player = new Player(charManager.getCharacters()[0], &physicsMgr);
+		// Physics: the player's capsule at its spawn point (the transform of the player's entity),
+		// then the static colliders
+		glm::vec3 spawn = world.position(charManager.getPlayer()->getEntity());
+		if(!physicsMgr.initialize(FLY_MODE)) fail("initializing the physics");
+		physicsMgr.addCapsulePlayer(spawn);
+		if(!PhysicsSystem::init(world, assets, physicsMgr)) fail("creating the colliders");
+		player = new Player(charManager.getPlayer(), &physicsMgr, &world);
 
-		// --------- TORCHES, ANIMATED PROPS, CAMERA ---------
-		initPointLights();
-		animatedProps = new AnimatedProps(&interactionsManager, &interactableState, &SC);
-        viewControls = new ViewControls(FLY_MODE, window, ar, physicsMgr, sunLightManager);
+        viewControls = new ViewControls(FLY_MODE, window, ar, physicsMgr, sunLightManager, spawn);
 
         // Optional start-up configuration (useful for benchmarks and screenshots)
-		if(getenv("CG_SUN")) for(int i = atoi(getenv("CG_SUN")); i > 0; i--) sunLightManager.nextLight(interactableState);
+		if(getenv("CG_SUN")) for(int i = atoi(getenv("CG_SUN")); i > 0; i--) nextSunLight();
 		if(getenv("CG_VIEW")) for(int i = atoi(getenv("CG_VIEW")); i > 0; i--) viewControls->nextViewMode();
 	}
 
-	/* One point light for each torch interaction point; each torch pin selects the color of its light */
-	void initPointLights() {
-        int nPointLights = 0;
-        for (const auto& interaction : interactionsManager.getAllInteractions()) {
-            if (interaction.id.find("torch_fire") != std::string::npos) {
-                interactableState.torchesOn.push_back(false);
-                if (nPointLights >= MAX_POINT_LIGHTS) {
-                    std::cout << "ERROR: Too many point lights in the scene.\n";
-                    std::exit(-1);
-                }
-                frameUbo.pointLightPositions[nPointLights] = glm::vec4(interaction.position, 1.0f);
-                frameUbo.pointLightColors[nPointLights] = glm::vec4(0,0,0,1);
-                std::cout << "PointLight " << nPointLights << ": (" << interaction.position.x << ", "
-                		  << interaction.position.y << ", " << interaction.position.z << ")\n";
-                nPointLights++;
-            }
-        }
-        frameUbo.iparams.y = nPointLights;
-
-        // The index of the light of each torch is passed to the shader per object (expects ids "...#")
-        for (int k = 0; k < SC.TechniqueInstanceCount; k++) {
-            if (*SC.TI[k].T->id != "Torches") continue;
-            for (int j = 0; j < SC.TI[k].InstanceCount; j++) {
-                const std::string &torchId = *SC.TI[k].I[j].id;
-                SC.setUserInt(&SC.TI[k].I[j], std::stoi(torchId.substr(torchId.find_last_of('.') + 1)));
-            }
-        }
+	/* Next sun light; the "nightAuto" lights (torches) follow the transitions between day and night */
+	void nextSunLight() {
+		sunLightManager.nextLight();
+		if(sunLightManager.isNight() != night) {
+			night = sunLightManager.isNight();
+			lights.setNight(world, night);
+		}
 	}
 
 	// Here you create your pipelines and Descriptor Sets!
@@ -191,16 +178,15 @@ class CGProject : public BaseProject {
         shadows.create();
         RP.create();
         techniques.createPipelines(&RP, shadows.renderPass());
-		SC.pipelinesAndDescriptorSetsInit();
+		renderer.pipelinesAndDescriptorSetsInit();
 		hud.pipelinesAndDescriptorSetsInit();
-        std::cout << "pipelinesAndDescriptorSetsInit done\n";
     }
 
 	void pipelinesAndDescriptorSetsCleanup() {
 		techniques.cleanupPipelines();
 		shadows.cleanup();
         RP.cleanup();
-		SC.pipelinesAndDescriptorSetsCleanup();
+		renderer.pipelinesAndDescriptorSetsCleanup();
 		hud.pipelinesAndDescriptorSetsCleanup();
 	}
 
@@ -210,20 +196,21 @@ class CGProject : public BaseProject {
 		techniques.destroy();
 		shadows.destroy();
 		RP.destroy();
-		SC.localCleanup();
+		renderer.cleanup();
+		assets.cleanup();
 		hud.localCleanup();
 	}
 
 	/* Records the GPU commands of the frame: shadow map, then scene and text in the main pass.
 	 * Only the visible objects are drawn, with one instanced draw call per group of objects
-	 * sharing the same mesh and material (prepared by SC.update()). */
+	 * sharing the same mesh and material (prepared by renderer.update()). */
 	void recordCommandBuffer(VkCommandBuffer commandBuffer, uint32_t currentImage) {
         gpuTimestamp(commandBuffer, 0);		// (GPU profiling, active only with CG_PROFILE=1)
-        shadows.record(commandBuffer, currentImage, (int)currentFrame, SC);
+        shadows.record(commandBuffer, currentImage, (int)currentFrame, renderer);
         gpuTimestamp(commandBuffer, 1);		// section 1: shadow map
 
 		RP.begin(commandBuffer, currentImage);
-		SC.recordPass(commandBuffer, 1, (int)currentFrame);
+		renderer.recordPass(commandBuffer, PASS_MAIN, (int)currentFrame);
 		hud.draw(commandBuffer, (int)currentFrame);
         RP.end(commandBuffer);
         gpuTimestamp(commandBuffer, 2);		// section 2: main pass
@@ -232,7 +219,7 @@ class CGProject : public BaseProject {
 	/* Game logic and data of the frame (called every frame, before recordCommandBuffer) */
 	void updateUniformBuffer(uint32_t currentImage) {
 		glm::vec3 playerPos = physicsMgr.getPlayerPosition();
-        interactionsManager.updateNearInteractable(playerPos);
+        interactions.update(world, playerPos);
 		handleKeys(playerPos);
 
 		// when a player walks away from a character he interacted with, it stops the interaction
@@ -259,28 +246,24 @@ class CGProject : public BaseProject {
         frameUbo.debug = debugLightView;
         frameUbo.params = glm::vec4(time, 0.0f, 0.0f, 0.0f);
         frameUbo.iparams.x = sunLightManager.getIndex();
-        for(int i = 0; i < frameUbo.iparams.y; i++) {
-            frameUbo.pointLightColors[i] = interactableState.torchesOn[i] ?
-            		// red							  black
-                    glm::vec4(5 + 0.1*std::sin(time*1.5f+i),0.4 + 0.15*std::cos(time*0.8f+i),0.3,1) :
-					glm::vec4(0,0,0,1);
-        }
+        lights.fill(world, frameUbo, time);
 
-		// ----- CHARACTERS: skeletal animation (joint matrices written in the Scene) -----
-		charManager.updateAnimations(deltaT, SC, viewControls->getViewMode() == ViewMode::FIRST_PERSON);
+		// ----- CHARACTERS: skeletal animation (joint matrices written in the Renderer) -----
+		charManager.updateAnimations(deltaT, world, renderer, viewControls->getViewMode() == ViewMode::FIRST_PERSON);
 
-		// ----- SCENE: upload of the frame data, frustum culling of both passes -----
-		SC.update((int)currentFrame, &frameUbo, {lightVP, viewPrj});
-		shadows.update(SC, sunLightManager.getIndex());
+		// ----- RENDERING: moved entities, frame data upload, frustum culling of both passes -----
+		RenderSystem::sync(world, renderer);
+		const glm::mat4 cullMatrices[RENDER_PASSES] = {lightVP, viewPrj};
+		renderer.update((int)currentFrame, &frameUbo, cullMatrices, viewControls->getCameraPos());
+		shadows.update(renderer, sunLightManager.getIndex());
 
 		// ----- TEXT ON SCREEN -----
 		auto nearestCharacter = charManager.getNearestCharacter(physicsMgr.getPlayerPosition());	// (position after the move)
 		std::string nearName = nearestCharacter ? nearestCharacter->getName() : "";
-		std::string interactionLabel = interactionsManager.isNearInteractable() ?
-									   interactionsManager.getNearInteractable().label : "";
+		std::string interactionLabel = interactions.nearLabel(world);
 		hud.update(deltaT, viewControls->getViewModeStr(),
 				   nearestCharacter ? &nearName : nullptr,
-				   interactionsManager.isNearInteractable() ? &interactionLabel : nullptr);
+				   interactions.isNearInteractable() ? &interactionLabel : nullptr);
     }
 
 	std::shared_ptr<Character> lastCharInteracted = nullptr;
@@ -291,7 +274,7 @@ class CGProject : public BaseProject {
 		static int curDebounce = 0;
 
 		handleKeyToggle(window, GLFW_KEY_0, debounce, curDebounce, [&]() {
-			sunLightManager.nextLight(interactableState);
+			nextSunLight();
 		});
 		handleKeyToggle(window, GLFW_KEY_1, debounce, curDebounce, [&]() {
 			debugLightView.x = static_cast<int>(debugLightView.x + 1) % 3;
@@ -301,15 +284,20 @@ class CGProject : public BaseProject {
 		});
 
 		static int curAnim = 0;
-		static AnimBlender *AB = charManager.getCharacters()[0]->getAnimBlender();
 		handleKeyToggle(window, GLFW_KEY_9, debounce, curDebounce, [&]() {
 			curAnim = (curAnim + 1) % 5;
-			AB->Start(curAnim, 0.5);
+			charManager.getPlayer()->getAnimBlender()->Start(curAnim, 0.5);
 			std::cout << "Playing anim: " << curAnim << "\n";
 		});
 
 		// Handle the E key for Character interaction
 		handleKeyToggle(window, GLFW_KEY_E, debounce, curDebounce, [&]() {
+			// Already talking with a character: continue the dialogue
+			if (lastCharInteracted != nullptr) {
+				lastCharInteracted->nextDialogue();
+				hud.showDialogue(lastCharInteracted->getCurrentDialogue());
+				return;
+			}
 			auto nearestCharacter = charManager.getNearestCharacter(playerPos);
 			if (nearestCharacter) {
 				nearestCharacter->interact();
@@ -323,7 +311,7 @@ class CGProject : public BaseProject {
 
 		// Handle the Z key for interaction with interaction point (if any in the nearby)
 		handleKeyToggle(window, GLFW_KEY_Z, debounce, curDebounce, [&]() {
-			interactionsManager.interact(interactableState);
+			interactions.interact(world);
 		});
 	}
 
@@ -339,10 +327,10 @@ class CGProject : public BaseProject {
 
 		// Move the player in the correct position (physics + model update)
         // Note: + 180 degrees to rotate so that he sees in direction of movement
-		player->move(viewControls->getMoveDir(), viewControls->getPlayerYaw() + glm::radians(180.0f));
+		player->move(viewControls->getMoveDir(), viewControls->getPlayerYaw() + glm::radians(180.0f), deltaT);
 
-		// Update animated props
-		animatedProps->update(deltaT);
+		// Animated props
+		RotatorSystem::update(world, deltaT);
 
 		return deltaT;
 	}

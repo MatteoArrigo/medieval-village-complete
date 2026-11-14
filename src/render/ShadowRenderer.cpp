@@ -30,7 +30,8 @@ void ShadowRenderer::init(BaseProject *bp) {
 	props[0].usage |= VK_IMAGE_USAGE_TRANSFER_DST_BIT;
 	props[0].loadOp = VK_ATTACHMENT_LOAD_OP_LOAD;
 	props[0].initialLayout = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL;
-	RPshadow.init(bp, SIZE, SIZE, -1, &props, &deps, true);
+	RPshadow.init(bp, SIZE, SIZE, -1, &props, &deps, false);
+	RPshadow.attachments[0].createShadowSampler();		// sampled with sampler2DShadow (hardware PCF)
 }
 
 void ShadowRenderer::create() {
@@ -49,19 +50,19 @@ void ShadowRenderer::destroy() {
 	RPshadow.destroy();
 }
 
-void ShadowRenderer::update(Scene &SC, int sunIndex) {
+void ShadowRenderer::update(Renderer &renderer, int sunIndex) {
 	// The static shadow map must be regenerated if the sun changed or some object started moving
-	if(SC.consumeStaticSetChanged() || sunIndex != lastSunIndex) {
+	if(renderer.consumeStaticSetChanged() || sunIndex != lastSunIndex) {
 		staticDirty = true;
 		lastSunIndex = sunIndex;
 	}
 }
 
-void ShadowRenderer::record(VkCommandBuffer commandBuffer, uint32_t currentImage, int frameIndex, Scene &SC) {
+void ShadowRenderer::record(VkCommandBuffer commandBuffer, uint32_t currentImage, int frameIndex, Renderer &renderer) {
 	// 1. Shadows of the static objects: only when something changed
 	if(staticDirty) {
 		RPshadowStatic.begin(commandBuffer, currentImage);
-		SC.recordPass(commandBuffer, 0, frameIndex, SO_STATIC);
+		renderer.recordPass(commandBuffer, PASS_SHADOW, frameIndex, ObjectSet::Static);
 		RPshadowStatic.end(commandBuffer);
 		staticDirty = false;
 	}
@@ -69,7 +70,7 @@ void ShadowRenderer::record(VkCommandBuffer commandBuffer, uint32_t currentImage
 	copyStaticShadowMap(commandBuffer);
 	// 3. ... plus the dynamic objects
 	RPshadow.begin(commandBuffer, currentImage);
-	SC.recordPass(commandBuffer, 0, frameIndex, SO_DYNAMIC);
+	renderer.recordPass(commandBuffer, PASS_SHADOW, frameIndex, ObjectSet::Dynamic);
 	RPshadow.end(commandBuffer);
 }
 

@@ -6,8 +6,8 @@
 #include <algorithm>
 #include <glm/glm.hpp>
 #include "modules/Animations.hpp"
+#include "scene/World.hpp"
 
-struct Instance;
 
 
 /**
@@ -51,8 +51,9 @@ public:
     void setSkeletalAnimation(const SkeletalAnimation& SKAx) { *SKA.get() = SKAx; }
     SkeletalAnimation* getSkeletalAnimation() { return SKA.get(); }
 
-    void setInstances(const std::vector<Instance*>& inst) { instances = inst; }
-    std::vector<Instance*>& getInstances() { return instances; }
+    /** The entity of the scene this character belongs to (its RenderComponent holds the meshes) */
+    void setEntity(Entity e) { entity = e; }
+    Entity getEntity() const { return entity; }
 
     std::string charStateToString(const std::string& stateName) const;
     std::vector<glm::mat4>* getTransformMatrices();
@@ -69,5 +70,5 @@ private:
     size_t currentDialogue;
     std::shared_ptr<AnimBlender> AB;
     std::shared_ptr<SkeletalAnimation> SKA;
-    std::vector<Instance*> instances;
+    Entity entity = NO_ENTITY;
 };

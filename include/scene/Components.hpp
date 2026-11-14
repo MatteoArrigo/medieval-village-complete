@@ -1,0 +1,91 @@
+#pragma once
+
+#include <string>
+#include <vector>
+#include <memory>
+#include "scene/World.hpp"
+#include "scene/Assets.hpp"
+
+class Character;
+
+/*
+ * COMPONENTS: the data attached to the entities, one struct per component key of scene.json.
+ * Each one is processed by a system (src/systems, src/character, PhysicsManager):
+ *
+ *   key            struct                  system
+ *   "render"       RenderComponent         RenderSystem      draws the entity's meshes
+ *   "collider"     ColliderComponent       PhysicsSystem     static triangle-mesh collider
+ *   "light"        LightComponent          LightSystem       point light (on when the entity is active)
+ *   "interactable" InteractableComponent   InteractionSystem the player can use it (key Z)
+ *   "rotator"      RotatorComponent        RotatorSystem     spins while the entity is active
+ *   "character"    CharacterComponent      CharManager       animated character, states and dialogues
+ *   "player"       PlayerComponent         Player            the entity controlled by the user
+ *
+ * To add a new kind of component: define its struct here, register its loader in
+ * registerStandardComponents (Components.cpp), and write the system that uses it.
+ */
+
+/* One mesh of an entity, with its material */
+struct RenderPart {
+	int model = -1;
+	const Material *material = nullptr;
+	int object = -1;		// render object created by the RenderSystem
+};
+
+/* "render": {"model": id, "material": id}  or  [{"model": ...}, ...]  ("material" defaults to the model's) */
+struct RenderComponent {
+	std::vector<RenderPart> parts;
+};
+
+/* "collider": {"shape": "mesh", "model": id}  -- static triangle mesh; "model" defaults to the render model */
+struct ColliderComponent {
+	int model = -1;
+};
+
+/* "light": {"color": [r,g,b], "offset": [x,y,z], "flicker": bool, "nightAuto": bool}
+ * A point light at the entity position + offset, lit while the entity is active.
+ * nightAuto: switched on/off automatically when the night starts/ends. */
+struct LightComponent {
+	glm::vec3 color = glm::vec3(1.0f);
+	glm::vec3 offset = glm::vec3(0.0f);
+	bool flicker = false;
+	bool nightAuto = false;
+	int index = -1;			// index in the point light arrays of the shaders (assigned by the LightSystem)
+};
+
+/* "interactable": {"label": text, "action": name, "targets": [ids], "offset": [x,y,z], "radius": r}
+ * The player can use it when closer than radius to the entity position + offset; the action
+ * (see InteractionSystem) is applied to the targets (default: the entity itself). */
+struct InteractableComponent {
+	std::string label;
+	std::string action = "toggle";
+	glm::vec3 offset = glm::vec3(0.0f);
+	float radius = 3.2f;
+	std::vector<Entity> targets;
+};
+
+/* "rotator": {"axis": [x,y,z], "speed": degrees per second}  -- spins around its local axis while active */
+struct RotatorComponent {
+	glm::vec3 axis = glm::vec3(0.0f, 1.0f, 0.0f);
+	float speed = 30.0f;
+};
+
+/* "character": {"name", "animations": [asset ids], "segments": [[start, end], ...], "states": [names],
+ *               "baseTrack": GLTF animation name, "dialogues": [text]}
+ * Segment i plays animation i between the two keyframes; state i is its name. */
+struct CharacterComponent {
+	std::string name;
+	std::vector<std::string> animations;
+	std::vector<glm::ivec2> segments;
+	std::vector<std::string> states;
+	std::string baseTrack;
+	std::vector<std::string> dialogues;
+	std::shared_ptr<Character> character;	// created by the CharManager
+};
+
+/* "player": {}  -- the entity controlled by the user (its transform is the spawn point) */
+struct PlayerComponent {
+};
+
+/** Registers the loaders of all the components above */
+void registerStandardComponents(ComponentRegistry &registry, const AssetLibrary &assets);

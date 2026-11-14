@@ -28,10 +28,11 @@ enum class ViewMode {
  */
 class ViewControls{
 public:
+    /** @param spawn  initial position of the player (the camera starts there) */
     ViewControls(bool isFlying_, GLFWwindow* window_, const float& ar_,
-				 const PhysicsManager& physicsManager_, const SunLightManager& sunLightManager_):
+				 const PhysicsManager& physicsManager_, const SunLightManager& sunLightManager_, const glm::vec3 &spawn):
         isFlying(isFlying_), window(window_), ar(ar_), physicsMgr(physicsManager_), sunLightManager(sunLightManager_),
-        moveSpeed(MOVE_SPEED_BASE), moveDir(0.0f) {}
+        dampedCamPos(spawn), moveDir(0.0f), playerPos(spawn), cameraPos(spawn) {}
 
 	/**
 	 * Updates camera and player state for the current frame.
@@ -73,8 +74,6 @@ private:
     const float maxPitch = glm::radians(80.0f);
     // Rotation and motion reference speed
     const float ROT_SPEED = glm::radians(120.0f);
-    const float MOVE_SPEED_BASE = PlayerConfig::moveSpeed;
-    const float MOVE_SPEED_RUN = PlayerConfig::runSpeed;
 
     // Camera FOV-y, Near Plane and Far Plane
     const float FOVy = glm::radians(45.0f);
@@ -94,10 +93,9 @@ private:
     // Camera target height and distance
     const float camHeight = 2.0f;
     const float camDist = 4.5f;
-    glm::vec3 dampedCamPos = PlayerConfig::startPosition;
+    glm::vec3 dampedCamPos;
 
     // Player position and movement
-    float moveSpeed;
     glm::vec3 moveDir;
     glm::vec3 playerPos;
 	float playerYaw = 0.0f;		// (was uninitialized: it happened to be 0)

@@ -1,0 +1,124 @@
+#pragma once
+
+#include <string>
+#include <vector>
+#include <deque>
+#include "modules/Starter.hpp"
+
+/*
+ * TECHNIQUES: how a material is rendered.
+ *
+ * A technique (a.k.a. "shader" or "material type" in other engines) is the code side of a material:
+ *   - the vertex format of the meshes it can draw
+ *   - its pipelines, one for each render pass (nullptr = not drawn in that pass)
+ *   - the named TEXTURE SLOTS its materials fill ("albedo", "normal", ...) and the images bound in each
+ *     pass (slot names, plus the special images "@shadowMap" and "@blank")
+ *   - the named PARAMETERS its materials can set ("glossinessFactor", ...) and where they are packed in
+ *     the material data read by the shaders
+ *   - flags: render queue (opaque / sky / transparent), skinning, culling
+ *
+ * Materials (scene.json, "materials") reference a technique by name: the TechniqueLibrary is the registry
+ * that maps those names to these definitions. To add a new rendering technique: write its shaders,
+ * create its pipelines and material layout in TechniqueLibrary::init, and register a TechniqueDef.
+ */
+
+/* Number of render passes of the renderer: 0 = shadow map, 1 = main pass */
+constexpr int RENDER_PASSES = 2;
+constexpr int PASS_SHADOW = 0;
+constexpr int PASS_MAIN = 1;
+
+/* Order in which the groups of objects are drawn in the main pass */
+enum class RenderQueue {
+	Opaque = 0,			// solid and alpha-tested objects
+	Sky = 1,			// drawn after the opaque objects: only fills the pixels left empty
+	Transparent = 2		// blended objects, drawn last, sorted back to front
+};
+
+/* Special image names usable in TechniquePass::images */
+#define IMAGE_SHADOW_MAP "@shadowMap"
+#define IMAGE_BLANK "@blank"
+
+struct TechniquePass {
+	Pipeline *pipeline = nullptr;		// nullptr: the technique is not drawn in this pass
+	/* Images of the material descriptor set (set 1) of this pass, in the order expected by its layout
+	 * (the k-th image is taken by the binding with linkSize k): material slot names or special images */
+	std::vector<std::string> images;
+};
+
+/* A material parameter, packed in the 16 floats of the material data (see common.glsl, MaterialData) */
+struct TechniqueParam {
+	std::string name;				// name used in scene.json ("params" of a material)
+	int offset;						// first float (0..15): p[offset / 4][offset % 4]
+	int size;						// number of floats (1..4)
+	std::vector<float> defaults;	// value used when the material does not set it
+};
+
+struct TechniqueDef {
+	std::string name;							// name used in scene.json
+	int order = 0;								// drawing order inside the render queue
+	VertexDescriptor *VD = nullptr;
+	std::string vertexFormat;					// name of VD, as used in the "VD" field of the models
+	std::vector<std::string> textureSlots;		// named texture slots of the materials
+	std::vector<std::string> slotDefaults;		// texture id used when a material leaves a slot empty
+	std::vector<TechniqueParam> params;
+	TechniquePass passes[RENDER_PASSES];
+	RenderQueue queue = RenderQueue::Opaque;
+	bool skinned = false;		// the vertex shader uses per-joint matrices (Joints buffer)
+	bool cullable = true;		// the objects can be frustum-culled
+	float cullMargin = 0.0f;	// extra bounding radius (local units) for shaders that move the vertices
+
+	int slotIndex(const std::string &slot) const;
+	const TechniqueParam *param(const std::string &n) const;
+};
+
+/**
+ * Creates and owns the pipelines, layouts and vertex formats of all the techniques, and the registry
+ * that maps technique names to their definitions.
+ *
+ * Usage:
+ *  init()              in localInit, before loading the materials
+ *  createPipelines()   in pipelinesAndDescriptorSetsInit, after the render passes have been created
+ *  cleanupPipelines()  in pipelinesAndDescriptorSetsCleanup
+ *  destroy()           in localCleanup
+ */
+class TechniqueLibrary {
+public:
+	/**
+	 * @param nSunLights   number of sun lights (= sky / environment textures of the skybox and the water)
+	 * @param sampleShadingVegetation  enables sample-rate shading for the grass (see main.cpp)
+	 */
+	void init(BaseProject *bp, int nSunLights, bool sampleShadingVegetation);
+	void createPipelines(RenderPass *mainRP, RenderPass *shadowRP);
+	void cleanupPipelines();
+	void destroy();
+
+	/** Technique with the given name, nullptr if unknown */
+	const TechniqueDef *find(const std::string &name) const;
+	/** Vertex format with the given name ("VD" field of the models), nullptr if unknown */
+	VertexDescriptor *vertexFormat(const std::string &name) const;
+	const std::deque<TechniqueDef> &all() const { return techniques; }
+	/** Layout of set 0, shared by all the pipelines */
+	DescriptorSetLayout *globalLayout() { return &DSLglobal; }
+
+private:
+	/* Registers a technique. Returns a reference to complete it. (std::deque: stable addresses) */
+	TechniqueDef &add(const std::string &name, RenderQueue queue, VertexDescriptor *VD, const std::string &vdName);
+
+	std::deque<TechniqueDef> techniques;
+
+	// Set 0, common to all the pipelines: frame uniforms, objects, visible list, joints, materials
+	DescriptorSetLayout DSLglobal;
+	// Set 1: material textures, one layout per technique and pass
+	DescriptorSetLayout DSLmatShadow, DSLmatChar, DSLmatCharPbr, DSLmatSkybox, DSLmatTerrain, DSLmatWater,
+						DSLmatGrass, DSLmatBuildings, DSLmatProps, DSLmatTorches;
+	VertexDescriptor VDchar, VDnormUV, VDpos, VDtan;
+
+	// Shadow pass pipelines
+	Pipeline PshadowMap, PshadowMapChar;
+	// Main pass pipelines
+	Pipeline Pchar, PcharPbr, Pskybox, Pwater, Pgrass, Pterrain, Pprops, Pbuildings, Ptorches;
+
+	std::vector<DescriptorSetLayout *> allLayouts();
+	std::vector<Pipeline *> mainPipelines();
+	std::vector<Pipeline *> shadowPipelines();
+};

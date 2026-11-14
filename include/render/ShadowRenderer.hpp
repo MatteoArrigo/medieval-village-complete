@@ -1,10 +1,10 @@
 #pragma once
 
 #include "modules/Starter.hpp"
-#include "modules/Scene.hpp"
+#include "render/Renderer.hpp"
 
 /**
- * Renders the shadow map of the sun (pass 0 of the Scene), caching the shadows of the static objects.
+ * Renders the shadow map of the sun (pass 0 of the Renderer), caching the shadows of the static objects.
  *
  * Two render passes are used:
  *  - static pass: shadow map of the static objects only. It is rendered only when needed (the sun changed,
@@ -16,7 +16,7 @@
  * Usage:
  *  init()     in localInit, before creating pipelines and techniques (they need renderPass() / shadowMap())
  *  create()   in pipelinesAndDescriptorSetsInit, before creating the descriptor sets sampling the shadow map
- *  update()   every frame, after Scene::update()
+ *  update()   every frame, after Renderer::update()
  *  record()   every frame, at the beginning of the command buffer
  *  cleanup() / destroy()  in pipelinesAndDescriptorSetsCleanup() / localCleanup()
  */
@@ -35,9 +35,9 @@ public:
 	FrameBufferAttachment *shadowMap() { return &RPshadow.attachments[0]; }
 
 	/** Checks whether the cached static shadows are still valid */
-	void update(Scene &SC, int sunIndex);
+	void update(Renderer &renderer, int sunIndex);
 	/** Records the shadow rendering of the frame */
-	void record(VkCommandBuffer commandBuffer, uint32_t currentImage, int frameIndex, Scene &SC);
+	void record(VkCommandBuffer commandBuffer, uint32_t currentImage, int frameIndex, Renderer &renderer);
 
 private:
 	RenderPass RPshadowStatic, RPshadow;
