@@ -293,12 +293,15 @@ struct Texture {
 	static std::mutex decodedCacheMutex;
 };
 
+/* One binding of a descriptor set layout, i.e. one "layout(set = S, binding = B)" declaration in the shaders.
+ * count is the number of descriptors, i.e. the array size in the shader (1 = not an array), for any type.
+ * When a set is created (BaseProject::allocateDescriptorSet), image bindings take the next count images of
+ * the image list and buffer bindings the next count buffers of the buffer list, in binding order. */
 struct DescriptorSetLayoutBinding {
 	uint32_t binding;
 	VkDescriptorType type;
 	VkShaderStageFlags flags;
-	int linkSize;
-	int count;
+	int count = 1;
 };
 
 
@@ -306,7 +309,6 @@ struct DescriptorSetLayout {
 	BaseProject *BP;
  	VkDescriptorSetLayout descriptorSetLayout;
 	std::vector<DescriptorSetLayoutBinding> Bindings;
-	int imgInfoSize;
  	
  	void init(BaseProject *bp, std::vector<DescriptorSetLayoutBinding> B);
 	void cleanup();
@@ -451,30 +453,6 @@ struct Pipeline {
 	void setSampleShading(bool enable) { sampleShading = enable; }
 };
 
-/* PERFORMANCE: the original implementation created one VkBuffer + one VkDeviceMemory for every
- * uniform block of every descriptor set for every swap-chain image (~30000 allocations for this
- * scene, 7x over the 4096 maxMemoryAllocationCount of the driver), and map() called
- * vkMapMemory/vkUnmapMemory at every update (a kernel round-trip on many drivers).
- * Now all the uniform blocks of a DescriptorSet live in ONE buffer/allocation which is mapped once
- * for its whole lifetime: map() is just a memcpy. */
-struct DescriptorSet {
-	BaseProject *BP;
-
-	VkBuffer uniformBuffer = VK_NULL_HANDLE;
-	VkDeviceMemory uniformBufferMemory = VK_NULL_HANDLE;
-	char *uniformMapped = nullptr;
-	std::vector<std::vector<VkDeviceSize>> uniformOffsets;	// [binding][image]
-	std::vector<VkDescriptorSet> descriptorSets;
-	DescriptorSetLayout *Layout;
-
-	void init(BaseProject *bp, DescriptorSetLayout *L,
-						 std::vector<VkDescriptorImageInfo>VaSs);
-	void cleanup();
-  	void bind(VkCommandBuffer commandBuffer, Pipeline &P, int setId, int currentImage);
-  	void map(int currentImage, void *src, int slot);
-};
-
-
 struct PoolSizes {
 	int uniformBlocksInPool = 0;
 	int texturesInPool = 0;
@@ -499,7 +477,6 @@ class BaseProject {
 	friend class RenderPass;
 	friend class Pipeline;
 	friend class DescriptorSetLayout;
-	friend class DescriptorSet;
 	friend class Scene;
 	friend struct TextMaker;
 
@@ -652,8 +629,9 @@ protected:
 	HostBuffer createHostBuffer(VkDeviceSize size, VkBufferUsageFlags usage);
 	void destroyHostBuffer(HostBuffer &hb);
 	/* Allocates (from the main descriptor pool) and writes a single descriptor set.
-	 * Image bindings take their infos from images[linkSize + k], buffer bindings consume the buffers
-	 * vector in binding order. */
+	 * Bindings are filled in the order they appear in the layout: image bindings consume the images
+	 * vector, buffer bindings the buffers vector, count entries each. Both vectors must contain
+	 * exactly the entries the layout needs. */
 	VkDescriptorSet allocateDescriptorSet(DescriptorSetLayout *DSL,
 				  const std::vector<VkDescriptorImageInfo> &images,
 				  const std::vector<VkDescriptorBufferInfo> &buffers = {});
@@ -1786,6 +1764,7 @@ VkDescriptorSet BaseProject::allocateDescriptorSet(DescriptorSetLayout *DSL, con
 
 	std::vector<VkWriteDescriptorSet> writes;
 	writes.reserve(DSL->Bindings.size());
+	size_t nextImage = 0;
 	size_t nextBuffer = 0;
 	for(auto &B : DSL->Bindings) {
 		VkWriteDescriptorSet w{
@@ -1797,18 +1776,20 @@ VkDescriptorSet BaseProject::allocateDescriptorSet(DescriptorSetLayout *DSL, con
 			.descriptorType  = B.type
 		};
 		if(B.type == VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER) {
-			if(B.linkSize + B.count > (int)images.size()) {
+			if(nextImage + B.count > images.size())
 				throw std::runtime_error("allocateDescriptorSet: not enough images for the layout");
-			}
-			w.pImageInfo = &images[B.linkSize];
+			w.pImageInfo = &images[nextImage];
+			nextImage += B.count;
 		} else {
-			if(nextBuffer + B.count > buffers.size()) {
+			if(nextBuffer + B.count > buffers.size())
 				throw std::runtime_error("allocateDescriptorSet: not enough buffers for the layout");
-			}
 			w.pBufferInfo = &buffers[nextBuffer];
 			nextBuffer += B.count;
 		}
 		writes.push_back(w);
+	}
+	if(nextImage != images.size() || nextBuffer != buffers.size()) {
+		throw std::runtime_error("allocateDescriptorSet: more images or buffers than the layout uses");
 	}
 	vkUpdateDescriptorSets(device, static_cast<uint32_t>(writes.size()), writes.data(), 0, nullptr);
 	return set;
@@ -4134,7 +4115,6 @@ void Pipeline::cleanup() {
 void DescriptorSetLayout::init(BaseProject *bp, std::vector<DescriptorSetLayoutBinding> B) {
 	BP = bp;
 	Bindings = B;
-	imgInfoSize = 0;
 	
 	std::vector<VkDescriptorSetLayoutBinding> binds;
 	binds.reserve(B.size());
@@ -4146,9 +4126,6 @@ void DescriptorSetLayout::init(BaseProject *bp, std::vector<DescriptorSetLayoutB
 			.stageFlags         = b.flags,
 			.pImmutableSamplers = nullptr
 		});
-		if((b.type == VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER) && (b.linkSize + b.count > imgInfoSize)) {
-			imgInfoSize = b.linkSize + b.count;
-		}
 	}
 
 	VkDescriptorSetLayoutCreateInfo layoutInfo{
@@ -4162,104 +4139,6 @@ void DescriptorSetLayout::init(BaseProject *bp, std::vector<DescriptorSetLayoutB
 
 void DescriptorSetLayout::cleanup() {
     	vkDestroyDescriptorSetLayout(BP->device, descriptorSetLayout, nullptr);	
-}
-
-void DescriptorSet::init(BaseProject *bp, DescriptorSetLayout *DSL, std::vector<VkDescriptorImageInfo>VaSs) {
-	BP = bp;
-	Layout = DSL;
-	
-	int size = DSL->Bindings.size();
-	int imgInfoSize = DSL->imgInfoSize;
-	int nImg = BP->swapChainImages.size();
-
-	// All the uniform blocks (for all the bindings and all the swap-chain images) are packed in a
-	// single buffer, respecting the minimum offset alignment required by the device
-	VkDeviceSize align = std::max<VkDeviceSize>(16, BP->deviceProperties.limits.minUniformBufferOffsetAlignment);
-	VkDeviceSize total = 0;
-	uniformOffsets.assign(size, std::vector<VkDeviceSize>(nImg, 0));
-	for (int j = 0; j < size; j++) {
-		if(DSL->Bindings[j].type == VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER) {
-			for (int i = 0; i < nImg; i++) {
-				uniformOffsets[j][i] = total;
-				total += (DSL->Bindings[j].linkSize + align - 1) / align * align;
-			}
-		}
-	}
-	if(total > 0) {
-		BP->createBuffer(total, VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT, VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT,
-						 uniformBuffer, uniformBufferMemory);
-		vkMapMemory(BP->device, uniformBufferMemory, 0, total, 0, (void **)&uniformMapped);
-	}
-	
-	std::vector<VkDescriptorSetLayout> layouts(nImg, DSL->descriptorSetLayout);
-	VkDescriptorSetAllocateInfo allocInfo{
-		.sType              = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO,
-		.descriptorPool     = BP->descriptorPool,
-		.descriptorSetCount = static_cast<uint32_t>(nImg),
-		.pSetLayouts        = layouts.data()
-	};
-	descriptorSets.resize(nImg);
-	VK_CHECK(vkAllocateDescriptorSets(BP->device, &allocInfo, descriptorSets.data()), "failed to allocate descriptor sets!");
-	
-	for (int i = 0; i < nImg; i++) {
-		std::vector<VkWriteDescriptorSet> descriptorWrites(size);
-		std::vector<VkDescriptorBufferInfo> bufferInfo(size);
-		std::vector<VkDescriptorImageInfo> imageInfo(imgInfoSize);
-		for (int j = 0; j < size; j++) {
-			const DescriptorSetLayoutBinding &B = DSL->Bindings[j];
-			if(B.type == VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER) {
-				bufferInfo[j] = {
-					.buffer = uniformBuffer,
-					.offset = uniformOffsets[j][i],
-					.range  = static_cast<VkDeviceSize>(B.linkSize)
-				};
-				descriptorWrites[j] = {
-					.sType           = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET,
-					.dstSet          = descriptorSets[i],
-					.dstBinding      = B.binding,
-					.dstArrayElement = 0,
-					.descriptorCount = static_cast<uint32_t>(B.count),
-					.descriptorType  = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER,
-					.pBufferInfo     = &bufferInfo[j]
-				};
-			} else if(B.type == VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER) {
-				for(int k = 0; k < B.count; k++) {
-					int h = B.linkSize + k;
-					imageInfo[h] = VaSs[h];
-				}
-				descriptorWrites[j] = {
-					.sType           = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET,
-					.dstSet          = descriptorSets[i],
-					.dstBinding      = B.binding,
-					.dstArrayElement = 0,
-					.descriptorCount = static_cast<uint32_t>(B.count),
-					.descriptorType  = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,
-					.pImageInfo      = &imageInfo[B.linkSize]
-				};
-			}
-		}
-		vkUpdateDescriptorSets(BP->device, static_cast<uint32_t>(descriptorWrites.size()), descriptorWrites.data(), 0, nullptr);
-	}
-}
-
-void DescriptorSet::cleanup() {
-	if(uniformBuffer != VK_NULL_HANDLE) {
-		vkUnmapMemory(BP->device, uniformBufferMemory);
-		vkDestroyBuffer(BP->device, uniformBuffer, nullptr);
-		vkFreeMemory(BP->device, uniformBufferMemory, nullptr);
-		uniformBuffer = VK_NULL_HANDLE;
-		uniformBufferMemory = VK_NULL_HANDLE;
-		uniformMapped = nullptr;
-	}
-}
-
-void DescriptorSet::bind(VkCommandBuffer commandBuffer, Pipeline &P, int setId, int currentImage) {
-	vkCmdBindDescriptorSets(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, P.pipelineLayout, setId, 1, &descriptorSets[currentImage], 0, nullptr);
-}
-
-void DescriptorSet::map(int currentImage, void *src, int slot) {
-	// The memory is persistently mapped and host-coherent: a plain copy is enough
-	memcpy(uniformMapped + uniformOffsets[slot][currentImage], src, Layout->Bindings[slot].linkSize);
 }
 
 #endif

@@ -2706,7 +2706,7 @@ void TextMaker::createTextDescriptorSetAndVertexLayout() {
 		{.binding = 0, .location = 1, .format = VK_FORMAT_R32G32_SFLOAT, .offset = offsetof(TextVertex, texCoord), .size = sizeof(glm::vec2), .usage = UV}
 	});
 	DSL.init(BP, {
-		{.binding = 0, .type = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, .flags = VK_SHADER_STAGE_FRAGMENT_BIT, .linkSize = 0, .count = 1}
+		{.binding = 0, .type = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, .flags = VK_SHADER_STAGE_FRAGMENT_BIT, .count = 1}
 	});
 }
 

@@ -30,65 +30,65 @@ void TechniqueLibrary::init(BaseProject *bp, int nSunLights, bool sampleShadingV
 	// --------- DESCRIPTOR SET LAYOUTS ---------
 	const VkShaderStageFlags VS_FS = VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT;
 	DSLglobal.init(bp, {
-		{.binding = 0, .type = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER, .flags = VS_FS, .linkSize = sizeof(FrameUBO), .count = 1},
-		{.binding = 1, .type = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, .flags = VS_FS, .linkSize = 0,                .count = 1},		// objects data
-		{.binding = 2, .type = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, .flags = VS_FS, .linkSize = 0,                .count = 1},		// visible instances
-		{.binding = 3, .type = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, .flags = VS_FS, .linkSize = 0,                .count = 1},		// joints
-		{.binding = 4, .type = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, .flags = VS_FS, .linkSize = 0,                .count = 1}		// materials data
+		{.binding = 0, .type = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER, .flags = VS_FS},
+		{.binding = 1, .type = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, .flags = VS_FS},		// objects data
+		{.binding = 2, .type = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, .flags = VS_FS},		// visible instances
+		{.binding = 3, .type = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, .flags = VS_FS},		// joints
+		{.binding = 4, .type = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, .flags = VS_FS}		// materials data
 	});
-	// Material layouts: linkSize is the index of the (first) image in TechniquePass::images
+	// Material layouts: the bindings take the images of TechniquePass::images in order
 	const VkDescriptorType TEX = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
 	const VkShaderStageFlags FS = VK_SHADER_STAGE_FRAGMENT_BIT;
 	DSLmatShadow.init(bp, {
-		{.binding = 0, .type = TEX, .flags = FS, .linkSize = 0, .count = 1}		// albedo, for the alpha test
+		{.binding = 0, .type = TEX, .flags = FS}		// albedo, for the alpha test
 	});
 	DSLmatChar.init(bp, {
-		{.binding = 0, .type = TEX, .flags = FS, .linkSize = 0, .count = 1}
+		{.binding = 0, .type = TEX, .flags = FS}
 	});
 	DSLmatCharPbr.init(bp, {
-		{.binding = 0, .type = TEX, .flags = FS, .linkSize = 0, .count = 1},
-		{.binding = 1, .type = TEX, .flags = FS, .linkSize = 1, .count = 1},
-		{.binding = 2, .type = TEX, .flags = FS, .linkSize = 2, .count = 1},
-		{.binding = 3, .type = TEX, .flags = FS, .linkSize = 3, .count = 1}
+		{.binding = 0, .type = TEX, .flags = FS},
+		{.binding = 1, .type = TEX, .flags = FS},
+		{.binding = 2, .type = TEX, .flags = FS},
+		{.binding = 3, .type = TEX, .flags = FS}
 	});
 	DSLmatSkybox.init(bp, {
-		{.binding = 0, .type = TEX, .flags = FS, .linkSize = 0, .count = nSunLights}
+		{.binding = 0, .type = TEX, .flags = FS, .count = nSunLights}
 	});
 	DSLmatTerrain.init(bp, {
-		{.binding = 0, .type = TEX, .flags = FS, .linkSize = 0, .count = 1},
-		{.binding = 1, .type = TEX, .flags = FS, .linkSize = 1, .count = 1},
-		{.binding = 2, .type = TEX, .flags = FS, .linkSize = 2, .count = 1},
-		{.binding = 3, .type = TEX, .flags = FS, .linkSize = 3, .count = 1},
-		{.binding = 4, .type = TEX, .flags = FS, .linkSize = 4, .count = 1},
-		{.binding = 5, .type = TEX, .flags = FS, .linkSize = 5, .count = 1},
-		{.binding = 6, .type = TEX, .flags = FS, .linkSize = 6, .count = 1},
-		{.binding = 7, .type = TEX, .flags = FS, .linkSize = 7, .count = 1},
-		{.binding = 8, .type = TEX, .flags = FS, .linkSize = 8, .count = 1},
-		{.binding = 9, .type = TEX, .flags = FS, .linkSize = 9, .count = 1}
+		{.binding = 0, .type = TEX, .flags = FS},
+		{.binding = 1, .type = TEX, .flags = FS},
+		{.binding = 2, .type = TEX, .flags = FS},
+		{.binding = 3, .type = TEX, .flags = FS},
+		{.binding = 4, .type = TEX, .flags = FS},
+		{.binding = 5, .type = TEX, .flags = FS},
+		{.binding = 6, .type = TEX, .flags = FS},
+		{.binding = 7, .type = TEX, .flags = FS},
+		{.binding = 8, .type = TEX, .flags = FS},
+		{.binding = 9, .type = TEX, .flags = FS}
 	});
 	DSLmatWater.init(bp, {
-		{.binding = 0, .type = TEX, .flags = FS, .linkSize = 0, .count = 2},
-		{.binding = 1, .type = TEX, .flags = FS, .linkSize = 2, .count = nSunLights}
+		{.binding = 0, .type = TEX, .flags = FS, .count = 2},
+		{.binding = 1, .type = TEX, .flags = FS, .count = nSunLights}
 	});
 	DSLmatGrass.init(bp, {
-		{.binding = 0, .type = TEX, .flags = FS, .linkSize = 0, .count = 1},
-		{.binding = 1, .type = TEX, .flags = FS, .linkSize = 1, .count = 1}
+		{.binding = 0, .type = TEX, .flags = FS},
+		{.binding = 1, .type = TEX, .flags = FS}
 	});
 	DSLmatBuildings.init(bp, {
-		{.binding = 0, .type = TEX, .flags = FS, .linkSize = 0, .count = 1},
-		{.binding = 1, .type = TEX, .flags = FS, .linkSize = 1, .count = 1},
-		{.binding = 2, .type = TEX, .flags = FS, .linkSize = 2, .count = 1},
-		{.binding = 3, .type = TEX, .flags = FS, .linkSize = 3, .count = 1},
-		{.binding = 4, .type = TEX, .flags = FS, .linkSize = 4, .count = 1}
+		{.binding = 0, .type = TEX, .flags = FS},
+		{.binding = 1, .type = TEX, .flags = FS},
+		{.binding = 2, .type = TEX, .flags = FS},
+		{.binding = 3, .type = TEX, .flags = FS},
+		{.binding = 4, .type = TEX, .flags = FS}
 	});
 	DSLmatProps.init(bp, {
-		{.binding = 0, .type = TEX, .flags = FS, .linkSize = 0, .count = 1},
-		{.binding = 1, .type = TEX, .flags = FS, .linkSize = 1, .count = 1},
-		{.binding = 2, .type = TEX, .flags = FS, .linkSize = 2, .count = 1},
-		{.binding = 3, .type = TEX, .flags = FS, .linkSize = 3, .count = 1}
+		{.binding = 0, .type = TEX, .flags = FS},
+		{.binding = 1, .type = TEX, .flags = FS},
+		{.binding = 2, .type = TEX, .flags = FS},
+		{.binding = 3, .type = TEX, .flags = FS}
 	});
 	DSLmatTorches.init(bp, {
-		{.binding = 0, .type = TEX, .flags = FS, .linkSize = 0, .count = 1}
+		{.binding = 0, .type = TEX, .flags = FS}
 	});
 
 	// --------- VERTEX FORMATS ---------

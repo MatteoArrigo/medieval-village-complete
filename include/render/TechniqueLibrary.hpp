@@ -41,7 +41,7 @@ enum class RenderQueue {
 struct TechniquePass {
 	Pipeline *pipeline = nullptr;		// nullptr: the technique is not drawn in this pass
 	/* Images of the material descriptor set (set 1) of this pass, in the order expected by its layout
-	 * (the k-th image is taken by the binding with linkSize k): material slot names or special images */
+	 * (the bindings take them in binding order, count images each): material slot names or special images */
 	std::vector<std::string> images;
 };
 
