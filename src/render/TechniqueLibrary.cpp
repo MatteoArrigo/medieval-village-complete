@@ -30,59 +30,97 @@ void TechniqueLibrary::init(BaseProject *bp, int nSunLights, bool sampleShadingV
 	// --------- DESCRIPTOR SET LAYOUTS ---------
 	const VkShaderStageFlags VS_FS = VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT;
 	DSLglobal.init(bp, {
-		{0, VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER, VS_FS, sizeof(FrameUBO), 1},
-		{1, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, VS_FS, 0, 1},		// objects data
-		{2, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, VS_FS, 0, 1},		// visible instances
-		{3, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, VS_FS, 0, 1},		// joints
-		{4, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, VS_FS, 0, 1},		// materials data
+		{.binding = 0, .type = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER, .flags = VS_FS, .linkSize = sizeof(FrameUBO), .count = 1},
+		{.binding = 1, .type = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, .flags = VS_FS, .linkSize = 0,                .count = 1},		// objects data
+		{.binding = 2, .type = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, .flags = VS_FS, .linkSize = 0,                .count = 1},		// visible instances
+		{.binding = 3, .type = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, .flags = VS_FS, .linkSize = 0,                .count = 1},		// joints
+		{.binding = 4, .type = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, .flags = VS_FS, .linkSize = 0,                .count = 1}		// materials data
 	});
-	// Material layouts: {binding, type, stage, index of the image in TechniquePass::images, count}
+	// Material layouts: linkSize is the index of the (first) image in TechniquePass::images
 	const VkDescriptorType TEX = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
 	const VkShaderStageFlags FS = VK_SHADER_STAGE_FRAGMENT_BIT;
-	DSLmatShadow.init(bp, {{0, TEX, FS, 0, 1}});		// albedo, for the alpha test
-	DSLmatChar.init(bp, {{0, TEX, FS, 0, 1}});
-	DSLmatCharPbr.init(bp, {{0, TEX, FS, 0, 1}, {1, TEX, FS, 1, 1}, {2, TEX, FS, 2, 1}, {3, TEX, FS, 3, 1}});
-	DSLmatSkybox.init(bp, {{0, TEX, FS, 0, nSunLights}});
-	DSLmatTerrain.init(bp, {
-		{0, TEX, FS, 0, 1}, {1, TEX, FS, 1, 1}, {2, TEX, FS, 2, 1}, {3, TEX, FS, 3, 1}, {4, TEX, FS, 4, 1},
-		{5, TEX, FS, 5, 1}, {6, TEX, FS, 6, 1}, {7, TEX, FS, 7, 1}, {8, TEX, FS, 8, 1}, {9, TEX, FS, 9, 1},
+	DSLmatShadow.init(bp, {
+		{.binding = 0, .type = TEX, .flags = FS, .linkSize = 0, .count = 1}		// albedo, for the alpha test
 	});
-	DSLmatWater.init(bp, {{0, TEX, FS, 0, 2}, {1, TEX, FS, 2, nSunLights}});
-	DSLmatGrass.init(bp, {{0, TEX, FS, 0, 1}, {1, TEX, FS, 1, 1}});
-	DSLmatBuildings.init(bp, {{0, TEX, FS, 0, 1}, {1, TEX, FS, 1, 1}, {2, TEX, FS, 2, 1}, {3, TEX, FS, 3, 1}, {4, TEX, FS, 4, 1}});
-	DSLmatProps.init(bp, {{0, TEX, FS, 0, 1}, {1, TEX, FS, 1, 1}, {2, TEX, FS, 2, 1}, {3, TEX, FS, 3, 1}});
-	DSLmatTorches.init(bp, {{0, TEX, FS, 0, 1}});
+	DSLmatChar.init(bp, {
+		{.binding = 0, .type = TEX, .flags = FS, .linkSize = 0, .count = 1}
+	});
+	DSLmatCharPbr.init(bp, {
+		{.binding = 0, .type = TEX, .flags = FS, .linkSize = 0, .count = 1},
+		{.binding = 1, .type = TEX, .flags = FS, .linkSize = 1, .count = 1},
+		{.binding = 2, .type = TEX, .flags = FS, .linkSize = 2, .count = 1},
+		{.binding = 3, .type = TEX, .flags = FS, .linkSize = 3, .count = 1}
+	});
+	DSLmatSkybox.init(bp, {
+		{.binding = 0, .type = TEX, .flags = FS, .linkSize = 0, .count = nSunLights}
+	});
+	DSLmatTerrain.init(bp, {
+		{.binding = 0, .type = TEX, .flags = FS, .linkSize = 0, .count = 1},
+		{.binding = 1, .type = TEX, .flags = FS, .linkSize = 1, .count = 1},
+		{.binding = 2, .type = TEX, .flags = FS, .linkSize = 2, .count = 1},
+		{.binding = 3, .type = TEX, .flags = FS, .linkSize = 3, .count = 1},
+		{.binding = 4, .type = TEX, .flags = FS, .linkSize = 4, .count = 1},
+		{.binding = 5, .type = TEX, .flags = FS, .linkSize = 5, .count = 1},
+		{.binding = 6, .type = TEX, .flags = FS, .linkSize = 6, .count = 1},
+		{.binding = 7, .type = TEX, .flags = FS, .linkSize = 7, .count = 1},
+		{.binding = 8, .type = TEX, .flags = FS, .linkSize = 8, .count = 1},
+		{.binding = 9, .type = TEX, .flags = FS, .linkSize = 9, .count = 1}
+	});
+	DSLmatWater.init(bp, {
+		{.binding = 0, .type = TEX, .flags = FS, .linkSize = 0, .count = 2},
+		{.binding = 1, .type = TEX, .flags = FS, .linkSize = 2, .count = nSunLights}
+	});
+	DSLmatGrass.init(bp, {
+		{.binding = 0, .type = TEX, .flags = FS, .linkSize = 0, .count = 1},
+		{.binding = 1, .type = TEX, .flags = FS, .linkSize = 1, .count = 1}
+	});
+	DSLmatBuildings.init(bp, {
+		{.binding = 0, .type = TEX, .flags = FS, .linkSize = 0, .count = 1},
+		{.binding = 1, .type = TEX, .flags = FS, .linkSize = 1, .count = 1},
+		{.binding = 2, .type = TEX, .flags = FS, .linkSize = 2, .count = 1},
+		{.binding = 3, .type = TEX, .flags = FS, .linkSize = 3, .count = 1},
+		{.binding = 4, .type = TEX, .flags = FS, .linkSize = 4, .count = 1}
+	});
+	DSLmatProps.init(bp, {
+		{.binding = 0, .type = TEX, .flags = FS, .linkSize = 0, .count = 1},
+		{.binding = 1, .type = TEX, .flags = FS, .linkSize = 1, .count = 1},
+		{.binding = 2, .type = TEX, .flags = FS, .linkSize = 2, .count = 1},
+		{.binding = 3, .type = TEX, .flags = FS, .linkSize = 3, .count = 1}
+	});
+	DSLmatTorches.init(bp, {
+		{.binding = 0, .type = TEX, .flags = FS, .linkSize = 0, .count = 1}
+	});
 
 	// --------- VERTEX FORMATS ---------
 	VDchar.init(bp, {
-			{0, sizeof(VertexChar), VK_VERTEX_INPUT_RATE_VERTEX}
-		}, {
-			{0, 0, VK_FORMAT_R32G32B32_SFLOAT,    offsetof(VertexChar, pos),            sizeof(glm::vec3),  POSITION},
-			{0, 1, VK_FORMAT_R32G32B32_SFLOAT,    offsetof(VertexChar, norm),           sizeof(glm::vec3),  NORMAL},
-			{0, 2, VK_FORMAT_R32G32_SFLOAT,       offsetof(VertexChar, UV),             sizeof(glm::vec2),  UV},
-			{0, 3, VK_FORMAT_R32G32B32A32_SFLOAT, offsetof(VertexChar, tan),            sizeof(glm::vec4),  TANGENT},
-			{0, 4, VK_FORMAT_R32G32B32A32_UINT,   offsetof(VertexChar, jointIndices),   sizeof(glm::uvec4), JOINTINDEX},
-			{0, 5, VK_FORMAT_R32G32B32A32_SFLOAT, offsetof(VertexChar, weights),        sizeof(glm::vec4),  JOINTWEIGHT}
+		{.binding = 0, .stride = sizeof(VertexChar), .inputRate = VK_VERTEX_INPUT_RATE_VERTEX}
+	}, {
+		{.binding = 0, .location = 0, .format = VK_FORMAT_R32G32B32_SFLOAT,    .offset = offsetof(VertexChar, pos),          .size = sizeof(glm::vec3),  .usage = POSITION},
+		{.binding = 0, .location = 1, .format = VK_FORMAT_R32G32B32_SFLOAT,    .offset = offsetof(VertexChar, norm),         .size = sizeof(glm::vec3),  .usage = NORMAL},
+		{.binding = 0, .location = 2, .format = VK_FORMAT_R32G32_SFLOAT,       .offset = offsetof(VertexChar, UV),           .size = sizeof(glm::vec2),  .usage = UV},
+		{.binding = 0, .location = 3, .format = VK_FORMAT_R32G32B32A32_SFLOAT, .offset = offsetof(VertexChar, tan),          .size = sizeof(glm::vec4),  .usage = TANGENT},
+		{.binding = 0, .location = 4, .format = VK_FORMAT_R32G32B32A32_UINT,   .offset = offsetof(VertexChar, jointIndices), .size = sizeof(glm::uvec4), .usage = JOINTINDEX},
+		{.binding = 0, .location = 5, .format = VK_FORMAT_R32G32B32A32_SFLOAT, .offset = offsetof(VertexChar, weights),      .size = sizeof(glm::vec4),  .usage = JOINTWEIGHT}
 	});
 	VDpos.init(bp, {
-			{0, sizeof(VertexPos), VK_VERTEX_INPUT_RATE_VERTEX}
-		}, {
-			{0, 0, VK_FORMAT_R32G32B32_SFLOAT, offsetof(VertexPos, pos), sizeof(glm::vec3), POSITION}
+		{.binding = 0, .stride = sizeof(VertexPos), .inputRate = VK_VERTEX_INPUT_RATE_VERTEX}
+	}, {
+		{.binding = 0, .location = 0, .format = VK_FORMAT_R32G32B32_SFLOAT, .offset = offsetof(VertexPos, pos), .size = sizeof(glm::vec3), .usage = POSITION}
 	});
 	VDnormUV.init(bp, {
-			{0, sizeof(VertexNormUV), VK_VERTEX_INPUT_RATE_VERTEX}
-		}, {
-			{0, 0, VK_FORMAT_R32G32B32_SFLOAT, offsetof(VertexNormUV, pos),  sizeof(glm::vec3), POSITION},
-			{0, 1, VK_FORMAT_R32G32B32_SFLOAT, offsetof(VertexNormUV, norm), sizeof(glm::vec3), NORMAL},
-			{0, 2, VK_FORMAT_R32G32_SFLOAT,    offsetof(VertexNormUV, UV),   sizeof(glm::vec2), UV}
+		{.binding = 0, .stride = sizeof(VertexNormUV), .inputRate = VK_VERTEX_INPUT_RATE_VERTEX}
+	}, {
+		{.binding = 0, .location = 0, .format = VK_FORMAT_R32G32B32_SFLOAT, .offset = offsetof(VertexNormUV, pos),  .size = sizeof(glm::vec3), .usage = POSITION},
+		{.binding = 0, .location = 1, .format = VK_FORMAT_R32G32B32_SFLOAT, .offset = offsetof(VertexNormUV, norm), .size = sizeof(glm::vec3), .usage = NORMAL},
+		{.binding = 0, .location = 2, .format = VK_FORMAT_R32G32_SFLOAT,    .offset = offsetof(VertexNormUV, UV),   .size = sizeof(glm::vec2), .usage = UV}
 	});
 	VDtan.init(bp, {
-			{0, sizeof(VertexTan), VK_VERTEX_INPUT_RATE_VERTEX}
-		}, {
-			{0, 0, VK_FORMAT_R32G32B32_SFLOAT,      offsetof(VertexTan, pos),   sizeof(glm::vec3), POSITION},
-			{0, 1, VK_FORMAT_R32G32B32_SFLOAT,      offsetof(VertexTan, norm),  sizeof(glm::vec3), NORMAL},
-			{0, 2, VK_FORMAT_R32G32_SFLOAT,         offsetof(VertexTan, UV),    sizeof(glm::vec2), UV},
-			{0, 3, VK_FORMAT_R32G32B32A32_SFLOAT,   offsetof(VertexTan, tan),   sizeof(glm::vec4), TANGENT}
+		{.binding = 0, .stride = sizeof(VertexTan), .inputRate = VK_VERTEX_INPUT_RATE_VERTEX}
+	}, {
+		{.binding = 0, .location = 0, .format = VK_FORMAT_R32G32B32_SFLOAT,    .offset = offsetof(VertexTan, pos),  .size = sizeof(glm::vec3), .usage = POSITION},
+		{.binding = 0, .location = 1, .format = VK_FORMAT_R32G32B32_SFLOAT,    .offset = offsetof(VertexTan, norm), .size = sizeof(glm::vec3), .usage = NORMAL},
+		{.binding = 0, .location = 2, .format = VK_FORMAT_R32G32_SFLOAT,       .offset = offsetof(VertexTan, UV),   .size = sizeof(glm::vec2), .usage = UV},
+		{.binding = 0, .location = 3, .format = VK_FORMAT_R32G32B32A32_SFLOAT, .offset = offsetof(VertexTan, tan),  .size = sizeof(glm::vec4), .usage = TANGENT}
 	});
 
 	// --------- PIPELINES ---------

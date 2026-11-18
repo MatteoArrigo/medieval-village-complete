@@ -2632,7 +2632,32 @@ int TextMaker::print(float x, float y, std::string Text, int id,
 			 (Bold   ? 2 : 0) + (Italic ? 1 : 0) +(Small  ? 4 : 0);
 
 	measureText(Text, fontId, w, h, nlines, totChars, linew, lines);
-	Blocks[id] = {Text, FontFace, Italic, Bold, Small, x, y, sx, sy, Fill, Stroke, Shadow, Alignment, RegH, RegV, w, h, nlines,totChars, linew, lines, fontId, 0, 0};
+	Blocks[id] = {
+		.Text      = Text,
+		.FontFace  = FontFace,
+		.Italic    = Italic,
+		.Bold      = Bold,
+		.Small     = Small,
+		.x         = x,
+		.y         = y,
+		.sx        = sx,
+		.sy        = sy,
+		.Fill      = Fill,
+		.Stroke    = Stroke,
+		.Shadow    = Shadow,
+		.Alignment = Alignment,
+		.RegH      = RegH,
+		.RegV      = RegV,
+		.w         = w,
+		.h         = h,
+		.nlines    = nlines,
+		.totChars  = totChars,
+		.linew     = linew,
+		.lines     = lines,
+		.fontId    = fontId,
+		.start     = 0,
+		.len       = 0
+	};
 	meshMustUpdate = true;
 	return id;
 }
@@ -2675,21 +2700,20 @@ void TextMaker::resizeScreen(int sW, int sH) {
 
 void TextMaker::createTextDescriptorSetAndVertexLayout() {
 	VD.init(BP, {
-			  {0, sizeof(TextVertex), VK_VERTEX_INPUT_RATE_VERTEX}
-			}, {
-			  {0, 0, VK_FORMAT_R32G32_SFLOAT, offsetof(TextVertex, pos),
-					 sizeof(glm::vec2), OTHER},
-			  {0, 1, VK_FORMAT_R32G32_SFLOAT, offsetof(TextVertex, texCoord),
-					 sizeof(glm::vec2), UV}
-			});
-	DSL.init(BP,
-			{{0, VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, VK_SHADER_STAGE_FRAGMENT_BIT, 0, 1}});
+		{.binding = 0, .stride = sizeof(TextVertex), .inputRate = VK_VERTEX_INPUT_RATE_VERTEX}
+	}, {
+		{.binding = 0, .location = 0, .format = VK_FORMAT_R32G32_SFLOAT, .offset = offsetof(TextVertex, pos),      .size = sizeof(glm::vec2), .usage = OTHER},
+		{.binding = 0, .location = 1, .format = VK_FORMAT_R32G32_SFLOAT, .offset = offsetof(TextVertex, texCoord), .size = sizeof(glm::vec2), .usage = UV}
+	});
+	DSL.init(BP, {
+		{.binding = 0, .type = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, .flags = VK_SHADER_STAGE_FRAGMENT_BIT, .linkSize = 0, .count = 1}
+	});
 }
 
 
 void TextMaker::createTextPipeline() {
 	P.init(BP, &VD, "shaders/Text.vert.spv", "shaders/Text.frag.spv", {&DSL},
-		{{VK_SHADER_STAGE_FRAGMENT_BIT, 0, sizeof(TextColorPushConstant)}});
+		{{.stageFlags = VK_SHADER_STAGE_FRAGMENT_BIT, .offset = 0, .size = sizeof(TextColorPushConstant)}});
 	P.setCompareOp(VK_COMPARE_OP_ALWAYS);	// the text is always on top of the scene
 	P.setCullMode(VK_CULL_MODE_NONE);
 	P.setTransparency(true);

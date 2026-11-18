@@ -225,11 +225,11 @@ void Renderer::updateBounds(int i) {
 void Renderer::pipelinesAndDescriptorSetsInit() {
 	for(auto &f : frames) {
 		f.globalSet = BP->allocateDescriptorSet(cfg.globalDSL, {}, {
-			{f.frameUBO.buffer, 0, cfg.frameUBOSize},
-			{f.objects.buffer,  0, VK_WHOLE_SIZE},
-			{f.visible.buffer,  0, VK_WHOLE_SIZE},
-			{f.joints.buffer,   0, VK_WHOLE_SIZE},
-			{materialBuffer,    0, VK_WHOLE_SIZE}
+			{.buffer = f.frameUBO.buffer, .offset = 0, .range = cfg.frameUBOSize},
+			{.buffer = f.objects.buffer,  .offset = 0, .range = VK_WHOLE_SIZE},
+			{.buffer = f.visible.buffer,  .offset = 0, .range = VK_WHOLE_SIZE},
+			{.buffer = f.joints.buffer,   .offset = 0, .range = VK_WHOLE_SIZE},
+			{.buffer = materialBuffer,    .offset = 0, .range = VK_WHOLE_SIZE}
 		});
 	}
 	for(auto &ps : materialSets) {
