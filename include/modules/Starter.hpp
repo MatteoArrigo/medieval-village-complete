@@ -307,18 +307,18 @@ enum AttchmentType {COLOR_AT, DEPTH_AT, RESOLVE_AT};
 struct AttachmentProperties {
 	AttchmentType type;
 	VkFormat format;
-	int usage;
-	int aspect;
-	bool swapChain;
+	int usage = 0;
+	int aspect = 0;
+	bool swapChain = false;
 	VkClearValue clearValue;
-    VkSampleCountFlagBits samples;
+    VkSampleCountFlagBits samples = VK_SAMPLE_COUNT_1_BIT;
     VkAttachmentLoadOp    loadOp;
-    VkAttachmentStoreOp   storeOp;
-    VkAttachmentLoadOp    stencilLoadOp;
-    VkAttachmentStoreOp   stencilStoreOp;
-    VkImageLayout         initialLayout;
-    VkImageLayout         finalLayout;
+    VkAttachmentStoreOp   storeOp = VK_ATTACHMENT_STORE_OP_DONT_CARE;
+    VkAttachmentLoadOp    stencilLoadOp = VK_ATTACHMENT_LOAD_OP_DONT_CARE;
+    VkAttachmentStoreOp   stencilStoreOp = VK_ATTACHMENT_STORE_OP_DONT_CARE;
+    VkImageLayout         initialLayout = VK_IMAGE_LAYOUT_UNDEFINED;
     VkImageLayout         refLayout;
+    VkImageLayout         finalLayout;
 };
 
 struct RenderPass;
@@ -392,7 +392,7 @@ struct RenderPass {
 	void end(VkCommandBuffer commandBuffer);
 	void cleanup();
 	void destroy();
-	static std::vector <AttachmentProperties> *getStandardAttchmentsProperties(StockAttchmentsConfiguration cfg, BaseProject *BP);
+	static std::vector <AttachmentProperties> *getStandardAttachmentsProperties(StockAttchmentsConfiguration cfg, BaseProject *BP);
 	static std::vector<VkSubpassDependency> *getStandardDependencies(StockAttchmentsDependencies cfg);
 	
 	private:
@@ -3906,7 +3906,7 @@ void RenderPass::init(BaseProject *bp, int w, int h, int _count, std::vector <At
 	count = (_count > 0 ? _count : BP->swapChainImageViews.size());
 
 	if(p == nullptr) {
-		properties = *getStandardAttchmentsProperties(AT_SURFACE_AA_DEPTH, BP);
+		properties = *getStandardAttachmentsProperties(AT_SURFACE_AA_DEPTH, BP);
 	} else {
 		properties = *p;
 	}
@@ -3948,13 +3948,9 @@ void RenderPass::createRenderPass() {
 	VkSubpassDescription subpass{};
 	subpass.pipelineBindPoint = VK_PIPELINE_BIND_POINT_GRAPHICS;
 	subpass.colorAttachmentCount = colorAttchementsCount;
-	subpass.pColorAttachments = &attachments[firstColorAttIdx].ref;
-	if(depthAttIdx >= 0) {
-		subpass.pDepthStencilAttachment = &attachments[depthAttIdx].ref;
-	}
-	if(resolveAttIdx >= 0) {
-		subpass.pResolveAttachments = &attachments[resolveAttIdx].ref;
-	}
+	subpass.pColorAttachments = firstColorAttIdx>-1 ? &attachments[firstColorAttIdx].ref : nullptr;
+	subpass.pDepthStencilAttachment = depthAttIdx>-1 ? &attachments[depthAttIdx].ref : nullptr;
+	subpass.pResolveAttachments = resolveAttIdx>-1 ? &attachments[resolveAttIdx].ref : nullptr;
 	
 	std::vector<VkAttachmentDescription> att;
 	att.resize(attachments.size());
@@ -4066,39 +4062,29 @@ void RenderPass::destroy() {
 	}	
 }
 
-std::vector <AttachmentProperties> *RenderPass::getStandardAttchmentsProperties(StockAttchmentsConfiguration cfg, BaseProject *BP) {
+std::vector <AttachmentProperties> *RenderPass::getStandardAttachmentsProperties(StockAttchmentsConfiguration cfg, BaseProject *BP) {
 	static std::vector <AttachmentProperties> OneColorAndDepth = {
 		{
 			.type              = COLOR_AT,
 			.format            = VK_FORMAT_R8G8B8A8_UNORM,
 			.usage             = VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT,
 			.aspect            = VK_IMAGE_ASPECT_COLOR_BIT,
-			.swapChain         = false,
 			.clearValue        = {.color = {.float32 = {0.0f, 0.0f, 0.0f, 1.0f}}},
-			.samples           = VK_SAMPLE_COUNT_1_BIT,
 			.loadOp            = VK_ATTACHMENT_LOAD_OP_CLEAR,
 			.storeOp           = VK_ATTACHMENT_STORE_OP_STORE,
-			.stencilLoadOp     = VK_ATTACHMENT_LOAD_OP_DONT_CARE,
-			.stencilStoreOp    = VK_ATTACHMENT_STORE_OP_DONT_CARE,
-			.initialLayout     = VK_IMAGE_LAYOUT_UNDEFINED,
-			.finalLayout       = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
-			.refLayout         = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL
+			.refLayout         = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
+			.finalLayout       = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL
 		},
 		{
 			.type              = DEPTH_AT,
 			.format            = BP->findDepthFormat(),
 			.usage             = VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT,
 			.aspect            = VK_IMAGE_ASPECT_DEPTH_BIT,
-			.swapChain         = false,
 			.clearValue        = {.depthStencil = {.depth = 1.0f, .stencil = 0}},
-			.samples           = VK_SAMPLE_COUNT_1_BIT,
 			.loadOp            = VK_ATTACHMENT_LOAD_OP_CLEAR,
 			.storeOp           = VK_ATTACHMENT_STORE_OP_STORE,
-			.stencilLoadOp     = VK_ATTACHMENT_LOAD_OP_DONT_CARE,
-			.stencilStoreOp    = VK_ATTACHMENT_STORE_OP_DONT_CARE,
-			.initialLayout     = VK_IMAGE_LAYOUT_UNDEFINED,
-			.finalLayout       = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL,
-			.refLayout         = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL
+			.refLayout         = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL,
+			.finalLayout       = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL
 		}
 	};
 
@@ -4108,16 +4094,11 @@ std::vector <AttachmentProperties> *RenderPass::getStandardAttchmentsProperties(
 			.format            = VK_FORMAT_D32_SFLOAT,
 			.usage             = VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT,
 			.aspect            = VK_IMAGE_ASPECT_DEPTH_BIT,
-			.swapChain         = false,
 			.clearValue        = {.depthStencil = {.depth = 1.0f, .stencil = 0}},
-			.samples           = VK_SAMPLE_COUNT_1_BIT,
 			.loadOp            = VK_ATTACHMENT_LOAD_OP_CLEAR,
 			.storeOp           = VK_ATTACHMENT_STORE_OP_STORE,
-			.stencilLoadOp     = VK_ATTACHMENT_LOAD_OP_DONT_CARE,
-			.stencilStoreOp    = VK_ATTACHMENT_STORE_OP_DONT_CARE,
-			.initialLayout     = VK_IMAGE_LAYOUT_UNDEFINED,
-			.finalLayout       = VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL,
-			.refLayout         = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL
+			.refLayout         = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL,
+			.finalLayout       = VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL
 		}
 	};
 
@@ -4129,48 +4110,31 @@ std::vector <AttachmentProperties> *RenderPass::getStandardAttchmentsProperties(
 			.format            = BP->swapChainImageFormat,
 			.usage             = VK_IMAGE_USAGE_TRANSIENT_ATTACHMENT_BIT | VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT,
 			.aspect            = VK_IMAGE_ASPECT_COLOR_BIT,
-			.swapChain         = false,
 			.clearValue        = {.color = {.float32 = {0.0f, 0.0f, 0.0f, 1.0f}}},
 			.samples           = BP->msaaSamples,
 			.loadOp            = VK_ATTACHMENT_LOAD_OP_CLEAR,
-			.storeOp           = VK_ATTACHMENT_STORE_OP_DONT_CARE,
-			.stencilLoadOp     = VK_ATTACHMENT_LOAD_OP_DONT_CARE,
-			.stencilStoreOp    = VK_ATTACHMENT_STORE_OP_DONT_CARE,
-			.initialLayout     = VK_IMAGE_LAYOUT_UNDEFINED,
-			.finalLayout       = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
-			.refLayout         = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL
+			.refLayout         = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
+			.finalLayout       = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL
 		},
 		{
 			.type              = DEPTH_AT,
 			.format            = BP->findDepthFormat(),
 			.usage             = VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT,
 			.aspect            = VK_IMAGE_ASPECT_DEPTH_BIT,
-			.swapChain         = false,
 			.clearValue        = {.depthStencil = {.depth = 1.0f, .stencil = 0}},
 			.samples           = BP->msaaSamples,
 			.loadOp            = VK_ATTACHMENT_LOAD_OP_CLEAR,
-			.storeOp           = VK_ATTACHMENT_STORE_OP_DONT_CARE,
-			.stencilLoadOp     = VK_ATTACHMENT_LOAD_OP_DONT_CARE,
-			.stencilStoreOp    = VK_ATTACHMENT_STORE_OP_DONT_CARE,
-			.initialLayout     = VK_IMAGE_LAYOUT_UNDEFINED,
-			.finalLayout       = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL,
-			.refLayout         = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL
+			.refLayout         = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL,
+			.finalLayout       = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL
 		},
 		{
 			.type              = RESOLVE_AT,
 			.format            = BP->swapChainImageFormat,
-			.usage             = 0,
-			.aspect            = 0,
 			.swapChain         = true,
 			.clearValue        = {.color = {.float32 = {0.0f, 0.0f, 0.0f, 1.0f}}},
-			.samples           = VK_SAMPLE_COUNT_1_BIT,
 			.loadOp            = VK_ATTACHMENT_LOAD_OP_DONT_CARE,
-			.storeOp           = VK_ATTACHMENT_STORE_OP_STORE,
-			.stencilLoadOp     = VK_ATTACHMENT_LOAD_OP_DONT_CARE,
-			.stencilStoreOp    = VK_ATTACHMENT_STORE_OP_DONT_CARE,
-			.initialLayout     = VK_IMAGE_LAYOUT_UNDEFINED,
-			.finalLayout       = VK_IMAGE_LAYOUT_PRESENT_SRC_KHR,
-			.refLayout         = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL
+			.refLayout         = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
+			.finalLayout       = VK_IMAGE_LAYOUT_PRESENT_SRC_KHR
 		}
 	};
 
@@ -4178,34 +4142,23 @@ std::vector <AttachmentProperties> *RenderPass::getStandardAttchmentsProperties(
 		{
 			.type              = COLOR_AT,
 			.format            = BP->swapChainImageFormat,
-			.usage             = VK_IMAGE_USAGE_TRANSIENT_ATTACHMENT_BIT | VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT,
-			.aspect            = VK_IMAGE_ASPECT_COLOR_BIT,
 			.swapChain         = true,
 			.clearValue        = {.color = {.float32 = {0.0f, 0.0f, 0.0f, 1.0f}}},
-			.samples           = VK_SAMPLE_COUNT_1_BIT,
 			.loadOp            = VK_ATTACHMENT_LOAD_OP_CLEAR,
 			.storeOp           = VK_ATTACHMENT_STORE_OP_STORE,
-			.stencilLoadOp     = VK_ATTACHMENT_LOAD_OP_DONT_CARE,
-			.stencilStoreOp    = VK_ATTACHMENT_STORE_OP_DONT_CARE,
-			.initialLayout     = VK_IMAGE_LAYOUT_UNDEFINED,
-			.finalLayout       = VK_IMAGE_LAYOUT_PRESENT_SRC_KHR,
-			.refLayout         = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL
+			.refLayout         = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
+			.finalLayout       = VK_IMAGE_LAYOUT_PRESENT_SRC_KHR
 		},
 		{
 			.type              = DEPTH_AT,
 			.format            = BP->findDepthFormat(),
 			.usage             = VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT,
 			.aspect            = VK_IMAGE_ASPECT_DEPTH_BIT,
-			.swapChain         = false,
 			.clearValue        = {.depthStencil = {.depth = 1.0f, .stencil = 0}},
-			.samples           = VK_SAMPLE_COUNT_1_BIT,
 			.loadOp            = VK_ATTACHMENT_LOAD_OP_CLEAR,
 			.storeOp           = VK_ATTACHMENT_STORE_OP_STORE,
-			.stencilLoadOp     = VK_ATTACHMENT_LOAD_OP_DONT_CARE,
-			.stencilStoreOp    = VK_ATTACHMENT_STORE_OP_DONT_CARE,
-			.initialLayout     = VK_IMAGE_LAYOUT_UNDEFINED,
-			.finalLayout       = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL,
-			.refLayout         = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL
+			.refLayout         = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL,
+			.finalLayout       = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL
 		}
 	};
 

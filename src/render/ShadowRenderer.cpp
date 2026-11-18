@@ -28,7 +28,7 @@ void ShadowRenderer::init(BaseProject *bp) {
 
 	// Static shadow map: written by its render pass, then only read as the source of a copy
 	std::vector<AttachmentProperties> staticProps =
-			*RenderPass::getStandardAttchmentsProperties(StockAttchmentsConfiguration::AT_DEPTH_ONLY, bp);
+			*RenderPass::getStandardAttachmentsProperties(StockAttchmentsConfiguration::AT_DEPTH_ONLY, bp);
 	staticProps[0].usage = VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT;
 	staticProps[0].finalLayout = VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL;
 	RPshadowStatic.init(bp, SIZE, SIZE, -1, &staticProps, &deps, false);
@@ -36,7 +36,7 @@ void ShadowRenderer::init(BaseProject *bp) {
 	// Final shadow map: loaded with the copy of the static one (no clear), sampled by the main pass.
 	// Since count = -1, it has as many framebuffers as the swap chain (all on the same image).
 	std::vector<AttachmentProperties> props =
-			*RenderPass::getStandardAttchmentsProperties(StockAttchmentsConfiguration::AT_DEPTH_ONLY, bp);
+			*RenderPass::getStandardAttachmentsProperties(StockAttchmentsConfiguration::AT_DEPTH_ONLY, bp);
 	props[0].usage |= VK_IMAGE_USAGE_TRANSFER_DST_BIT;
 	props[0].loadOp = VK_ATTACHMENT_LOAD_OP_LOAD;
 	props[0].initialLayout = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL;
