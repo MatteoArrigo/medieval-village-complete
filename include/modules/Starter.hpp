@@ -309,11 +309,8 @@ struct AttachmentProperties {
 	VkFormat format;
 	int usage;
 	int aspect;
-	bool doDepthTransition;
 	bool swapChain;
-	
 	VkClearValue clearValue;
-
     VkSampleCountFlagBits samples;
     VkAttachmentLoadOp    loadOp;
     VkAttachmentStoreOp   storeOp;
@@ -3834,7 +3831,6 @@ void FrameBufferAttachment::createResources() {
 	int usage = properties->usage;
 	int aspect = properties->aspect;
 	VkSampleCountFlagBits samples = properties->samples;
-	bool doDepthTransition = properties->doDepthTransition;
 
     if (aspect & VK_IMAGE_ASPECT_COLOR_BIT)   std::cout << "COLOR \n";
     if (aspect & VK_IMAGE_ASPECT_DEPTH_BIT)   std::cout << "DEPTH \n";
@@ -3848,10 +3844,6 @@ void FrameBufferAttachment::createResources() {
 	view = BP->createImageView(image, format,
 								aspect, 1,
 								VK_IMAGE_VIEW_TYPE_2D, 1);
-								
-	if(doDepthTransition) {
-		BP->transitionImageLayout(image, format, VK_IMAGE_LAYOUT_UNDEFINED,VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL, 1, 1);
-	}
 }
 
 void FrameBufferAttachment::createDescriptionAndReference(int num) {
@@ -4076,113 +4068,145 @@ void RenderPass::destroy() {
 
 std::vector <AttachmentProperties> *RenderPass::getStandardAttchmentsProperties(StockAttchmentsConfiguration cfg, BaseProject *BP) {
 	static std::vector <AttachmentProperties> OneColorAndDepth = {
-		{COLOR_AT, VK_FORMAT_R8G8B8A8_UNORM,
-			VK_IMAGE_USAGE_SAMPLED_BIT |
-			VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT,
-			VK_IMAGE_ASPECT_COLOR_BIT, false, false,
-			{.color = {.float32 = {0.0f,0.0f,0.0f,1.0f}}},
-			VK_SAMPLE_COUNT_1_BIT,
-			VK_ATTACHMENT_LOAD_OP_CLEAR,
-			VK_ATTACHMENT_STORE_OP_STORE,
-			VK_ATTACHMENT_LOAD_OP_DONT_CARE,
-			VK_ATTACHMENT_STORE_OP_DONT_CARE,
-			VK_IMAGE_LAYOUT_UNDEFINED,
-			VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
-			VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL },
-		{DEPTH_AT, BP->findDepthFormat(),
-			VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT, 
-			VK_IMAGE_ASPECT_DEPTH_BIT, false, false,
-			{.depthStencil = {1.0f,0}},
-			VK_SAMPLE_COUNT_1_BIT,
-			VK_ATTACHMENT_LOAD_OP_CLEAR,
-			VK_ATTACHMENT_STORE_OP_STORE,
-			VK_ATTACHMENT_LOAD_OP_DONT_CARE,
-			VK_ATTACHMENT_STORE_OP_DONT_CARE,
-			VK_IMAGE_LAYOUT_UNDEFINED,
-			VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL,
-			VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL}	
+		{
+			.type              = COLOR_AT,
+			.format            = VK_FORMAT_R8G8B8A8_UNORM,
+			.usage             = VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT,
+			.aspect            = VK_IMAGE_ASPECT_COLOR_BIT,
+			.swapChain         = false,
+			.clearValue        = {.color = {.float32 = {0.0f, 0.0f, 0.0f, 1.0f}}},
+			.samples           = VK_SAMPLE_COUNT_1_BIT,
+			.loadOp            = VK_ATTACHMENT_LOAD_OP_CLEAR,
+			.storeOp           = VK_ATTACHMENT_STORE_OP_STORE,
+			.stencilLoadOp     = VK_ATTACHMENT_LOAD_OP_DONT_CARE,
+			.stencilStoreOp    = VK_ATTACHMENT_STORE_OP_DONT_CARE,
+			.initialLayout     = VK_IMAGE_LAYOUT_UNDEFINED,
+			.finalLayout       = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
+			.refLayout         = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL
+		},
+		{
+			.type              = DEPTH_AT,
+			.format            = BP->findDepthFormat(),
+			.usage             = VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT,
+			.aspect            = VK_IMAGE_ASPECT_DEPTH_BIT,
+			.swapChain         = false,
+			.clearValue        = {.depthStencil = {.depth = 1.0f, .stencil = 0}},
+			.samples           = VK_SAMPLE_COUNT_1_BIT,
+			.loadOp            = VK_ATTACHMENT_LOAD_OP_CLEAR,
+			.storeOp           = VK_ATTACHMENT_STORE_OP_STORE,
+			.stencilLoadOp     = VK_ATTACHMENT_LOAD_OP_DONT_CARE,
+			.stencilStoreOp    = VK_ATTACHMENT_STORE_OP_DONT_CARE,
+			.initialLayout     = VK_IMAGE_LAYOUT_UNDEFINED,
+			.finalLayout       = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL,
+			.refLayout         = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL
+		}
 	};
 
 	static std::vector <AttachmentProperties> DepthOnly = {
-		{DEPTH_AT, VK_FORMAT_D32_SFLOAT,
-			VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT,
-			VK_IMAGE_ASPECT_DEPTH_BIT, false, false,
-			{.depthStencil = {1.0f,0}},
-			VK_SAMPLE_COUNT_1_BIT,
-			VK_ATTACHMENT_LOAD_OP_CLEAR,
-			VK_ATTACHMENT_STORE_OP_STORE,
-			VK_ATTACHMENT_LOAD_OP_DONT_CARE,
-			VK_ATTACHMENT_STORE_OP_DONT_CARE,
-			VK_IMAGE_LAYOUT_UNDEFINED,
-			VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL,
-			VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL }
+		{
+			.type              = DEPTH_AT,
+			.format            = VK_FORMAT_D32_SFLOAT,
+			.usage             = VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT,
+			.aspect            = VK_IMAGE_ASPECT_DEPTH_BIT,
+			.swapChain         = false,
+			.clearValue        = {.depthStencil = {.depth = 1.0f, .stencil = 0}},
+			.samples           = VK_SAMPLE_COUNT_1_BIT,
+			.loadOp            = VK_ATTACHMENT_LOAD_OP_CLEAR,
+			.storeOp           = VK_ATTACHMENT_STORE_OP_STORE,
+			.stencilLoadOp     = VK_ATTACHMENT_LOAD_OP_DONT_CARE,
+			.stencilStoreOp    = VK_ATTACHMENT_STORE_OP_DONT_CARE,
+			.initialLayout     = VK_IMAGE_LAYOUT_UNDEFINED,
+			.finalLayout       = VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL,
+			.refLayout         = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL
+		}
 	};
 
 	// PERFORMANCE: the multisampled color and depth buffers are only needed during the pass
 	// (the color is resolved into the swap-chain image), so they are not stored (STORE_OP_DONT_CARE)
 	static std::vector <AttachmentProperties> SurfaceAADepth = {
-		{COLOR_AT, BP->swapChainImageFormat, VK_IMAGE_USAGE_TRANSIENT_ATTACHMENT_BIT |
-			VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT,
-			VK_IMAGE_ASPECT_COLOR_BIT, false, false,
-			{.color = {.float32 = {0.0f,0.0f,0.0f,1.0f}}},
-			BP->msaaSamples,
-			VK_ATTACHMENT_LOAD_OP_CLEAR,
-			VK_ATTACHMENT_STORE_OP_DONT_CARE,
-			VK_ATTACHMENT_LOAD_OP_DONT_CARE,
-			VK_ATTACHMENT_STORE_OP_DONT_CARE,
-			VK_IMAGE_LAYOUT_UNDEFINED,
-			VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
-			VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL},
-		{DEPTH_AT, BP->findDepthFormat(),
-			VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT, 
-			VK_IMAGE_ASPECT_DEPTH_BIT, true, false,
-			{.depthStencil = {1.0f,0}},
-			BP->msaaSamples,
-			VK_ATTACHMENT_LOAD_OP_CLEAR,
-			VK_ATTACHMENT_STORE_OP_DONT_CARE,
-			VK_ATTACHMENT_LOAD_OP_DONT_CARE,
-			VK_ATTACHMENT_STORE_OP_DONT_CARE,
-			VK_IMAGE_LAYOUT_UNDEFINED,
-			VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL,
-			VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL},
-		{RESOLVE_AT, BP->swapChainImageFormat,
-			0, 0, false, true,
-			{.color = {.float32 = {0.0f,0.0f,0.0f,1.0f}}},
-			VK_SAMPLE_COUNT_1_BIT,
-			VK_ATTACHMENT_LOAD_OP_DONT_CARE,
-			VK_ATTACHMENT_STORE_OP_STORE,
-			VK_ATTACHMENT_LOAD_OP_DONT_CARE,
-			VK_ATTACHMENT_STORE_OP_DONT_CARE,
-			VK_IMAGE_LAYOUT_UNDEFINED,
-			VK_IMAGE_LAYOUT_PRESENT_SRC_KHR,
-			VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL}	
+		{
+			.type              = COLOR_AT,
+			.format            = BP->swapChainImageFormat,
+			.usage             = VK_IMAGE_USAGE_TRANSIENT_ATTACHMENT_BIT | VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT,
+			.aspect            = VK_IMAGE_ASPECT_COLOR_BIT,
+			.swapChain         = false,
+			.clearValue        = {.color = {.float32 = {0.0f, 0.0f, 0.0f, 1.0f}}},
+			.samples           = BP->msaaSamples,
+			.loadOp            = VK_ATTACHMENT_LOAD_OP_CLEAR,
+			.storeOp           = VK_ATTACHMENT_STORE_OP_DONT_CARE,
+			.stencilLoadOp     = VK_ATTACHMENT_LOAD_OP_DONT_CARE,
+			.stencilStoreOp    = VK_ATTACHMENT_STORE_OP_DONT_CARE,
+			.initialLayout     = VK_IMAGE_LAYOUT_UNDEFINED,
+			.finalLayout       = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
+			.refLayout         = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL
+		},
+		{
+			.type              = DEPTH_AT,
+			.format            = BP->findDepthFormat(),
+			.usage             = VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT,
+			.aspect            = VK_IMAGE_ASPECT_DEPTH_BIT,
+			.swapChain         = false,
+			.clearValue        = {.depthStencil = {.depth = 1.0f, .stencil = 0}},
+			.samples           = BP->msaaSamples,
+			.loadOp            = VK_ATTACHMENT_LOAD_OP_CLEAR,
+			.storeOp           = VK_ATTACHMENT_STORE_OP_DONT_CARE,
+			.stencilLoadOp     = VK_ATTACHMENT_LOAD_OP_DONT_CARE,
+			.stencilStoreOp    = VK_ATTACHMENT_STORE_OP_DONT_CARE,
+			.initialLayout     = VK_IMAGE_LAYOUT_UNDEFINED,
+			.finalLayout       = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL,
+			.refLayout         = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL
+		},
+		{
+			.type              = RESOLVE_AT,
+			.format            = BP->swapChainImageFormat,
+			.usage             = 0,
+			.aspect            = 0,
+			.swapChain         = true,
+			.clearValue        = {.color = {.float32 = {0.0f, 0.0f, 0.0f, 1.0f}}},
+			.samples           = VK_SAMPLE_COUNT_1_BIT,
+			.loadOp            = VK_ATTACHMENT_LOAD_OP_DONT_CARE,
+			.storeOp           = VK_ATTACHMENT_STORE_OP_STORE,
+			.stencilLoadOp     = VK_ATTACHMENT_LOAD_OP_DONT_CARE,
+			.stencilStoreOp    = VK_ATTACHMENT_STORE_OP_DONT_CARE,
+			.initialLayout     = VK_IMAGE_LAYOUT_UNDEFINED,
+			.finalLayout       = VK_IMAGE_LAYOUT_PRESENT_SRC_KHR,
+			.refLayout         = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL
+		}
 	};
 
 	static std::vector <AttachmentProperties> SurfaceNoAADepth = {
-		{COLOR_AT, BP->swapChainImageFormat, VK_IMAGE_USAGE_TRANSIENT_ATTACHMENT_BIT |
-			VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT,
-			VK_IMAGE_ASPECT_COLOR_BIT, false, true,
-			{.color = {.float32 = {0.0f,0.0f,0.0f,1.0f}}},
-			VK_SAMPLE_COUNT_1_BIT,
-			VK_ATTACHMENT_LOAD_OP_CLEAR,
-			VK_ATTACHMENT_STORE_OP_STORE,
-			VK_ATTACHMENT_LOAD_OP_DONT_CARE,
-			VK_ATTACHMENT_STORE_OP_DONT_CARE,
-			VK_IMAGE_LAYOUT_UNDEFINED,
-			VK_IMAGE_LAYOUT_PRESENT_SRC_KHR,
-			VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL},
-		{DEPTH_AT, BP->findDepthFormat(),
-			VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT, 
-			VK_IMAGE_ASPECT_DEPTH_BIT, true, false,
-			{.depthStencil = {1.0f,0}},
-			VK_SAMPLE_COUNT_1_BIT,
-			VK_ATTACHMENT_LOAD_OP_CLEAR,
-			VK_ATTACHMENT_STORE_OP_STORE,
-			VK_ATTACHMENT_LOAD_OP_DONT_CARE,
-			VK_ATTACHMENT_STORE_OP_DONT_CARE,
-			VK_IMAGE_LAYOUT_UNDEFINED,
-			VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL,
-			VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL}
+		{
+			.type              = COLOR_AT,
+			.format            = BP->swapChainImageFormat,
+			.usage             = VK_IMAGE_USAGE_TRANSIENT_ATTACHMENT_BIT | VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT,
+			.aspect            = VK_IMAGE_ASPECT_COLOR_BIT,
+			.swapChain         = true,
+			.clearValue        = {.color = {.float32 = {0.0f, 0.0f, 0.0f, 1.0f}}},
+			.samples           = VK_SAMPLE_COUNT_1_BIT,
+			.loadOp            = VK_ATTACHMENT_LOAD_OP_CLEAR,
+			.storeOp           = VK_ATTACHMENT_STORE_OP_STORE,
+			.stencilLoadOp     = VK_ATTACHMENT_LOAD_OP_DONT_CARE,
+			.stencilStoreOp    = VK_ATTACHMENT_STORE_OP_DONT_CARE,
+			.initialLayout     = VK_IMAGE_LAYOUT_UNDEFINED,
+			.finalLayout       = VK_IMAGE_LAYOUT_PRESENT_SRC_KHR,
+			.refLayout         = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL
+		},
+		{
+			.type              = DEPTH_AT,
+			.format            = BP->findDepthFormat(),
+			.usage             = VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT,
+			.aspect            = VK_IMAGE_ASPECT_DEPTH_BIT,
+			.swapChain         = false,
+			.clearValue        = {.depthStencil = {.depth = 1.0f, .stencil = 0}},
+			.samples           = VK_SAMPLE_COUNT_1_BIT,
+			.loadOp            = VK_ATTACHMENT_LOAD_OP_CLEAR,
+			.storeOp           = VK_ATTACHMENT_STORE_OP_STORE,
+			.stencilLoadOp     = VK_ATTACHMENT_LOAD_OP_DONT_CARE,
+			.stencilStoreOp    = VK_ATTACHMENT_STORE_OP_DONT_CARE,
+			.initialLayout     = VK_IMAGE_LAYOUT_UNDEFINED,
+			.finalLayout       = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL,
+			.refLayout         = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL
+		}
 	};
 
 	static std::vector <AttachmentProperties> NoAttachments = {
@@ -4207,56 +4231,60 @@ std::vector <AttachmentProperties> *RenderPass::getStandardAttchmentsProperties(
 }
 
 std::vector<VkSubpassDependency> *RenderPass::getStandardDependencies(StockAttchmentsDependencies cfg) {
-	static std::vector<VkSubpassDependency> SimpleDependency = {
-	  {
-		VK_SUBPASS_EXTERNAL,
-		0,
-		VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT,
-		VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT | VK_PIPELINE_STAGE_EARLY_FRAGMENT_TESTS_BIT | VK_PIPELINE_STAGE_LATE_FRAGMENT_TESTS_BIT,
-		VK_ACCESS_NONE_KHR,
-		VK_ACCESS_COLOR_ATTACHMENT_READ_BIT | VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT | VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_READ_BIT | VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT,
-		VK_DEPENDENCY_BY_REGION_BIT
-	  } , {
-		0,
-		VK_SUBPASS_EXTERNAL,
-		VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT | VK_PIPELINE_STAGE_EARLY_FRAGMENT_TESTS_BIT | VK_PIPELINE_STAGE_LATE_FRAGMENT_TESTS_BIT,
-		VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT,
-		VK_ACCESS_COLOR_ATTACHMENT_READ_BIT | VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT | VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_READ_BIT | VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT,
-		VK_ACCESS_MEMORY_READ_BIT,
-		VK_DEPENDENCY_BY_REGION_BIT	  }
+	static std::vector <VkSubpassDependency> SimpleDependency = {
+		{
+			.srcSubpass      = VK_SUBPASS_EXTERNAL,
+			.dstSubpass      = 0,
+			.srcStageMask    = VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT,
+			.dstStageMask    = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT | VK_PIPELINE_STAGE_EARLY_FRAGMENT_TESTS_BIT | VK_PIPELINE_STAGE_LATE_FRAGMENT_TESTS_BIT,
+			.srcAccessMask   = VK_ACCESS_NONE_KHR,
+			.dstAccessMask   = VK_ACCESS_COLOR_ATTACHMENT_READ_BIT | VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT | VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_READ_BIT | VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT,
+			.dependencyFlags = VK_DEPENDENCY_BY_REGION_BIT
+		},
+		{
+			.srcSubpass      = 0,
+			.dstSubpass      = VK_SUBPASS_EXTERNAL,
+			.srcStageMask    = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT | VK_PIPELINE_STAGE_EARLY_FRAGMENT_TESTS_BIT | VK_PIPELINE_STAGE_LATE_FRAGMENT_TESTS_BIT,
+			.dstStageMask    = VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT,
+			.srcAccessMask   = VK_ACCESS_COLOR_ATTACHMENT_READ_BIT | VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT | VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_READ_BIT | VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT,
+			.dstAccessMask   = VK_ACCESS_MEMORY_READ_BIT,
+			.dependencyFlags = VK_DEPENDENCY_BY_REGION_BIT
+		}
 	};
 
-	static std::vector<VkSubpassDependency> DepthTransition = {
-	  {
-		VK_SUBPASS_EXTERNAL,
-		0,
-		VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT,
-		VK_PIPELINE_STAGE_EARLY_FRAGMENT_TESTS_BIT,
-		VK_ACCESS_SHADER_READ_BIT,
-		VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT,
-		VK_DEPENDENCY_BY_REGION_BIT
-	  } , {
-		0,
-		VK_SUBPASS_EXTERNAL,
-		VK_PIPELINE_STAGE_LATE_FRAGMENT_TESTS_BIT,
-		VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT,
-		VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT,
-		VK_ACCESS_SHADER_READ_BIT,
-		VK_DEPENDENCY_BY_REGION_BIT	  }
+	static std::vector <VkSubpassDependency> DepthTransition = {
+		{
+			.srcSubpass      = VK_SUBPASS_EXTERNAL,
+			.dstSubpass      = 0,
+			.srcStageMask    = VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT,
+			.dstStageMask    = VK_PIPELINE_STAGE_EARLY_FRAGMENT_TESTS_BIT,
+			.srcAccessMask   = VK_ACCESS_SHADER_READ_BIT,
+			.dstAccessMask   = VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT,
+			.dependencyFlags = VK_DEPENDENCY_BY_REGION_BIT
+		},
+		{
+			.srcSubpass      = 0,
+			.dstSubpass      = VK_SUBPASS_EXTERNAL,
+			.srcStageMask    = VK_PIPELINE_STAGE_LATE_FRAGMENT_TESTS_BIT,
+			.dstStageMask    = VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT,
+			.srcAccessMask   = VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT,
+			.dstAccessMask   = VK_ACCESS_SHADER_READ_BIT,
+			.dependencyFlags = VK_DEPENDENCY_BY_REGION_BIT
+		}
 	};
 
 	// The depth attachment is shared by the frames in flight: the dependency must also order the depth
 	// writes of the previous frame before the depth clear/writes of this one (fragment test stages)
-	static std::vector<VkSubpassDependency> SurfaceOnly = {
-			{
-				VK_SUBPASS_EXTERNAL,
-				0,
-				VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT | VK_PIPELINE_STAGE_EARLY_FRAGMENT_TESTS_BIT | VK_PIPELINE_STAGE_LATE_FRAGMENT_TESTS_BIT,
-				VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT | VK_PIPELINE_STAGE_EARLY_FRAGMENT_TESTS_BIT | VK_PIPELINE_STAGE_LATE_FRAGMENT_TESTS_BIT,
-				VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT,
-				VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT | VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_READ_BIT | VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT,
-				0
-			}	
+	static std::vector <VkSubpassDependency> SurfaceOnly = {
+		{
+			.srcSubpass      = VK_SUBPASS_EXTERNAL,
+			.dstSubpass      = 0,
+			.srcStageMask    = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT | VK_PIPELINE_STAGE_EARLY_FRAGMENT_TESTS_BIT | VK_PIPELINE_STAGE_LATE_FRAGMENT_TESTS_BIT,
+			.dstStageMask    = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT | VK_PIPELINE_STAGE_EARLY_FRAGMENT_TESTS_BIT | VK_PIPELINE_STAGE_LATE_FRAGMENT_TESTS_BIT,
+			.srcAccessMask   = VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT,
+			.dstAccessMask   = VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT | VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_READ_BIT | VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT,
+			.dependencyFlags = 0
+		}
 	};
 
 	static std::vector <VkSubpassDependency> NoDep = {

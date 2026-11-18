@@ -139,7 +139,13 @@ class CGProject : public BaseProject {
 
         // --------- SYSTEMS (order matters: each one uses the results of the previous ones) ---------
         if(!lights.init(world)) fail("initializing the lights");
-        renderer.init(this, &assets, {techniques.globalLayout(), sizeof(FrameUBO), MAX_JOINTS, &Tvoid, shadows.shadowMap()});
+        renderer.init(this, &assets, {
+            .globalDSL          = techniques.globalLayout(),
+            .frameUBOSize       = sizeof(FrameUBO),
+            .maxJointsPerObject = MAX_JOINTS,
+            .blankTexture       = &Tvoid,
+            .shadowMap          = shadows.shadowMap()
+        });
         RenderSystem::init(world, assets, renderer);	// needs the light indices
         renderer.build();
         if(charManager.init(world, assets) != 0) fail("loading the characters");
