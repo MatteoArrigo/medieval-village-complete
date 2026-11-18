@@ -3945,12 +3945,31 @@ void RenderPass::createRenderPass() {
 		}
 	}
 	
+	/* Vulkan reads pColorAttachments and pResolveAttachments as ARRAYS of colorAttachmentCount
+	 * references, one after another in memory. Each FrameBufferAttachment holds its own ref, so the
+	 * refs are not contiguous: they are copied into real arrays here (this makes passes with several
+	 * color attachments, i.e. multiple render targets, work).
+	 * Resolve attachments pair with color attachments in order: the k-th RESOLVE_AT receives the
+	 * k-th COLOR_AT. Colors without a resolve get VK_ATTACHMENT_UNUSED. */
+	std::vector<VkAttachmentReference> colorRefs;
+	std::vector<VkAttachmentReference> resolveRefs;
+	for(int j = 0; j < attachments.size(); j++) {
+		if(attachments[j].properties->type == COLOR_AT)   colorRefs.push_back(attachments[j].ref);
+		if(attachments[j].properties->type == RESOLVE_AT) resolveRefs.push_back(attachments[j].ref);
+	}
+	if(resolveRefs.size() > colorRefs.size()) {
+		throw std::runtime_error("render pass has more resolve attachments than color attachments!");
+	}
+	if(!resolveRefs.empty()) {
+		resolveRefs.resize(colorRefs.size(), {VK_ATTACHMENT_UNUSED, VK_IMAGE_LAYOUT_UNDEFINED});
+	}
+
 	VkSubpassDescription subpass{};
 	subpass.pipelineBindPoint = VK_PIPELINE_BIND_POINT_GRAPHICS;
-	subpass.colorAttachmentCount = colorAttchementsCount;
-	subpass.pColorAttachments = firstColorAttIdx>-1 ? &attachments[firstColorAttIdx].ref : nullptr;
+	subpass.colorAttachmentCount = static_cast<uint32_t>(colorRefs.size());
+	subpass.pColorAttachments = colorRefs.empty() ? nullptr : colorRefs.data();
 	subpass.pDepthStencilAttachment = depthAttIdx>-1 ? &attachments[depthAttIdx].ref : nullptr;
-	subpass.pResolveAttachments = resolveAttIdx>-1 ? &attachments[resolveAttIdx].ref : nullptr;
+	subpass.pResolveAttachments = resolveRefs.empty() ? nullptr : resolveRefs.data();
 	
 	std::vector<VkAttachmentDescription> att;
 	att.resize(attachments.size());
@@ -4422,8 +4441,11 @@ void Pipeline::create(RenderPass *RP) {
 			VK_STRUCTURE_TYPE_PIPELINE_COLOR_BLEND_STATE_CREATE_INFO;
 	colorBlending.logicOpEnable = VK_FALSE;
 	colorBlending.logicOp = VK_LOGIC_OP_COPY; // Optional
-	colorBlending.attachmentCount = 1;
-	colorBlending.pAttachments = &colorBlendAttachment;
+	// Vulkan requires one blend state per color attachment of the subpass (0 for depth-only passes).
+	// All the color attachments use the same state.
+	std::vector<VkPipelineColorBlendAttachmentState> colorBlendAttachments(RP->colorAttchementsCount, colorBlendAttachment);
+	colorBlending.attachmentCount = static_cast<uint32_t>(colorBlendAttachments.size());
+	colorBlending.pAttachments = colorBlendAttachments.empty() ? nullptr : colorBlendAttachments.data();
 	colorBlending.blendConstants[0] = 0.0f; // Optional
 	colorBlending.blendConstants[1] = 0.0f; // Optional
 	colorBlending.blendConstants[2] = 0.0f; // Optional
