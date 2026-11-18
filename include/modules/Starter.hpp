@@ -528,8 +528,7 @@ protected:
 
 	std::vector<VkSemaphore> imageAvailableSemaphores;	// one per frame in flight
 	std::vector<VkSemaphore> renderFinishedSemaphores;	// one per swap-chain image
-	std::vector<VkFence> inFlightFences;
-	std::vector<VkFence> imagesInFlight;
+	std::vector<VkFence> inFlightFences;				// one per frame in flight
 	
     void initWindow();
 
@@ -1731,11 +1730,14 @@ uint32_t BaseProject::findMemoryType(uint32_t typeFilter, VkMemoryPropertyFlags 
 	throw std::runtime_error("failed to find suitable memory type!");
 }
 
+/* The single descriptor pool of the application. Its size is exactly the sum of what the components
+ * declared in DPSZs during localInit(): every set is allocated once, in pipelinesAndDescriptorSetsInit().
+ * The pool is created once; on swap-chain re-creation it is only reset (cleanupSwapChain), which returns
+ * all its sets at once, and the sets are allocated again. It is destroyed in cleanup(). */
 void BaseProject::createDescriptorPool() {
 	std::vector<VkDescriptorPoolSize> poolSizes;
-	int nImg = (int)swapChainImages.size();
 	auto addSize = [&](VkDescriptorType t, int n) {
-		if(n > 0) poolSizes.push_back({.type = t, .descriptorCount = static_cast<uint32_t>(n * nImg)});
+		if(n > 0) poolSizes.push_back({.type = t, .descriptorCount = static_cast<uint32_t>(n)});
 	};
 	addSize(VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER, DPSZs.uniformBlocksInPool);
 	addSize(VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, DPSZs.texturesInPool);
@@ -1743,7 +1745,7 @@ void BaseProject::createDescriptorPool() {
 
 	VkDescriptorPoolCreateInfo poolInfo{
 		.sType         = VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO,
-		.maxSets       = static_cast<uint32_t>(DPSZs.setsInPool * nImg),
+		.maxSets       = static_cast<uint32_t>(DPSZs.setsInPool),
 		.poolSizeCount = static_cast<uint32_t>(poolSizes.size()),
 		.pPoolSizes    = poolSizes.data()
 	};
@@ -1833,7 +1835,6 @@ void BaseProject::createSyncObjects() {
 
 	// The "render finished" semaphore is waited by the presentation engine, hence it must be
 	// associated to the swap-chain image (and not to the frame in flight) to be safely reused
-	imagesInFlight.assign(swapChainImages.size(), VK_NULL_HANDLE);
 	renderFinishedSemaphores.resize(swapChainImages.size());
 	for (size_t i = 0; i < swapChainImages.size(); i++) {
 		VK_CHECK(vkCreateSemaphore(device, &semaphoreInfo, nullptr, &renderFinishedSemaphores[i]), "failed to create synchronization objects for a frame!!");
@@ -1919,10 +1920,10 @@ void BaseProject::drawFrame() {
 		throw std::runtime_error("failed to acquire swap chain image!");
 	}
 
-	if (imagesInFlight[imageIndex] != VK_NULL_HANDLE) {
-		vkWaitForFences(device, 1, &imagesInFlight[imageIndex], VK_TRUE, UINT64_MAX);
-	}
-	imagesInFlight[imageIndex] = inFlightFences[currentFrame];
+	/* No per-image fence wait is needed: the CPU writes only per-frame-in-flight resources (protected by
+	 * inFlightFences[currentFrame], waited above), never resources indexed by imageIndex. On the GPU,
+	 * writing into image imageIndex waits imageAvailableSemaphores[currentFrame], signaled only after
+	 * the presentation engine released the image, i.e. after the previous rendering into it ended. */
 
 	if(profile) { cpuPhaseMs[PH_ACQUIRE].push_back(msSince(t0)); t0 = clk::now(); }
 
@@ -2033,7 +2034,7 @@ void BaseProject::recreateSwapChain() {
 	createSwapChain();
 	createImageViews();
 
-	createDescriptorPool();
+	// The descriptor pool was reset by cleanupSwapChain: the sets are allocated again from it
 	pipelinesAndDescriptorSetsInit();
 
 	// The number of swap-chain images may have changed: recreate the per-image semaphores
@@ -2041,7 +2042,6 @@ void BaseProject::recreateSwapChain() {
 	VkSemaphoreCreateInfo semaphoreInfo{.sType = VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO};
 	renderFinishedSemaphores.resize(swapChainImages.size());
 	for (auto &s : renderFinishedSemaphores) vkCreateSemaphore(device, &semaphoreInfo, nullptr, &s);
-	imagesInFlight.assign(swapChainImages.size(), VK_NULL_HANDLE);
 }
 
 void BaseProject::cleanupSwapChain() {
@@ -2054,11 +2054,13 @@ void BaseProject::cleanupSwapChain() {
 	
 	vkDestroySwapchainKHR(device, swapChain, nullptr);
 
-	vkDestroyDescriptorPool(device, descriptorPool, nullptr);
+	// Returns all the descriptor sets to the pool at once (they are re-allocated after the re-creation)
+	vkResetDescriptorPool(device, descriptorPool, 0);
 }
 	
 void BaseProject::cleanup() {
 	cleanupSwapChain();
+	vkDestroyDescriptorPool(device, descriptorPool, nullptr);
 		
 	localCleanup();
 	
@@ -2132,9 +2134,8 @@ void BaseProject::getSixAxis(float &deltaT, glm::vec3 &m, glm::vec3 &r, bool &fi
 	float time = std::chrono::duration<float, std::chrono::seconds::period>(currentTime - startTime).count();
 	deltaT = time - lastTime;
 	lastTime = time;
-	if(benchFrames > 0) {
+	if(benchFrames > 0)
 		deltaT = 1.0f / 60.0f;	// benchmark mode: deterministic fixed time step
-	}
 
 	static double old_xpos = 0, old_ypos = 0;
 	double xpos = cursorX, ypos = cursorY;	// updated by cursorPosCallback (no X server round-trip)
@@ -2148,43 +2149,31 @@ void BaseProject::getSixAxis(float &deltaT, glm::vec3 &m, glm::vec3 &r, bool &fi
 		r.x = -m_dy / MOUSE_RES;
 	}
 
-	if(glfwGetKey(window, GLFW_KEY_LEFT)) {
+	if(glfwGetKey(window, GLFW_KEY_LEFT))
 		r.y = -1.0f;
-	}
-	if(glfwGetKey(window, GLFW_KEY_RIGHT)) {
+	if(glfwGetKey(window, GLFW_KEY_RIGHT))
 		r.y = 1.0f;
-	}
-	if(glfwGetKey(window, GLFW_KEY_UP)) {
+	if(glfwGetKey(window, GLFW_KEY_UP))
 		r.x = -1.0f;
-	}
-	if(glfwGetKey(window, GLFW_KEY_DOWN)) {
+	if(glfwGetKey(window, GLFW_KEY_DOWN))
 		r.x = 1.0f;
-	}
-	if(glfwGetKey(window, GLFW_KEY_Q)) {
+	if(glfwGetKey(window, GLFW_KEY_Q))
 		r.z = 1.0f;
-	}
-	if(glfwGetKey(window, GLFW_KEY_E)) {
+	if(glfwGetKey(window, GLFW_KEY_E))
 		r.z = -1.0f;
-	}
 
-	if(glfwGetKey(window, GLFW_KEY_A)) {
+	if(glfwGetKey(window, GLFW_KEY_A))
 		m.x = -1.0f;
-	}
-	if(glfwGetKey(window, GLFW_KEY_D)) {
+	if(glfwGetKey(window, GLFW_KEY_D))
 		m.x = 1.0f;
-	}
-	if(glfwGetKey(window, GLFW_KEY_S)) {
+	if(glfwGetKey(window, GLFW_KEY_S))
 		m.z = 1.0f;
-	}
-	if(glfwGetKey(window, GLFW_KEY_W)) {
+	if(glfwGetKey(window, GLFW_KEY_W))
 		m.z = -1.0f;
-	}
-	if(glfwGetKey(window, GLFW_KEY_R)) {
+	if(glfwGetKey(window, GLFW_KEY_R))
 		m.y = 1.0f;
-	}
-	if(glfwGetKey(window, GLFW_KEY_F)) {
+	if(glfwGetKey(window, GLFW_KEY_F))
 		m.y = -1.0f;
-	}
 	
 	fire = (glfwGetKey(window, GLFW_KEY_LEFT_SHIFT) == GLFW_PRESS);
 	/* The following are resetting fire to false for some reason */
