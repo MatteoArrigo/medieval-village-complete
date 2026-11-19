@@ -22,7 +22,7 @@ int Renderer::addObject(int model, const Material *material, const glm::mat4 &tr
 		oi.jointBase = skinnedCount * cfg.maxJointsPerObject;
 		skinnedCount++;
 	}
-	for(int p = 0; p < RENDER_PASSES; p++) oi.materialSet[p] = -1;
+	for(int p = 0; p < RENDER_PASSES; p++) oi.textureSet[p] = -1;
 	info.push_back(oi);
 
 	GPUObject o;
@@ -63,7 +63,7 @@ void Renderer::build() {
 
 	// Descriptor pool requirements
 	int nSets = MAX_FRAMES_IN_FLIGHT, nTextures = 0;
-	for(auto &ps : materialSets) {
+	for(auto &ps : textureSets) {
 		nSets += (int)ps.size();
 		for(auto &ms : ps) for(auto &b : ms.DSL->Bindings) nTextures += b.count;
 	}
@@ -134,13 +134,14 @@ void Renderer::buildMeshPools() {
 			  << " MB, index data " << totI / (1024 * 1024) << " MB (device local)\n";
 }
 
-/* Descriptor set of the material for a pass. Materials whose images are the same in that pass share
- * it (e.g. in the shadow pass only the albedo is used, so many materials share one set). */
-int Renderer::materialSetFor(int pass, const Material *material) {
+/* The texture set (set 1) a material uses in a pass: index in textureSets[pass], created if needed.
+ * Materials whose images are the same in that pass share it (e.g. in the shadow pass only the albedo is
+ * used, so many materials share one set), even when their numeric parameters differ. */
+int Renderer::textureSetFor(int pass, const Material *material) {
 	const TechniqueDef *T = material->technique;
 	const TechniquePass &tp = T->passes[pass];
 	if(tp.pipeline == nullptr || tp.pipeline->D.size() < 2) return -1;
-	MaterialSet ms;
+	TextureSet ms;
 	ms.DSL = tp.pipeline->D[1];
 	for(const std::string &img : tp.images) {
 		if(img == IMAGE_BLANK) {
@@ -153,7 +154,7 @@ int Renderer::materialSetFor(int pass, const Material *material) {
 			ms.textures.push_back(material->textures[slot]);
 		}
 	}
-	auto &sets = materialSets[pass];
+	auto &sets = textureSets[pass];
 	for(int i = 0; i < (int)sets.size(); i++) {
 		if(sets[i].DSL == ms.DSL && sets[i].textures == ms.textures) return i;
 	}
@@ -162,7 +163,7 @@ int Renderer::materialSetFor(int pass, const Material *material) {
 }
 
 void Renderer::buildBatches() {
-	materialSets.assign(RENDER_PASSES, {});
+	textureSets.assign(RENDER_PASSES, {});
 	batches.assign(RENDER_PASSES, {});
 	transparentObjects.assign(RENDER_PASSES, {});
 	drawLists.assign(RENDER_PASSES, {});
@@ -181,12 +182,12 @@ void Renderer::buildBatches() {
 			Pipeline *P = T->passes[p].pipeline;
 			if(P == nullptr) continue;
 			TechniqueBatch tb{T, P, {}};
-			std::map<int, int> setPos;						// material set -> position in tb.sets
-			std::map<std::pair<int, int>, int> drawPos;		// (material set, mesh) -> position in draws
+			std::map<int, int> setPos;						// texture set -> position in tb.sets
+			std::map<std::pair<int, int>, int> drawPos;		// (texture set, mesh) -> position in draws
 			for(int i = 0; i < (int)objects.size(); i++) {
 				if(info[i].material->technique != T) continue;
-				int ms = materialSetFor(p, info[i].material);
-				info[i].materialSet[p] = ms;
+				int ms = textureSetFor(p, info[i].material);
+				info[i].textureSet[p] = ms;
 				if(T->queue == RenderQueue::Transparent) {
 					transparentObjects[p].push_back(i);
 					continue;
@@ -209,7 +210,7 @@ void Renderer::buildBatches() {
 		}
 		size_t nDraws = 0;
 		for(auto &tb : batches[p]) for(auto &sb : tb.sets) nDraws += sb.draws.size();
-		std::cout << "Pass " << p << ": " << materialSets[p].size() << " material sets, " << nDraws
+		std::cout << "Pass " << p << ": " << textureSets[p].size() << " texture sets, " << nDraws
 				  << " instanced draw batches, " << transparentObjects[p].size() << " transparent objects\n";
 	}
 }
@@ -232,7 +233,7 @@ void Renderer::pipelinesAndDescriptorSetsInit() {
 			{.buffer = materialBuffer,    .offset = 0, .range = VK_WHOLE_SIZE}
 		});
 	}
-	for(auto &ps : materialSets) {
+	for(auto &ps : textureSets) {
 		for(auto &ms : ps) {
 			std::vector<VkDescriptorImageInfo> infos;
 			for(int t : ms.textures) {
@@ -248,7 +249,7 @@ void Renderer::pipelinesAndDescriptorSetsInit() {
 void Renderer::pipelinesAndDescriptorSetsCleanup() {
 	// The descriptor sets are released together with the descriptor pool
 	for(auto &f : frames) f.globalSet = VK_NULL_HANDLE;
-	for(auto &ps : materialSets) for(auto &ms : ps) ms.set = VK_NULL_HANDLE;
+	for(auto &ps : textureSets) for(auto &ms : ps) ms.set = VK_NULL_HANDLE;
 }
 
 void Renderer::cleanup() {
@@ -331,10 +332,10 @@ void Renderer::update(int frameIndex, const void *frameUBO, const glm::mat4 view
 		extractFrustumPlanes(viewProj[p], planes);
 		drawLists[p].clear();
 
-		// Opaque and sky queues: one instanced draw per (material set, mesh) group of visible objects
+		// Opaque and sky queues: one instanced draw per (texture set, mesh) group of visible objects
 		for(auto &tb : batches[p]) {
 			for(auto &sb : tb.sets) {
-				VkDescriptorSet matSet = sb.materialSet >= 0 ? materialSets[p][sb.materialSet].set : VK_NULL_HANDLE;
+				VkDescriptorSet texSet = sb.textureSet >= 0 ? textureSets[p][sb.textureSet].set : VK_NULL_HANDLE;
 				for(auto &db : sb.draws) {
 					const MeshRange &R = meshes[db.mesh];
 					// two groups for each batch: static objects first, then dynamic ones
@@ -345,7 +346,7 @@ void Renderer::update(int frameIndex, const void *frameUBO, const glm::mat4 view
 							visibleList[nVisible++] = (uint32_t)i;
 						}
 						if(nVisible > first) {
-							drawLists[p].push_back(DrawCmd{dyn == 1, tb.P, matSet, R.pool, R.indexCount, nVisible - first,
+							drawLists[p].push_back(DrawCmd{dyn == 1, tb.P, texSet, R.pool, R.indexCount, nVisible - first,
 														   R.firstIndex, R.vertexOffset, first});
 						}
 					}
@@ -362,10 +363,10 @@ void Renderer::update(int frameIndex, const void *frameUBO, const glm::mat4 view
 		for(auto &[d, i] : sorted) {
 			const MeshRange &R = meshes[info[i].mesh];
 			const TechniqueDef *T = info[i].material->technique;
-			int ms = info[i].materialSet[p];
+			int ms = info[i].textureSet[p];
 			visibleList[nVisible] = (uint32_t)i;
 			drawLists[p].push_back(DrawCmd{dynamicObj[i] == 1, T->passes[p].pipeline,
-										   ms >= 0 ? materialSets[p][ms].set : VK_NULL_HANDLE,
+										   ms >= 0 ? textureSets[p][ms].set : VK_NULL_HANDLE,
 										   R.pool, R.indexCount, 1, R.firstIndex, R.vertexOffset, nVisible});
 			nVisible++;
 		}

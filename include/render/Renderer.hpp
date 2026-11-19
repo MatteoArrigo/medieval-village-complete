@@ -106,8 +106,10 @@ private:
 		glm::vec3 center;	// local bounding sphere
 		float radius;
 	};
-	/* A material descriptor set of one pass: the images of its layout */
-	struct MaterialSet {
+	/* The textures that one pass binds in set 1 for a group of materials: one descriptor set with the
+	 * pass's material layout. It holds only textures (the numeric material parameters are in the material
+	 * table), it depends on the pass, and materials whose images for that pass are the same share it. */
+	struct TextureSet {
 		DescriptorSetLayout *DSL;
 		std::vector<int> textures;		// texture index, or -1 = blank, -2 = shadow map
 		VkDescriptorSet set = VK_NULL_HANDLE;
@@ -117,7 +119,7 @@ private:
 		std::vector<int> objects;
 	};
 	struct SetBatch {
-		int materialSet;				// index in materialSets[pass], -1 = the pipeline has no set 1
+		int textureSet;				// index in textureSets[pass], -1 = the pipeline has no set 1
 		std::vector<DrawBatch> draws;
 	};
 	struct TechniqueBatch {
@@ -144,7 +146,7 @@ private:
 		bool cullable;
 		float cullMargin;
 		int jointBase;		// -1 if not skinned
-		int materialSet[RENDER_PASSES];
+		int textureSet[RENDER_PASSES];
 	};
 
 	BaseProject *BP = nullptr;
@@ -153,7 +155,7 @@ private:
 
 	std::vector<MeshPool> pools;
 	std::vector<MeshRange> meshes;					// one per model of the asset library
-	std::vector<std::vector<MaterialSet>> materialSets;	// [pass][set]
+	std::vector<std::vector<TextureSet>> textureSets;	// [pass][set]
 	std::vector<std::vector<TechniqueBatch>> batches;	// [pass], opaque and sky queues, in drawing order
 	std::vector<std::vector<int>> transparentObjects;	// [pass]
 	std::vector<FrameResources> frames;
@@ -173,6 +175,6 @@ private:
 	void buildMeshPools();
 	void buildBatches();
 	void updateBounds(int object);
-	int materialSetFor(int pass, const Material *material);
+	int textureSetFor(int pass, const Material *material);
 	bool visible(int object, const glm::vec4 planes[6]) const;
 };
