@@ -189,7 +189,7 @@ int AssetLibrary::loadMaterial(const nlohmann::json &m, const TechniqueLibrary &
 
 	mat.index = (int)materials.size();
 	materialIds[mat.id] = mat.index;
-	materials.push_back(mat);
+	materials.push_back(new Material(std::move(mat)));
 	return 0;
 }
 
@@ -197,7 +197,10 @@ void AssetLibrary::cleanup() {
 	for(auto *T : textures) { T->cleanup(); delete T; }
 	for(auto *M : models) { M->cleanup(); delete M; }
 	for(auto *A : assetFiles) { A->cleanup(); delete A; }
+	for(auto *M : materials) delete M;
 	textures.clear();
+	materials.clear();
+	materialIds.clear();
 	models.clear();
 	assetFiles.clear();
 }
@@ -214,7 +217,7 @@ int AssetLibrary::textureIndex(const std::string &id) const {
 
 const Material *AssetLibrary::material(const std::string &id) const {
 	auto it = materialIds.find(id);
-	return it == materialIds.end() ? nullptr : &materials[it->second];
+	return it == materialIds.end() ? nullptr : materials[it->second];
 }
 
 AssetFile *AssetLibrary::assetFile(const std::string &id) const {

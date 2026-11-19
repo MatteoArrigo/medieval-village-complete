@@ -2,7 +2,6 @@
 
 #include <string>
 #include <vector>
-#include <deque>
 #include <unordered_map>
 #include <json.hpp>
 #include "modules/Starter.hpp"
@@ -26,7 +25,7 @@ struct Material {
 	const TechniqueDef *technique = nullptr;
 	std::vector<int> textures;		// texture index for each slot of the technique (technique->textureSlots)
 	glm::vec4 params[4] = {};		// packed parameters (see TechniqueParam and MaterialData in common.glsl)
-	int index = -1;					// position in AssetLibrary::materials(), = index in the GPU material table
+	int index = -1;					// position in AssetLibrary::allMaterials(), = index in the GPU material table
 };
 
 class AssetLibrary {
@@ -48,7 +47,7 @@ public:
 
 	// Materials
 	const Material *material(const std::string &id) const;	// nullptr if unknown
-	const std::deque<Material> &allMaterials() const { return materials; }
+	const std::vector<Material *> &allMaterials() const { return materials; }
 
 	// Asset files (used also by the character animations)
 	AssetFile *assetFile(const std::string &id) const;		// nullptr if unknown
@@ -62,7 +61,7 @@ private:
 	std::unordered_map<std::string, int> modelIndices;
 	std::vector<Texture *> textures;
 	std::unordered_map<std::string, int> textureIds;
-	std::deque<Material> materials;		// deque: stable addresses
+	std::vector<Material *> materials;
 	std::unordered_map<std::string, int> materialIds;
 
 	int loadMaterial(const nlohmann::json &m, const TechniqueLibrary &techniques);

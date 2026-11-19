@@ -42,8 +42,8 @@ void Renderer::build() {
 
 	// Material table: static, uploaded once into device-local memory
 	std::vector<GPUMaterial> mats(std::max<size_t>(1, assets->allMaterials().size()));
-	for(const Material &m : assets->allMaterials()) {
-		for(int k = 0; k < 4; k++) mats[m.index].p[k] = m.params[k];
+	for(const Material *m : assets->allMaterials()) {
+		for(int k = 0; k < 4; k++) mats[m->index].p[k] = m->params[k];
 	}
 	BP->createDeviceLocalBuffer(mats.data(), mats.size() * sizeof(GPUMaterial), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT,
 								materialBuffer, materialMemory);
@@ -169,8 +169,8 @@ void Renderer::buildBatches() {
 
 	// Techniques in drawing order: render queue first, then their order in the library
 	std::vector<const TechniqueDef *> order;
-	for(const Material &m : assets->allMaterials()) {
-		if(std::find(order.begin(), order.end(), m.technique) == order.end()) order.push_back(m.technique);
+	for(const Material *m : assets->allMaterials()) {
+		if(std::find(order.begin(), order.end(), m->technique) == order.end()) order.push_back(m->technique);
 	}
 	std::sort(order.begin(), order.end(), [](const TechniqueDef *a, const TechniqueDef *b) {
 		return a->queue != b->queue ? a->queue < b->queue : a->order < b->order;
