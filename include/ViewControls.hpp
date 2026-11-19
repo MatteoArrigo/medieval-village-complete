@@ -1,8 +1,8 @@
 #pragma once
 
 #include <glm/glm.hpp>
-#include "PhysicsManager.hpp"
-#include "sun_light.hpp"
+#include "PhysicsWorld.hpp"
+#include "SunLight.hpp"
 #include "Utils.hpp"
 
 /**
@@ -30,8 +30,8 @@ class ViewControls{
 public:
     /** @param spawn  initial position of the player (the camera starts there) */
     ViewControls(bool isFlying_, GLFWwindow* window_, const float& ar_,
-				 const PhysicsManager& physicsManager_, const SunLightManager& sunLightManager_, const glm::vec3 &spawn):
-        isFlying(isFlying_), window(window_), ar(ar_), physicsMgr(physicsManager_), sunLightManager(sunLightManager_),
+				 const PhysicsWorld& physicsWorld_, const SunLightManager& sunLightManager_, const glm::vec3 &spawn):
+        isFlying(isFlying_), window(window_), ar(ar_), physicsWorld(physicsWorld_), sunLightManager(sunLightManager_),
         dampedCamPos(spawn), moveDir(0.0f), playerPos(spawn), cameraPos(spawn) {}
 
 	/**
@@ -65,7 +65,7 @@ private:
     const bool isFlying;
     GLFWwindow* window;
     const float& ar;
-    const PhysicsManager& physicsMgr;
+    const PhysicsWorld& physicsWorld;
 	const SunLightManager& sunLightManager;
     ViewMode viewMode = ViewMode::THIRD_PERSON;
 

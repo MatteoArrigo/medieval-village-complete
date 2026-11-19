@@ -9,7 +9,7 @@
 void ViewControls::updateFrame(float deltaT, glm::vec3 moveInput, glm::vec3 rotInput, bool isRunning) {
     efCamera = exp(-10.0 * deltaT);		// Exponential smoothing factor for camera damping
 	efPlayerYaw = exp(-8.0f * deltaT);	// Exponential smoothing factor for player yaw
-    playerPos = physicsMgr.getPlayerPosition();
+    playerPos = physicsWorld.getPlayerPosition();
 
     // Update camera rotation
     yaw = yaw - ROT_SPEED * deltaT * rotInput.y;
@@ -38,7 +38,7 @@ void ViewControls::updateFrame(float deltaT, glm::vec3 moveInput, glm::vec3 rotI
         rawMoveDir += moveInput.y * glm::vec3(0,1,0);
     if (glm::length(rawMoveDir) > 0.0f)
         rawMoveDir = glm::normalize(rawMoveDir);
-    // Unit direction (or zero): the speed (walk/run) is applied by the physics (PhysicsManager::movePlayer).
+    // Unit direction (or zero): the speed (walk/run) is applied by the physics (PhysicsWorld::movePlayer).
     // NOTE: it was multiplied by the speed here AND in movePlayer, squaring it.
     moveDir = rawMoveDir;
 

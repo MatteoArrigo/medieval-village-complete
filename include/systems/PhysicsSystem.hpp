@@ -2,7 +2,7 @@
 
 #include "scene/World.hpp"
 #include "scene/Components.hpp"
-#include "PhysicsManager.hpp"
+#include "PhysicsWorld.hpp"
 
 /**
  * Creates the static colliders: one triangle-mesh body for every ColliderComponent, with the model given
@@ -11,5 +11,5 @@
  */
 namespace PhysicsSystem {
 	/** Returns false if a collider has no model */
-	bool init(World &world, const AssetLibrary &assets, PhysicsManager &physics);
+	bool init(World &world, const AssetLibrary &assets, PhysicsWorld &physics);
 }

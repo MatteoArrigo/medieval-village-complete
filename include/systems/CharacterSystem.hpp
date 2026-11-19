@@ -3,7 +3,7 @@
 #include <deque>
 #include <memory>
 #include <glm/glm.hpp>
-#include "character.hpp"
+#include "Character.hpp"
 #include "Utils.hpp"
 #include "scene/World.hpp"
 #include "scene/Components.hpp"
@@ -14,7 +14,7 @@
  * CharacterComponent, advances their animations and writes the resulting joint matrices into the
  * render objects of their RenderComponent.
  */
-class CharManager {
+class CharacterSystem {
 public:
     /**
      * Creates the characters of the world (their animation clips come from the asset files).
@@ -31,16 +31,14 @@ public:
     /** All the characters, in entity order */
     const std::vector<std::shared_ptr<Character>>& getCharacters() const { return characters; }
 
-    /** The character of the entity with the PlayerComponent (nullptr if none) */
-    std::shared_ptr<Character> getPlayer() const { return player; }
-
     /**
      * Advances the animations of all the characters and writes the resulting joint matrices of their
      * meshes in the Renderer (joints buffer), ready to be used by the skinning vertex shaders.
      * @param deltaT      duration of the last frame
-     * @param hidePlayer  if true, the player's meshes are moved underground (first-person view)
+     * @param hidden      entity whose meshes are moved underground, e.g. the player in first-person view
+     *                    (NO_ENTITY: none)
      */
-    void updateAnimations(float deltaT, World &world, Renderer &renderer, bool hidePlayer);
+    void updateAnimations(float deltaT, World &world, Renderer &renderer, Entity hidden = NO_ENTITY);
 
     /** Cleans up all the animation data */
     void cleanup();
@@ -50,7 +48,6 @@ public:
 
 private:
     std::vector<std::shared_ptr<Character>> characters;
-    std::shared_ptr<Character> player;
     /** Animation clips of each character (deque: the SkeletalAnimations keep pointers into it) */
     std::deque<std::vector<Animations>> anims;
     constexpr static float maxDistance = 5.0f;

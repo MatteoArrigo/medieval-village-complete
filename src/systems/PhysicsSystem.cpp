@@ -1,6 +1,6 @@
 #include "systems/PhysicsSystem.hpp"
 
-bool PhysicsSystem::init(World &world, const AssetLibrary &assets, PhysicsManager &physics) {
+bool PhysicsSystem::init(World &world, const AssetLibrary &assets, PhysicsWorld &physics) {
 	bool ok = true;
 	int n = 0;
 	world.each<ColliderComponent>([&](Entity e, ColliderComponent &cc) {

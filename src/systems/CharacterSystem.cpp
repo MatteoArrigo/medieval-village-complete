@@ -1,7 +1,7 @@
-#include "character/char_manager.hpp"
+#include "systems/CharacterSystem.hpp"
 #include "render/FrameData.hpp"
 
-int CharManager::init(World &world, const AssetLibrary &assets) {
+int CharacterSystem::init(World &world, const AssetLibrary &assets) {
     int result = 0;
     world.each<CharacterComponent>([&](Entity e, CharacterComponent &cc) {
         if (result != 0) return;
@@ -37,13 +37,12 @@ int CharManager::init(World &world, const AssetLibrary &assets) {
         charac->setEntity(e);
         cc.character = charac;
         characters.push_back(charac);
-        if (world.get<PlayerComponent>(e) != nullptr) player = charac;
         std::cout << "Character " << cc.name << " created on entity " << world.id(e) << "\n";
     });
     return result;
 }
 
-std::shared_ptr<Character> CharManager::getNearestCharacter(const glm::vec3& playerPos) const {
+std::shared_ptr<Character> CharacterSystem::getNearestCharacter(const glm::vec3& playerPos) const {
     std::shared_ptr<Character> nearest = nullptr;
     float minDist = maxDistance;
     for (const auto& charac : characters) {
@@ -56,7 +55,7 @@ std::shared_ptr<Character> CharManager::getNearestCharacter(const glm::vec3& pla
     return nearest;
 }
 
-void CharManager::updateAnimations(float deltaT, World &world, Renderer &renderer, bool hidePlayer) {
+void CharacterSystem::updateAnimations(float deltaT, World &world, Renderer &renderer, Entity hidden) {
 	// Conversion from the coordinate system of the character models (Mixamo: centimeters, Z up)
 	static const glm::mat4 AdaptMat =
 		glm::scale(glm::mat4(1.0f), glm::vec3(0.01f)) *
@@ -77,8 +76,8 @@ void CharManager::updateAnimations(float deltaT, World &world, Renderer &rendere
 		int nJoints = std::min<int>((int)TMsp->size(), MAX_JOINTS);
 
 		glm::mat4 W = world.transform(C->getEntity()) * AdaptMat;
-		if (hidePlayer && C == player)
-			// If view mode is "first person", the player is moved underground to make it invisible
+		if (C->getEntity() == hidden)
+			// E.g. the player in first-person view: moved underground to make it invisible
 			// Theoretical Note: the translation changing the word matrix must be applied to the left
 			    // as is must be the last transform to be applied in the world matrix
 			W = glm::translate(glm::mat4(1), glm::vec3(0.0f, -100.0f, 0.0f)) * W;
@@ -97,7 +96,7 @@ void CharManager::updateAnimations(float deltaT, World &world, Renderer &rendere
 	}
 }
 
-void CharManager::cleanup() {
+void CharacterSystem::cleanup() {
     for (auto &clips : anims) {
         for (auto &a : clips) a.cleanup();
     }

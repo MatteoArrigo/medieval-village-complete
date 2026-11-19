@@ -12,7 +12,7 @@
 struct PhysicsObject {
     btRigidBody* body;
     btCollisionShape* shape;
-    bool ownsShape = true;      // false for shapes shared between objects (owned by the PhysicsManager)
+    bool ownsShape = true;      // false for shapes shared between objects (owned by the PhysicsWorld)
     btDefaultMotionState* motionState;
     glm::vec3 initialPosition;
 
@@ -44,7 +44,7 @@ struct BackgroundTerrainConfig {
     glm::vec3 position = glm::vec3(0, 0, 0);
 };
 
-class PhysicsManager {
+class PhysicsWorld {
 private:
     // Bullet Physics core objects
     btBroadphaseInterface* broadphase;
@@ -98,8 +98,8 @@ private:
     bool canJump() const;
 
 public:
-    PhysicsManager();
-    ~PhysicsManager();
+    PhysicsWorld();
+    ~PhysicsWorld();
 
     // Initialization
     bool initialize(bool flyMode_, const PlayerConfig& playerCfg = PlayerConfig(),

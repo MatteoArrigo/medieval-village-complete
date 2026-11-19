@@ -4,10 +4,11 @@
 #include <vector>
 #include <glm/vec3.hpp>
 
-#include "character/character.hpp"
+#include "Character.hpp"
 #include "scene/World.hpp"
+#include "scene/Components.hpp"
 
-class PhysicsManager;
+class PhysicsWorld;
 class Character;
 
 enum class PlayerMovementState {
@@ -21,16 +22,23 @@ enum class PlayerActionState {
     Jumping
 };
 
-class Player {
+/**
+ * Player system: the entity with the PlayerComponent, controlled by the user. It turns the keyboard input
+ * into the movement of the physics capsule, the animation state of the player's Character and the
+ * entity's transform (which the RenderSystem then mirrors on its meshes).
+ * The world must contain exactly ONE entity with the "player" component, and that entity must also be a
+ * character: init() fails otherwise.
+ */
+class PlayerSystem {
 private:
     // Reference to the player Character instance
     std::shared_ptr<Character> playerCharacter;
 
-    // Reference to the PhysicsManager
-    PhysicsManager * physicsManager;
+    // Reference to the PhysicsWorld
+    PhysicsWorld * physicsWorld = nullptr;
     // The world, and the entity of the player in it
-    World * world;
-    Entity entity;
+    World * world = nullptr;
+    Entity entity = NO_ENTITY;
 
     // Scaling factor for the player character model. Hardcoded and should be adjusted based on the imported model.
     const glm::vec3 playerScale = glm::vec3(1.33f);;
@@ -67,8 +75,12 @@ private:
     void movePlayerPhysics(glm::vec3 direction, float deltaT);
 
 public:
-    explicit Player(const std::shared_ptr<Character>& playerCharacter, PhysicsManager * physicsManager, World * world);
-    ~Player();
+    /**
+     * Finds the player's entity (the only one with a PlayerComponent) and its Character.
+     * Must be called after CharacterSystem::init, which creates the characters.
+     * @return false if there is not exactly one player entity, or if it has no character
+     */
+    bool init(World &world, PhysicsWorld &physicsWorld);
 
     // Player movement in scene
     /** Moves the player: direction = unit vector in world space (or zero), rotation = facing angle */
@@ -77,6 +89,7 @@ public:
     void handleKeyActions(GLFWwindow * window, double deltaT);
 
     // Utils
-    std::shared_ptr<Character> getCharacter();
+    std::shared_ptr<Character> getCharacter() const { return playerCharacter; }
+    Entity getEntity() const { return entity; }
 
 };

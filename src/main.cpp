@@ -16,13 +16,13 @@
 #include "systems/InteractionSystem.hpp"
 #include "systems/RotatorSystem.hpp"
 #include "systems/PhysicsSystem.hpp"
-#include "character/char_manager.hpp"
-#include "character/character.hpp"
+#include "systems/CharacterSystem.hpp"
+#include "Character.hpp"
 #include "Hud.hpp"
-#include "PhysicsManager.hpp"
-#include "Player.hpp"
+#include "PhysicsWorld.hpp"
+#include "systems/PlayerSystem.hpp"
 #include "Utils.hpp"
-#include "sun_light.hpp"
+#include "SunLight.hpp"
 #include "ViewControls.hpp"
 
 /** If true, gravity and inertia are disabled
@@ -48,7 +48,7 @@ const bool SAMPLE_SHADING_VEGETATION = false;
  *  - systems           the code processing each kind of component:
  *                        RenderSystem (render) -> Renderer, LightSystem (light), InteractionSystem
  *                        (interactable), RotatorSystem (rotator), PhysicsSystem (collider),
- *                        CharManager (character), Player (player)
+ *                        CharacterSystem (character), PlayerSystem (player)
  *  - Renderer          instanced, culled drawing of the render objects; ShadowRenderer for the sun's shadows
  *  - Hud               all the text on screen
  * This class creates everything in the right order and runs the frame:
@@ -73,11 +73,11 @@ class CGProject : public BaseProject {
 	// --- SYSTEMS AND GAME LOGIC ---
 	LightSystem lights;
 	InteractionSystem interactions;
-	CharManager charManager;
-	PhysicsManager physicsMgr;
+	CharacterSystem characterSystem;
+	PhysicsWorld physicsWorld;
     ViewControls* viewControls;
     SunLightManager sunLightManager;
-	Player* player;
+	PlayerSystem playerSystem;
 	bool night = false;			// current night state (the "nightAuto" lights follow it)
 
 	float ar;					// Aspect ratio
@@ -148,20 +148,19 @@ class CGProject : public BaseProject {
         });
         RenderSystem::init(world, assets, renderer);	// needs the light indices
         renderer.build();
-        if(charManager.init(world, assets) != 0) fail("loading the characters");
-        if(!charManager.getPlayer()) fail("no entity has the \"player\" component");
+        if(characterSystem.init(world, assets) != 0) fail("loading the characters");
+        if(!playerSystem.init(world, physicsWorld)) fail("finding the player");	// needs the characters
 
 		hud.init(this, windowWidth, windowHeight, &RP);
 
 		// Physics: the player's capsule at its spawn point (the transform of the player's entity),
 		// then the static colliders
-		glm::vec3 spawn = world.position(charManager.getPlayer()->getEntity());
-		if(!physicsMgr.initialize(FLY_MODE)) fail("initializing the physics");
-		physicsMgr.addCapsulePlayer(spawn);
-		if(!PhysicsSystem::init(world, assets, physicsMgr)) fail("creating the colliders");
-		player = new Player(charManager.getPlayer(), &physicsMgr, &world);
+		glm::vec3 spawn = world.position(playerSystem.getEntity());
+		if(!physicsWorld.initialize(FLY_MODE)) fail("initializing the physics");
+		physicsWorld.addCapsulePlayer(spawn);
+		if(!PhysicsSystem::init(world, assets, physicsWorld)) fail("creating the colliders");
 
-        viewControls = new ViewControls(FLY_MODE, window, ar, physicsMgr, sunLightManager, spawn);
+        viewControls = new ViewControls(FLY_MODE, window, ar, physicsWorld, sunLightManager, spawn);
 
         // Optional start-up configuration (useful for benchmarks and screenshots)
 		if(getenv("CG_SUN")) for(int i = atoi(getenv("CG_SUN")); i > 0; i--) nextSunLight();
@@ -198,7 +197,7 @@ class CGProject : public BaseProject {
 
 	void localCleanup() {
 		Tvoid.cleanup();
-		charManager.cleanup();
+		characterSystem.cleanup();
 		techniques.destroy();
 		shadows.destroy();
 		RP.destroy();
@@ -224,12 +223,12 @@ class CGProject : public BaseProject {
 
 	/* Game logic and data of the frame (called every frame, before recordCommandBuffer) */
 	void updateUniformBuffer(uint32_t currentImage) {
-		glm::vec3 playerPos = physicsMgr.getPlayerPosition();
+		glm::vec3 playerPos = physicsWorld.getPlayerPosition();
         interactions.update(world, playerPos);
 		handleKeys(playerPos);
 
 		// when a player walks away from a character he interacted with, it stops the interaction
-		if (lastCharInteracted != nullptr && glm::distance(lastCharInteracted->getPosition(), playerPos) > charManager.getMaxDistance()) {
+		if (lastCharInteracted != nullptr && glm::distance(lastCharInteracted->getPosition(), playerPos) > characterSystem.getMaxDistance()) {
 			lastCharInteracted->setIdle();
 			lastCharInteracted = nullptr;
 			hud.hideDialogue();
@@ -237,7 +236,7 @@ class CGProject : public BaseProject {
 
 		// moves the view
 		float deltaT = GameLogic();
-		player->handleKeyActions(window, deltaT);
+		playerSystem.handleKeyActions(window, deltaT);
 
         // ----- FRAME UNIFORMS -----
         const float time = static_cast<float>(appTime());
@@ -255,7 +254,8 @@ class CGProject : public BaseProject {
         lights.fill(world, frameUbo, time);
 
 		// ----- CHARACTERS: skeletal animation (joint matrices written in the Renderer) -----
-		charManager.updateAnimations(deltaT, world, renderer, viewControls->getViewMode() == ViewMode::FIRST_PERSON);
+		characterSystem.updateAnimations(deltaT, world, renderer,
+				viewControls->getViewMode() == ViewMode::FIRST_PERSON ? playerSystem.getEntity() : NO_ENTITY);
 
 		// ----- RENDERING: moved entities, frame data upload, frustum culling of both passes -----
 		RenderSystem::sync(world, renderer);
@@ -264,7 +264,7 @@ class CGProject : public BaseProject {
 		shadows.update(renderer, sunLightManager.getIndex());
 
 		// ----- TEXT ON SCREEN -----
-		auto nearestCharacter = charManager.getNearestCharacter(physicsMgr.getPlayerPosition());	// (position after the move)
+		auto nearestCharacter = characterSystem.getNearestCharacter(physicsWorld.getPlayerPosition());	// (position after the move)
 		std::string nearName = nearestCharacter ? nearestCharacter->getName() : "";
 		std::string interactionLabel = interactions.nearLabel(world);
 		hud.update(deltaT, viewControls->getViewModeStr(),
@@ -292,7 +292,7 @@ class CGProject : public BaseProject {
 		static int curAnim = 0;
 		handleKeyToggle(window, GLFW_KEY_9, debounce, curDebounce, [&]() {
 			curAnim = (curAnim + 1) % 5;
-			charManager.getPlayer()->getAnimBlender()->Start(curAnim, 0.5);
+			playerSystem.getCharacter()->getAnimBlender()->Start(curAnim, 0.5);
 			std::cout << "Playing anim: " << curAnim << "\n";
 		});
 
@@ -304,7 +304,7 @@ class CGProject : public BaseProject {
 				hud.showDialogue(lastCharInteracted->getCurrentDialogue());
 				return;
 			}
-			auto nearestCharacter = charManager.getNearestCharacter(playerPos);
+			auto nearestCharacter = characterSystem.getNearestCharacter(playerPos);
 			if (nearestCharacter) {
 				nearestCharacter->interact();
 				lastCharInteracted = nearestCharacter;
@@ -328,12 +328,12 @@ class CGProject : public BaseProject {
 		bool fire = false;
 		getSixAxis(deltaT, m, r, fire);
 
-		physicsMgr.update(deltaT);
+		physicsWorld.update(deltaT);
         viewControls->updateFrame(deltaT, m, r, fire);
 
 		// Move the player in the correct position (physics + model update)
         // Note: + 180 degrees to rotate so that he sees in direction of movement
-		player->move(viewControls->getMoveDir(), viewControls->getPlayerYaw() + glm::radians(180.0f), deltaT);
+		playerSystem.move(viewControls->getMoveDir(), viewControls->getPlayerYaw() + glm::radians(180.0f), deltaT);
 
 		// Animated props
 		RotatorSystem::update(world, deltaT);

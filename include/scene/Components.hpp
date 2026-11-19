@@ -10,7 +10,7 @@ class Character;
 
 /*
  * COMPONENTS: the data attached to the entities, one struct per component key of scene.json.
- * Each one is processed by a system (src/systems, src/character, PhysicsManager):
+ * Each one is processed by a system (src/systems):
  *
  *   key            struct                  system
  *   "render"       RenderComponent         RenderSystem      draws the entity's meshes
@@ -18,8 +18,8 @@ class Character;
  *   "light"        LightComponent          LightSystem       point light (on when the entity is active)
  *   "interactable" InteractableComponent   InteractionSystem the player can use it (key Z)
  *   "rotator"      RotatorComponent        RotatorSystem     spins while the entity is active
- *   "character"    CharacterComponent      CharManager       animated character, states and dialogues
- *   "player"       PlayerComponent         Player            the entity controlled by the user
+ *   "character"    CharacterComponent      CharacterSystem   animated character, states and dialogues
+ *   "player"       PlayerComponent         PlayerSystem      the entity controlled by the user (exactly one)
  *
  * To add a new kind of component: define its struct here, register its loader in
  * registerStandardComponents (Components.cpp), and write the system that uses it.
@@ -80,7 +80,7 @@ struct CharacterComponent {
 	std::vector<std::string> states;
 	std::string baseTrack;
 	std::vector<std::string> dialogues;
-	std::shared_ptr<Character> character;	// created by the CharManager
+	std::shared_ptr<Character> character;	// created by the CharacterSystem
 };
 
 /* "player": {}  -- the entity controlled by the user (its transform is the spawn point) */

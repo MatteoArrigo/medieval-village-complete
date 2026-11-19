@@ -37,8 +37,8 @@
  * the include order. They are now set for the whole program by CMake (target_compile_definitions);
  * these guarded defines only serve builds that do not use the project's CMakeLists.
  * GLM_FORCE_DEPTH_ZERO_TO_ONE is intentionally NOT used: all the projection matrices of the project
- * (ViewControls.cpp, sun_light.hpp) were always compiled with GLM's default [-1,1] depth convention
- * (sun_light.hpp converts it explicitly to Vulkan's [0,1]), and the visual result depends on it. */
+ * (ViewControls.cpp, SunLight.hpp) were always compiled with GLM's default [-1,1] depth convention
+ * (SunLight.hpp converts it explicitly to Vulkan's [0,1]), and the visual result depends on it. */
 #ifndef GLM_FORCE_RADIANS
 #define GLM_FORCE_RADIANS
 #endif

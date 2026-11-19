@@ -1,11 +1,11 @@
-#include "Player.hpp"
+#include "systems/PlayerSystem.hpp"
 
 #include <iostream>
 #include <stdexcept>
 #include <GLFW/glfw3.h>
 
-#include "PhysicsManager.hpp"
-#include "character/character.hpp"
+#include "PhysicsWorld.hpp"
+#include "Character.hpp"
 #include "Utils.hpp"
 
 #define ANIM_BLEND_T 0.5f
@@ -18,24 +18,34 @@
 #define ANIM_JUMP_TIME 0.8f
 
 
-Player::Player(const std::shared_ptr<Character>& playerCharacter, PhysicsManager * physicsManager, World * world)
-    : playerCharacter(playerCharacter), physicsManager(physicsManager), world(world) {
-    if (!playerCharacter) {
-        throw std::runtime_error("Player character cannot be null");
+bool PlayerSystem::init(World &w, PhysicsWorld &physics) {
+    world = &w;
+    physicsWorld = &physics;
+
+    // Exactly one entity may be controlled by the user
+    int count = 0;
+    entity = NO_ENTITY;
+    w.each<PlayerComponent>([&](Entity e, PlayerComponent &) {
+        count++;
+        if (count == 1) entity = e;
+        else std::cout << "ERROR: entity " << w.id(e) << " also has the \"player\" component (first: " << w.id(entity) << ")\n";
+    });
+    if (count != 1) {
+        if (count == 0) std::cout << "ERROR: no entity has the \"player\" component\n";
+        return false;
     }
-    if (!physicsManager) {
-        throw std::runtime_error("PhysicsManager cannot be null");
+
+    // ... and it must be a character (its animations are driven by the movement)
+    CharacterComponent *cc = w.get<CharacterComponent>(entity);
+    if (cc == nullptr || !cc->character) {
+        std::cout << "ERROR: the player entity " << w.id(entity) << " has no \"character\" component\n";
+        return false;
     }
-    entity = playerCharacter->getEntity();
+    playerCharacter = cc->character;
+    return true;
 }
 
-Player::~Player() = default;
-
-std::shared_ptr<Character> Player::getCharacter() {
-    return playerCharacter;
-}
-
-void Player::moveModelInScene(glm::vec3 position, float rotation) {
+void PlayerSystem::moveModelInScene(glm::vec3 position, float rotation) {
     // The player's entity follows the physics capsule; the RenderSystem moves its meshes
     world->setTransform(entity,
                         glm::translate(glm::mat4(1.0f), position) *
@@ -43,44 +53,44 @@ void Player::moveModelInScene(glm::vec3 position, float rotation) {
                         glm::scale(glm::mat4(1.0f), playerScale));
 }
 
-void Player::movePlayerPhysics(glm::vec3 direction, float deltaT) {
-		physicsManager->movePlayer(direction, playerMovementState == PlayerMovementState::Running, deltaT);
+void PlayerSystem::movePlayerPhysics(glm::vec3 direction, float deltaT) {
+		physicsWorld->movePlayer(direction, playerMovementState == PlayerMovementState::Running, deltaT);
 }
 
-void Player::move(glm::vec3 direction, float rotation, float deltaT) {
-    glm::vec3 playerPosition = physicsManager->getPlayerPosition();
+void PlayerSystem::move(glm::vec3 direction, float rotation, float deltaT) {
+    glm::vec3 playerPosition = physicsWorld->getPlayerPosition();
 
     moveModelInScene(playerPosition, rotation);
 
     movePlayerPhysics(direction, deltaT);
 }
 
-void Player::jump() {
+void PlayerSystem::jump() {
 //    std::cout << "jump()\n";
     playerActionState = PlayerActionState::Jumping;
     playerCharacter->getAnimBlender()->Start(ANIM_JUMP_IDX, ANIM_BLEND_T);
-    physicsManager->jumpPlayer();
+    physicsWorld->jumpPlayer();
 }
 
-void Player::walk() {
+void PlayerSystem::walk() {
 //    std::cout << "walk()\n";
     playerMovementState = PlayerMovementState::Walking;
     playerCharacter->getAnimBlender()->Start(ANIM_WALKING_IDX, ANIM_BLEND_T);
 }
 
-void Player::run() {
+void PlayerSystem::run() {
 //    std::cout << "run()\n";
     playerMovementState = PlayerMovementState::Running;
     playerCharacter->getAnimBlender()->Start(ANIM_RUNNING_IDX, ANIM_BLEND_T);
 }
 
-void Player::idle() {
+void PlayerSystem::idle() {
     playerMovementState = PlayerMovementState::Idle;
     playerCharacter->getAnimBlender()->Start(ANIM_IDLE_IDX, ANIM_BLEND_T);
 }
 
 
-void Player::handleKeyActions(GLFWwindow * window, double deltaT) {
+void PlayerSystem::handleKeyActions(GLFWwindow * window, double deltaT) {
     time += deltaT;
 
     // Jump (modifier)

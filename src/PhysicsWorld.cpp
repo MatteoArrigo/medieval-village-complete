@@ -1,4 +1,4 @@
-#include <PhysicsManager.hpp>
+#include <PhysicsWorld.hpp>
 #include <iostream>
 #include <algorithm>
 #include <cmath>
@@ -22,8 +22,8 @@ PhysicsObject::~PhysicsObject() {
     if (ownsShape) delete shape;
 }
 
-// PhysicsManager implementation
-PhysicsManager::PhysicsManager()
+// PhysicsWorld implementation
+PhysicsWorld::PhysicsWorld()
     : broadphase(nullptr), collisionConfig(nullptr), dispatcher(nullptr),
       solver(nullptr), dynamicsWorld(nullptr), isGrounded(false),
       groundCheckDistance(0.1f), slopeAngle(0.0f), canClimbStep(false),
@@ -31,11 +31,11 @@ PhysicsManager::PhysicsManager()
       velocitySmoothing(0.0f), lastVelocity(0, 0, 0) {
 }
 
-PhysicsManager::~PhysicsManager() {
+PhysicsWorld::~PhysicsWorld() {
     cleanup();
 }
 
-bool PhysicsManager::initialize(bool flyMode_, const PlayerConfig& playerCfg, const BackgroundTerrainConfig& terrainCfg) {
+bool PhysicsWorld::initialize(bool flyMode_, const PlayerConfig& playerCfg, const BackgroundTerrainConfig& terrainCfg) {
     playerConfig = playerCfg;
     terrainConfig = terrainCfg;
     flyMode = flyMode_;
@@ -44,17 +44,17 @@ bool PhysicsManager::initialize(bool flyMode_, const PlayerConfig& playerCfg, co
         initializePhysicsWorld();
         createTerrain();
 
-        std::cout << "PhysicsManager initialized successfully" << std::endl;
+        std::cout << "PhysicsWorld initialized successfully" << std::endl;
         return true;
     } catch (const std::exception& e) {
         cleanup();
 
-        std::cerr << "PhysicsManager initialization failed: " << e.what() << std::endl;
+        std::cerr << "PhysicsWorld initialization failed: " << e.what() << std::endl;
         return false;
     }
 }
 
-void PhysicsManager::initializePhysicsWorld() {
+void PhysicsWorld::initializePhysicsWorld() {
     // Initialize Bullet Physics
     broadphase = new btDbvtBroadphase();
     collisionConfig = new btDefaultCollisionConfiguration();
@@ -68,7 +68,7 @@ void PhysicsManager::initializePhysicsWorld() {
         dynamicsWorld->setGravity(btVector3(0, 0, 0));
 }
 
-void PhysicsManager::createTerrain() {
+void PhysicsWorld::createTerrain() {
     terrain = std::make_unique<PhysicsObject>();
 
     // Create a simple ground plane
@@ -102,7 +102,7 @@ void PhysicsManager::createTerrain() {
  * This function creates a dummy player object with a capsule shape inside the physics world.
  * The shape is not based on any character model. Will be used configuration settings from `playerConfig`.
  */
-void PhysicsManager::addCapsulePlayer(const glm::vec3 &spawn) {
+void PhysicsWorld::addCapsulePlayer(const glm::vec3 &spawn) {
     player = std::make_unique<PhysicsObject>();
 
     // Create capsule shape
@@ -134,7 +134,7 @@ void PhysicsManager::addCapsulePlayer(const glm::vec3 &spawn) {
     dynamicsWorld->addRigidBody(player->body);
 }
 
-void PhysicsManager::addPlayerFromModel(const Model* modelRef, const glm::vec3 &spawn) {
+void PhysicsWorld::addPlayerFromModel(const Model* modelRef, const glm::vec3 &spawn) {
     player = std::make_unique<PhysicsObject>();
 
     // Create shape from model
@@ -167,7 +167,7 @@ void PhysicsManager::addPlayerFromModel(const Model* modelRef, const glm::vec3 &
     dynamicsWorld->addRigidBody(player->body);
 }
 
-void PhysicsManager::update(float deltaTime) {
+void PhysicsWorld::update(float deltaTime) {
     if (!dynamicsWorld) return;
 
     // Step the simulation
@@ -191,7 +191,7 @@ void PhysicsManager::update(float deltaTime) {
     }
 }
 
-bool PhysicsManager::checkGrounded() {
+bool PhysicsWorld::checkGrounded() {
     if (!player || !player->body) return false;
 
     btTransform playerTransform;
@@ -252,11 +252,11 @@ bool PhysicsManager::checkGrounded() {
     return false;
 }
 
-bool PhysicsManager::canJump() const {
+bool PhysicsWorld::canJump() const {
     return isGrounded || lastGroundedTime <= coyoteTime;
 }
 
-void PhysicsManager::movePlayer(const glm::vec3& moveDirection, bool isRunning, float deltaTime) {
+void PhysicsWorld::movePlayer(const glm::vec3& moveDirection, bool isRunning, float deltaTime) {
     if (!player || !player->body) return;
 
     float speed = isRunning ? playerConfig.runSpeed : playerConfig.moveSpeed;
@@ -343,7 +343,7 @@ void PhysicsManager::movePlayer(const glm::vec3& moveDirection, bool isRunning, 
     }
 }
 
-glm::vec3 PhysicsManager::projectMovementOntoSlope(const glm::vec3& movement) {
+glm::vec3 PhysicsWorld::projectMovementOntoSlope(const glm::vec3& movement) {
     if (slopeAngle < 0.1f || glm::length(movement) < 0.001f) {
         return movement; // Flat ground or no movement, no projection needed
     }
@@ -361,7 +361,7 @@ glm::vec3 PhysicsManager::projectMovementOntoSlope(const glm::vec3& movement) {
     return projectedMovement;
 }
 
-void PhysicsManager::handleSlopeMovement(float deltaTime) {
+void PhysicsWorld::handleSlopeMovement(float deltaTime) {
     // Prevent sliding down slopes when standing still: remove the component of gravity parallel to the
     // ground. It is done with the body's own gravity, which Bullet applies at every internal simulation
     // step (a force applied here would only act in the next step, and be lost in frames without steps).
@@ -375,7 +375,7 @@ void PhysicsManager::handleSlopeMovement(float deltaTime) {
     player->body->setGravity(gravity);
 }
 
-void PhysicsManager::handleStepClimbing(float deltaTime) {
+void PhysicsWorld::handleStepClimbing(float deltaTime) {
     if (!isGrounded) return;
 
     btTransform playerTransform;
@@ -422,7 +422,7 @@ void PhysicsManager::handleStepClimbing(float deltaTime) {
     }
 }
 
-void PhysicsManager::applyMovementCorrections(float deltaTime) {
+void PhysicsWorld::applyMovementCorrections(float deltaTime) {
     if (!player || !player->body) return;
 
     btVector3 currentVel = player->body->getLinearVelocity();
@@ -441,7 +441,7 @@ void PhysicsManager::applyMovementCorrections(float deltaTime) {
     }
 }
 
-void PhysicsManager::jumpPlayer() {
+void PhysicsWorld::jumpPlayer() {
     if (!player || !player->body || !canJump()) return;
 
     // Enhanced jump with slope consideration
@@ -467,7 +467,7 @@ void PhysicsManager::jumpPlayer() {
     lastGroundedTime = coyoteTime + 1.0f;
 }
 
-glm::vec3 PhysicsManager::getPlayerPosition() const {
+glm::vec3 PhysicsWorld::getPlayerPosition() const {
     if (!player || !player->body) return glm::vec3(0);
 
     btTransform transform;
@@ -475,21 +475,21 @@ glm::vec3 PhysicsManager::getPlayerPosition() const {
     return btToGlm(transform.getOrigin());
 }
 
-glm::vec3 PhysicsManager::getPlayerVelocity() const {
+glm::vec3 PhysicsWorld::getPlayerVelocity() const {
     if (!player || !player->body) return glm::vec3(0);
 
     return btToGlm(player->body->getLinearVelocity());
 }
 
-float PhysicsManager::getGroundSlopeAngle() const {
+float PhysicsWorld::getGroundSlopeAngle() const {
     return slopeAngle * (180.0f / M_PI); // Convert to degrees
 }
 
-glm::vec3 PhysicsManager::getGroundNormal() const {
+glm::vec3 PhysicsWorld::getGroundNormal() const {
     return groundNormal;
 }
 
-PhysicsObject* PhysicsManager::addStaticBox(const glm::vec3& position, const glm::vec3& size) {
+PhysicsObject* PhysicsWorld::addStaticBox(const glm::vec3& position, const glm::vec3& size) {
     auto obj = std::make_unique<PhysicsObject>();
 
     obj->shape = new btBoxShape(glmToBt(size * 0.5f));
@@ -511,7 +511,7 @@ PhysicsObject* PhysicsManager::addStaticBox(const glm::vec3& position, const glm
     return result;
 }
 
-PhysicsObject* PhysicsManager::addStaticSphere(const glm::vec3& position, float radius) {
+PhysicsObject* PhysicsWorld::addStaticSphere(const glm::vec3& position, float radius) {
     auto obj = std::make_unique<PhysicsObject>();
 
     obj->shape = new btSphereShape(radius);
@@ -533,7 +533,7 @@ PhysicsObject* PhysicsManager::addStaticSphere(const glm::vec3& position, float 
     return result;
 }
 
-btTriangleMesh * PhysicsManager::buildTriangleMesh(const Model* modelRef) {
+btTriangleMesh * PhysicsWorld::buildTriangleMesh(const Model* modelRef) {
     const Model &model = *modelRef;
     const uint32_t stride = model.VD->Bindings[0].stride;
     const uint32_t posOffset = model.VD->Position.offset;
@@ -551,12 +551,12 @@ btTriangleMesh * PhysicsManager::buildTriangleMesh(const Model* modelRef) {
     return mesh;
 }
 
-btCollisionShape * PhysicsManager::getShapeFromModel(const Model* modelRef) {
+btCollisionShape * PhysicsWorld::getShapeFromModel(const Model* modelRef) {
     if (modelRef->indices.size() < 3) return nullptr;
     return new btBvhTriangleMeshShape(buildTriangleMesh(modelRef), true);
 }
 
-void PhysicsManager::addStaticMesh(const Model *model, const glm::mat4 &worldMatrix) {
+void PhysicsWorld::addStaticMesh(const Model *model, const glm::mat4 &worldMatrix) {
     if (model->indices.size() < 3) return;
     // One BVH per model, shared by all its instances
     auto it = sharedMeshShapes.find(model);
@@ -598,13 +598,13 @@ void PhysicsManager::addStaticMesh(const Model *model, const glm::mat4 &worldMat
     staticObjects.push_back(std::move(obj));
 }
 
-void PhysicsManager::setGravity(const glm::vec3& gravity) {
+void PhysicsWorld::setGravity(const glm::vec3& gravity) {
     if (dynamicsWorld) {
         dynamicsWorld->setGravity(glmToBt(gravity));
     }
 }
 
-void PhysicsManager::setPlayerPosition(const glm::vec3& position) {
+void PhysicsWorld::setPlayerPosition(const glm::vec3& position) {
     if (!player || !player->body) return;
 
     btTransform transform;
@@ -622,7 +622,7 @@ void PhysicsManager::setPlayerPosition(const glm::vec3& position) {
     isGrounded = false;
 }
 
-void PhysicsManager::cleanup() {
+void PhysicsWorld::cleanup() {
     // Clean up Bullet Physics
     // NOTE: all the bodies in the world are owned by a PhysicsObject (player, terrain, static objects),
     // whose destructor deletes body, motion state and shape. They are only removed from the world here:
@@ -666,7 +666,7 @@ void PhysicsManager::cleanup() {
     broadphase = nullptr;
 }
 
-int PhysicsManager::getNumRigidBodies() const {
+int PhysicsWorld::getNumRigidBodies() const {
     int numRigidBodies = dynamicsWorld->getCollisionObjectArray().size();
     return dynamicsWorld ? numRigidBodies : 0;
 }
