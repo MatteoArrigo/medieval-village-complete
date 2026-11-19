@@ -2,7 +2,7 @@
 
 #include <string>
 #include <vector>
-#include <deque>
+#include <unordered_map>
 #include "modules/Starter.hpp"
 
 /*
@@ -96,29 +96,36 @@ public:
 	const TechniqueDef *find(const std::string &name) const;
 	/** Vertex format with the given name ("VD" field of the models), nullptr if unknown */
 	VertexDescriptor *vertexFormat(const std::string &name) const;
-	const std::deque<TechniqueDef> &all() const { return techniques; }
+	const std::vector<TechniqueDef *> &all() const { return techniques; }
 	/** Layout of set 0, shared by all the pipelines */
-	DescriptorSetLayout *globalLayout() { return &DSLglobal; }
+	DescriptorSetLayout *globalLayout() { return DSLglobal; }
 
 private:
-	/* Registers a technique. Returns a reference to complete it. (std::deque: stable addresses) */
-	TechniqueDef &add(const std::string &name, RenderQueue queue, VertexDescriptor *VD, const std::string &vdName);
+	BaseProject *BP = nullptr;
 
-	std::deque<TechniqueDef> techniques;
+	/* Registration helpers used by init(): each one creates an object, takes ownership of it (it is
+	 * destroyed by destroy()) and returns a pointer that stays valid until then. The containers below are
+	 * the only list of these objects: createPipelines(), cleanupPipelines() and destroy() just walk them. */
+	VertexDescriptor *addVertexFormat(const std::string &name, std::vector<VertexBindingDescriptorElement> B,
+									  std::vector<VertexDescriptorElement> E);
+	DescriptorSetLayout *addLayout(std::vector<DescriptorSetLayoutBinding> B);
+	/* A pipeline of the given pass (PASS_SHADOW / PASS_MAIN): createPipelines() creates it on that pass's render pass */
+	Pipeline *addPipeline(int pass, VertexDescriptor *VD, const std::string &vertShader, const std::string &fragShader,
+						  std::vector<DescriptorSetLayout *> layouts);
+	/* Registers a technique and returns it, to be completed by the caller */
+	TechniqueDef &add(const std::string &name, RenderQueue queue, VertexDescriptor *VD);
+
+	std::vector<TechniqueDef *> techniques;
+	std::unordered_map<std::string, int> techniqueIds;
+	std::vector<VertexDescriptor *> vertexFormats;
+	std::unordered_map<std::string, int> vertexFormatIds;
+	std::vector<DescriptorSetLayout *> layouts;
+	struct PassPipeline {
+		int pass;
+		Pipeline *P;
+	};
+	std::vector<PassPipeline> pipelines;
 
 	// Set 0, common to all the pipelines: frame uniforms, objects, visible list, joints, materials
-	DescriptorSetLayout DSLglobal;
-	// Set 1: material textures, one layout per technique and pass
-	DescriptorSetLayout DSLmatShadow, DSLmatChar, DSLmatCharPbr, DSLmatSkybox, DSLmatTerrain, DSLmatWater,
-						DSLmatGrass, DSLmatBuildings, DSLmatProps, DSLmatTorches;
-	VertexDescriptor VDchar, VDnormUV, VDpos, VDtan;
-
-	// Shadow pass pipelines
-	Pipeline PshadowMap, PshadowMapChar;
-	// Main pass pipelines
-	Pipeline Pchar, PcharPbr, Pskybox, Pwater, Pgrass, Pterrain, Pprops, Pbuildings, Ptorches;
-
-	std::vector<DescriptorSetLayout *> allLayouts();
-	std::vector<Pipeline *> mainPipelines();
-	std::vector<Pipeline *> shadowPipelines();
+	DescriptorSetLayout *DSLglobal = nullptr;
 };
