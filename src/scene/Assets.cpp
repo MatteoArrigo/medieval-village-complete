@@ -1,17 +1,50 @@
 #include "scene/Assets.hpp"
 #include <chrono>
+#include <thread>
+#include <atomic>
+#include <sstream>
+#include <exception>
 
 int AssetLibrary::load(BaseProject *bp, const nlohmann::json &js, const TechniqueLibrary &techniques) {
-	// ---- ASSET FILES
-	for(const auto &af : js["assetfiles"]) {
-		std::string id = af["id"];
-		std::string fmt = af["format"];
-		auto *A = new AssetFile();
-		A->init(af["file"], (fmt[0] == 'O') ? OBJ : ((fmt[0] == 'G') ? GLTF : MGCG));
-		assetFileIds[id] = (int)assetFiles.size();
-		assetFiles.push_back(A);
+	// ---- ASSET FILES (parsed in parallel: each file is independent, and has its own parser)
+	{
+		struct Pending { std::string id, file; ModelType type; AssetFile *A; std::ostringstream log; std::exception_ptr error; };
+		std::vector<Pending> todo;
+		todo.reserve(js["assetfiles"].size());
+		for(const auto &af : js["assetfiles"]) {
+			std::string fmt = af["format"];
+			Pending &P = todo.emplace_back();
+			P.id = af["id"];
+			P.file = af["file"];
+			P.type = (fmt[0] == 'O') ? OBJ : ((fmt[0] == 'G') ? GLTF : MGCG);
+			P.A = new AssetFile();
+		}
+		auto t0 = std::chrono::high_resolution_clock::now();
+		std::atomic<size_t> next{0};
+		unsigned nThreads = std::max(1u, std::min<unsigned>(std::thread::hardware_concurrency(), (unsigned)todo.size()));
+		std::vector<std::thread> workers;
+		for(unsigned t = 0; t < nThreads; t++) {
+			workers.emplace_back([&]() {
+				for(size_t i = next++; i < todo.size(); i = next++) {
+					try { todo[i].A->init(todo[i].file, todo[i].type, todo[i].log); }
+					catch(...) { todo[i].error = std::current_exception(); }
+				}
+			});
+		}
+		for(auto &w : workers) w.join();
+		auto t1 = std::chrono::high_resolution_clock::now();
+		// Logs and registration in file order, as if they had been loaded one after the other
+		std::exception_ptr firstError = nullptr;
+		for(auto &P : todo) {
+			std::cout << P.log.str();
+			if(P.error && !firstError) firstError = P.error;
+			assetFileIds[P.id] = (int)assetFiles.size();
+			assetFiles.push_back(P.A);
+		}
+		if(firstError) std::rethrow_exception(firstError);
+		std::cout << "Asset files: " << assetFiles.size() << " parsed in "
+				  << std::chrono::duration<double>(t1 - t0).count() << " s\n";
 	}
-	std::cout << "Asset files: " << assetFiles.size() << "\n";
 
 	// ---- TEXTURES (decoded in parallel first: the slowest part of the loading)
 	{
@@ -23,6 +56,9 @@ int AssetLibrary::load(BaseProject *bp, const nlohmann::json &js, const Techniqu
 		std::cout << "Decoded " << files.size() << " texture files in "
 				  << std::chrono::duration<double>(t1 - t0).count() << " s\n";
 	}
+	// The GPU uploads are recorded in batches, without waiting for each texture (see beginUploadBatch)
+	auto tu0 = std::chrono::high_resolution_clock::now();
+	bp->beginUploadBatch();
 	for(const auto &t : js["textures"]) {
 		std::string id = t["id"];
 		std::string fmt = t["format"];
@@ -33,11 +69,15 @@ int AssetLibrary::load(BaseProject *bp, const nlohmann::json &js, const Techniqu
 			T->init(bp, t["texture"], VK_FORMAT_R8G8B8A8_UNORM);	// data: linear
 		} else {
 			std::cout << "Texture " << id << ": unknown format " << fmt << "\n";
+			bp->endUploadBatch();
 			return 1;
 		}
 		textureIds[id] = (int)textures.size();
 		textures.push_back(T);
 	}
+	bp->endUploadBatch();
+	std::cout << "Created and uploaded " << textures.size() << " textures in "
+			  << std::chrono::duration<double>(std::chrono::high_resolution_clock::now() - tu0).count() << " s\n";
 	Texture::clearDecodedCache();
 	std::cout << "Textures: " << textures.size() << "\n";
 

@@ -21,6 +21,8 @@
 #include <mutex>
 #include <atomic>
 #include <functional>
+#include <sstream>
+#include <exception>
 
 #ifdef STARTER_IMPLEMENTATION
 // to allow splitting header and implementation
@@ -247,9 +249,11 @@ class AssetFile {
 	ModelType type;
 	
 	public:
-	void initGLTF(std::string file);
-	void initOBJ(std::string file);
-	void init(std::string file, ModelType MT);
+	/* The loading messages go to log (std::cout by default): AssetLibrary parses several files in
+	 * parallel, each with its own log, and prints the logs in order afterwards. */
+	void initGLTF(std::string file, std::ostream &log = std::cout);
+	void initOBJ(std::string file, std::ostream &log = std::cout);
+	void init(std::string file, ModelType MT, std::ostream &log = std::cout);
 	ModelType getType() {return type;}
 	tinygltf::Model *getGLTFmodel() {return &model;}
 	void cleanup();
@@ -615,7 +619,34 @@ protected:
 					   width, uint32_t height, int layerCount);
 	VkCommandBuffer beginSingleTimeCommands();
 	void endSingleTimeCommands(VkCommandBuffer commandBuffer);
+
+	/* PERFORMANCE (loading): batched texture uploads. Between beginUploadBatch() and endUploadBatch(),
+	 * Texture::createTextureImage records its copy and mipmap commands into a shared command buffer
+	 * instead of submitting and waiting once per texture. When the staging data recorded in it exceeds
+	 * UPLOAD_CHUNK_BYTES, the chunk is submitted WITHOUT waiting (with a fence): the GPU processes it
+	 * while the CPU prepares the next one. At most 2 chunks are in flight: before submitting a third,
+	 * the oldest is waited and its staging buffers are freed, which bounds the staging memory. */
+	static constexpr VkDeviceSize UPLOAD_CHUNK_BYTES = 64ull << 20;
+	struct UploadChunk {
+		VkCommandBuffer cb = VK_NULL_HANDLE;
+		VkFence fence = VK_NULL_HANDLE;
+		std::vector<std::pair<VkBuffer, VkDeviceMemory>> staging;
+		VkDeviceSize bytes = 0;
+	};
+	bool uploadBatching = false;
+	UploadChunk uploadCurrent;
+	std::vector<UploadChunk> uploadInFlight;
+	/* For Texture: the command buffer to record an upload into (the batch's, or a single-time one),
+	 * and the end of that upload: it takes ownership of the staging buffer */
+	VkCommandBuffer uploadCommandBuffer();
+	void uploadRecorded(VkCommandBuffer cb, VkBuffer staging, VkDeviceMemory stagingMemory, VkDeviceSize bytes);
+	void submitUploadChunk();
+	void retireUploadChunk(UploadChunk &c);
 	public:
+	/* Textures created between these two calls are uploaded in batches (see above). They must not be
+	 * used by the GPU before endUploadBatch(), which waits for all the uploads to complete. */
+	void beginUploadBatch();
+	void endUploadBatch();
 	void createBuffer(VkDeviceSize size, VkBufferUsageFlags usage,
 				  VkMemoryPropertyFlags properties,
 				  VkBuffer& buffer, VkDeviceMemory& bufferMemory);
@@ -1648,6 +1679,65 @@ void BaseProject::endSingleTimeCommands(VkCommandBuffer commandBuffer) {
 	vkFreeCommandBuffers(device, commandPool, 1, &commandBuffer);
 }
 
+void BaseProject::beginUploadBatch() {
+	uploadBatching = true;
+}
+
+VkCommandBuffer BaseProject::uploadCommandBuffer() {
+	if(!uploadBatching) return beginSingleTimeCommands();
+	if(uploadCurrent.cb == VK_NULL_HANDLE) uploadCurrent.cb = beginSingleTimeCommands();
+	return uploadCurrent.cb;
+}
+
+void BaseProject::uploadRecorded(VkCommandBuffer cb, VkBuffer staging, VkDeviceMemory stagingMemory, VkDeviceSize bytes) {
+	if(!uploadBatching) {
+		endSingleTimeCommands(cb);
+		vkDestroyBuffer(device, staging, nullptr);
+		vkFreeMemory(device, stagingMemory, nullptr);
+		return;
+	}
+	uploadCurrent.staging.push_back({staging, stagingMemory});
+	uploadCurrent.bytes += bytes;
+	if(uploadCurrent.bytes >= UPLOAD_CHUNK_BYTES) submitUploadChunk();
+}
+
+void BaseProject::submitUploadChunk() {
+	if(uploadCurrent.cb == VK_NULL_HANDLE) return;
+	// Bound the staging memory: wait for the oldest chunk before having a third one in flight
+	if(uploadInFlight.size() >= 2) {
+		retireUploadChunk(uploadInFlight.front());
+		uploadInFlight.erase(uploadInFlight.begin());
+	}
+	VK_CHECK(vkEndCommandBuffer(uploadCurrent.cb), "failed to record the texture uploads!");
+	VkFenceCreateInfo fenceInfo{.sType = VK_STRUCTURE_TYPE_FENCE_CREATE_INFO};
+	VK_CHECK(vkCreateFence(device, &fenceInfo, nullptr, &uploadCurrent.fence), "failed to create an upload fence!");
+	VkSubmitInfo submitInfo{
+		.sType              = VK_STRUCTURE_TYPE_SUBMIT_INFO,
+		.commandBufferCount = 1,
+		.pCommandBuffers    = &uploadCurrent.cb
+	};
+	VK_CHECK(vkQueueSubmit(graphicsQueue, 1, &submitInfo, uploadCurrent.fence), "failed to submit the texture uploads!");
+	uploadInFlight.push_back(std::move(uploadCurrent));
+	uploadCurrent = UploadChunk{};
+}
+
+void BaseProject::retireUploadChunk(UploadChunk &c) {
+	vkWaitForFences(device, 1, &c.fence, VK_TRUE, UINT64_MAX);
+	vkDestroyFence(device, c.fence, nullptr);
+	vkFreeCommandBuffers(device, commandPool, 1, &c.cb);
+	for(auto &b : c.staging) {
+		vkDestroyBuffer(device, b.first, nullptr);
+		vkFreeMemory(device, b.second, nullptr);
+	}
+}
+
+void BaseProject::endUploadBatch() {
+	submitUploadChunk();
+	for(auto &c : uploadInFlight) retireUploadChunk(c);
+	uploadInFlight.clear();
+	uploadBatching = false;
+}
+
 void BaseProject::createBuffer(VkDeviceSize size, VkBufferUsageFlags usage, VkMemoryPropertyFlags properties,
 							   VkBuffer& buffer, VkDeviceMemory& bufferMemory) {
 	VkBufferCreateInfo bufferInfo{
@@ -2658,19 +2748,19 @@ std::vector<VkVertexInputAttributeDescription> VertexDescriptor::getAttributeDes
 
 
 
-void AssetFile::init(std::string file, ModelType MT) {
+void AssetFile::init(std::string file, ModelType MT, std::ostream &log) {
 	type = MT;
 	
 	if(type == OBJ) {
-		initOBJ(file);
+		initOBJ(file, log);
 	}
 	if(type == GLTF) {
-		initGLTF(file);
+		initGLTF(file, log);
 	}
 }
 
 
-void AssetFile::initOBJ(std::string file) {
+void AssetFile::initOBJ(std::string file, std::ostream &log) {
 	std::string warn, err;
 	char *matpath;
 
@@ -2686,19 +2776,19 @@ void AssetFile::initOBJ(std::string file) {
 		matpath = nullptr;
 //	}
 	
-	std::cout << "Loading Asset File: " << file << "[OBJ] - mat. path: " << (matpath == nullptr ? "<<NOPATH>>" : matpath) << "\n";	
+	log << "Loading Asset File: " << file << "[OBJ] - mat. path: " << (matpath == nullptr ? "<<NOPATH>>" : matpath) << "\n";	
 	if (!tinyobj::LoadObj(&attrib, &shapes, &materials, &warn, &err,
 						  file.c_str(), matpath)) {
 		throw std::runtime_error(warn + err);
 	}
-/*	std::cout << "Asset has: " << materials.size() << " materials\n";*/
+/*	log << "Asset has: " << materials.size() << " materials\n";*/
 	for (const auto& shape : shapes) {
-		std::cout << " Name:" << shape.name << "\n";
+		log << " Name:" << shape.name << "\n";
 		OBJmeshes[shape.name] = &shape;
 /*		for (const auto& id : shape.mesh.material_ids) {
-			std::cout << id << "\t";
+			log << id << "\t";
 		}
-		std::cout << "\n";*/
+		log << "\n";*/
 	}
 	
 	if(matpath != nullptr) {
@@ -2706,12 +2796,12 @@ void AssetFile::initOBJ(std::string file) {
 	}
 }
 
-void AssetFile::initGLTF(std::string file) {
+void AssetFile::initGLTF(std::string file, std::ostream &log) {
 	// GLTF assets stuff
 	tinygltf::TinyGLTF loader;
 	std::string warn, err;
 
-	std::cout << "Loading Asset File: " << file << "[GLTF]\n";	
+	log << "Loading Asset File: " << file << "[GLTF]\n";	
 	if (!loader.LoadASCIIFromFile(&model, &warn, &err, 
 					file.c_str())) {
 		throw std::runtime_error(warn + err);
@@ -2719,17 +2809,17 @@ void AssetFile::initGLTF(std::string file) {
 
 
 	for (const auto& mesh :  model.meshes) {
-		std::cout << " Name:" << mesh.name << " Primitives: " << mesh.primitives.size() << "\n";
+		log << " Name:" << mesh.name << " Primitives: " << mesh.primitives.size() << "\n";
 		int PrimCount = 0;
 		for (const auto& primitive :  mesh.primitives) {
 			if (primitive.indices < 0) {
 				continue;
 			} else {
-				std::cout << "Primitive: " << PrimCount << ", Material: " <<
+				log << "Primitive: " << PrimCount << ", Material: " <<
 					primitive.material;
                 if(primitive.material > -1)
-                    std::cout << " -> " << model.materials[primitive.material].name;
-                std::cout <<"\n";
+                    log << " -> " << model.materials[primitive.material].name;
+                log <<"\n";
 			}
 			GLTFmeshes[mesh.name].push_back(&primitive);
 			PrimCount++;
@@ -2738,7 +2828,7 @@ void AssetFile::initGLTF(std::string file) {
 
 	int cnt = 0;
 	for (const auto& node :  model.nodes) {
-		std::cout << "Node: " << cnt ++ << " Mesh: " << node.mesh << " Name:" << node.name << "\n";
+		log << "Node: " << cnt ++ << " Mesh: " << node.mesh << " Name:" << node.name << "\n";
 		GLTFnodes[node.name] = &node;
 	}
 }
@@ -3310,14 +3400,13 @@ void Texture::createTextureImage(std::vector<std::string>files, VkFormat Fmt) {
 		.imageExtent      = {(uint32_t)texWidth, (uint32_t)texHeight, 1}
 	};
 
-	VkCommandBuffer cb = BP->beginSingleTimeCommands();
+	// Recorded in the current upload batch if there is one (BaseProject::beginUploadBatch), else submitted
+	// and waited now. uploadRecorded takes ownership of the staging buffer and frees it when the GPU is done.
+	VkCommandBuffer cb = BP->uploadCommandBuffer();
 	vkCmdPipelineBarrier(cb, VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT, 0, 0, nullptr, 0, nullptr, 1, &barrier);
 	vkCmdCopyBufferToImage(cb, stagingBuffer, textureImage, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &region);
 	BP->recordGenerateMipmaps(cb, textureImage, Fmt, texWidth, texHeight, mipLevels, imgs);
-	BP->endSingleTimeCommands(cb);
-
-	vkDestroyBuffer(BP->device, stagingBuffer, nullptr);
-	vkFreeMemory(BP->device, stagingBufferMemory, nullptr);
+	BP->uploadRecorded(cb, stagingBuffer, stagingBufferMemory, totalImageSize);
 }
 
 void Texture::createTextureImageView(VkFormat Fmt) {
