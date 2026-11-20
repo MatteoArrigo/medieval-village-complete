@@ -2,7 +2,29 @@
 
 using nlohmann::json;
 
+/* Checks that the JSON value of a component (or of a render part) is an object using only the allowed keys.
+ * A misspelled key would otherwise be silently ignored, and the field would keep its default. */
+static bool onlyKeys(const json &j, std::initializer_list<const char *> allowed, const char *what) {
+	if(!j.is_object()) {
+		std::cout << "  " << what << ": must be a JSON object\n";
+		return false;
+	}
+	for(auto it = j.begin(); it != j.end(); ++it) {
+		bool ok = false;
+		for(const char *a : allowed) ok |= (it.key() == a);
+		if(!ok) {
+			std::cout << "  " << what << ": unknown key \"" << it.key() << "\" (allowed:";
+			if(allowed.size() == 0) std::cout << " none";
+			for(const char *a : allowed) std::cout << " " << a;
+			std::cout << ")\n";
+			return false;
+		}
+	}
+	return true;
+}
+
 static bool loadRenderPart(const AssetLibrary &assets, const json &j, RenderPart &part) {
+	if(!onlyKeys(j, {"model", "material"}, "render")) return false;
 	if(!j.contains("model")) {
 		std::cout << "  render: missing \"model\"\n";
 		return false;
@@ -51,12 +73,9 @@ void registerStandardComponents(ComponentRegistry &registry, const AssetLibrary 
 	});
 
 	registry.add("collider", [A](World &w, Entity e, const json &j) {
+		// A static triangle-mesh collider: the given model, or by default the entity's first render model
+		if(!onlyKeys(j, {"model"}, "collider")) return false;
 		ColliderComponent cc;
-		std::string shape = j.value("shape", "mesh");
-		if(shape != "mesh") {
-			std::cout << "  collider: unsupported shape " << shape << "\n";
-			return false;
-		}
 		if(j.contains("model")) {
 			cc.model = A->modelIndex(j["model"]);
 			if(cc.model < 0) {
@@ -69,6 +88,7 @@ void registerStandardComponents(ComponentRegistry &registry, const AssetLibrary 
 	});
 
 	registry.add("light", [](World &w, Entity e, const json &j) {
+		if(!onlyKeys(j, {"color", "offset", "flicker", "nightAuto"}, "light")) return false;
 		LightComponent lc;
 		lc.color = jsonVec3(j, "color", lc.color);
 		lc.offset = jsonVec3(j, "offset", lc.offset);
@@ -79,6 +99,7 @@ void registerStandardComponents(ComponentRegistry &registry, const AssetLibrary 
 	});
 
 	registry.add("interactable", [](World &w, Entity e, const json &j) {
+		if(!onlyKeys(j, {"label", "action", "targets", "offset", "radius"}, "interactable")) return false;
 		InteractableComponent ic;
 		ic.label = j.value("label", w.id(e));
 		ic.action = j.value("action", "toggle");
@@ -101,6 +122,7 @@ void registerStandardComponents(ComponentRegistry &registry, const AssetLibrary 
 	});
 
 	registry.add("rotator", [](World &w, Entity e, const json &j) {
+		if(!onlyKeys(j, {"axis", "speed"}, "rotator")) return false;
 		RotatorComponent rc;
 		rc.axis = jsonVec3(j, "axis", rc.axis);
 		rc.speed = j.value("speed", rc.speed);
@@ -109,6 +131,7 @@ void registerStandardComponents(ComponentRegistry &registry, const AssetLibrary 
 	});
 
 	registry.add("character", [](World &w, Entity e, const json &j) {
+		if(!onlyKeys(j, {"name", "animations", "segments", "states", "baseTrack", "dialogues"}, "character")) return false;
 		CharacterComponent cc;
 		cc.name = j.value("name", w.id(e));
 		cc.animations = j.value("animations", std::vector<std::string>{});
@@ -127,7 +150,8 @@ void registerStandardComponents(ComponentRegistry &registry, const AssetLibrary 
 		return true;
 	});
 
-	registry.add("player", [](World &w, Entity e, const json &) {
+	registry.add("player", [](World &w, Entity e, const json &j) {
+		if(!onlyKeys(j, {}, "player")) return false;
 		w.add(e, PlayerComponent{});
 		return true;
 	});

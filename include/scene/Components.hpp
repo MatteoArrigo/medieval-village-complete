@@ -21,6 +21,8 @@ class Character;
  *   "character"    CharacterComponent      CharacterSystem   animated character, states and dialogues
  *   "player"       PlayerComponent         PlayerSystem      the entity controlled by the user (exactly one)
  *
+ * Every loader rejects keys it does not know (onlyKeys in Components.cpp), so typos are reported.
+ *
  * To add a new kind of component: define its struct here, register its loader in
  * registerStandardComponents (Components.cpp), and write the system that uses it.
  */
@@ -37,7 +39,7 @@ struct RenderComponent {
 	std::vector<RenderPart> parts;
 };
 
-/* "collider": {"shape": "mesh", "model": id}  -- static triangle mesh; "model" defaults to the render model */
+/* "collider": {} or {"model": id}  -- static triangle mesh; "model" defaults to the entity's first render model */
 struct ColliderComponent {
 	int model = -1;
 };
