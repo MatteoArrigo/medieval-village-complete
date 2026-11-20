@@ -134,3 +134,5 @@ fabric.properties
 *.iml
 json_sections.txt
 **/debug/
+
+docs/*

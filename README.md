@@ -23,6 +23,12 @@ cmake ..
 make
 ```
 
+## 📚 Documentation
+
+The whole scene (models, textures, materials, and every object placed in the village) is described in [`assets/scene.json`](assets/scene.json): the code defines *how* things behave, the file defines *what* exists and where.
+
+- **[Scene file reference](docs/scene-reference.md)**: the exact syntax of every entity and component (`render`, `collider`, `light`, `interactable`, `rotator`, `character`, `player`), with defaults and the rules checked at start-up.
+
 ## ⌨️ Keyboard Controls
 
 - **W / A / S / D** – Move the player
