@@ -29,6 +29,73 @@ The whole scene (models, textures, materials, and every object placed in the vil
 
 - **[Scene file reference](docs/scene-reference.md)**: the exact syntax of every entity and component (`render`, `collider`, `light`, `interactable`, `rotator`, `character`, `player`), with defaults and the rules checked at start-up.
 
+### 🧱 How the two render passes are set up
+
+Each frame is drawn in two passes: the **shadow pass** renders the scene from the sun into a 4096² depth map, and the **main pass** renders it from the camera (with MSAA) into the window, sampling that shadow map. Three classes share the work, each answering one question:
+
+| Question | Answer | Owner |
+|---|---|---|
+| **Where** to draw: images, formats, sample count, load/store, layouts | `RenderPass` + its images and framebuffers | `ShadowRenderer` (the two shadow passes), `CGProject::RP` in `main.cpp` (the main pass) |
+| **How** to draw: shaders, vertex format, depth test, blending, set layouts | `Pipeline` | `TechniqueLibrary`, one per technique and pass |
+| **What** to draw: objects, batches, buffers, descriptor sets | draw lists, texture sets | `Renderer` |
+
+<details>
+<summary>Who creates what, and when</summary>
+
+```
+localInit()  ── once ─────────────────────────────────────────────────────────────────────
+│
+├─ shadows.init(this)                      ShadowRenderer
+│    ├─ RPshadowStatic.init(4096², depth only; copied from, final TRANSFER_SRC_OPTIMAL)
+│    ├─ RPshadow.init     (4096², depth only; LOAD, copied into, final READ_ONLY)
+│    │      both with the SAME subpass dependencies (so they are "compatible")
+│    └─ RPshadow.attachments[0].createShadowSampler()      comparison sampler (hardware PCF)
+│    → descriptions only: no VkRenderPass, no images yet
+│
+├─ RP.init(this)                           main pass: MSAA color + depth, resolved on the swap chain
+│    → description only
+│
+├─ techniques.init(...)                    TechniqueLibrary
+│    ├─ addLayout(...)        set 0 (DSLglobal) + the set-1 layouts       → VkDescriptorSetLayout created
+│    ├─ addVertexFormat(...)  VDchar, VDtan, VDpos, VDnormUV
+│    ├─ addPipeline(PASS_SHADOW, ...)  PshadowMap, PshadowMapChar      → shader modules only,
+│    ├─ addPipeline(PASS_MAIN,   ...)  Pbuildings, Pterrain, ...          no VkPipeline yet
+│    └─ add("Buildings", ...)  T.passes[PASS_SHADOW] = {PshadowMap, {"albedo"}}
+│                              T.passes[PASS_MAIN]   = {Pbuildings, {..., "@shadowMap"}}
+│
+├─ assets.load / world.load ...
+└─ renderer.init(..., shadowMap = shadows.shadowMap())                ② remembered for later
+   RenderSystem::init → renderer.addObject(...) for each render part
+   renderer.build()   mesh pools, batches per pass (via T.passes[p].pipeline), per-frame buffers
+
+createDescriptorPool()
+
+pipelinesAndDescriptorSetsInit()  ── at start-up AND after every swap-chain re-creation ──
+│
+├─ shadows.create()        VkRenderPass + 4096² depth image + framebuffers, for both shadow passes
+├─ RP.create()             main VkRenderPass + MSAA images + one framebuffer per swap-chain image
+├─ techniques.createPipelines(&RP, shadows.renderPass())                  ①
+│    each registered pipeline: P->create(pass == PASS_SHADOW ? &RPshadow : &RP)   → VkPipeline created
+├─ renderer.pipelinesAndDescriptorSetsInit()                              ②
+│    set 0 per frame in flight; set 1 per texture set ("@shadowMap" = RPshadow's depth view + sampler)
+└─ hud.pipelinesAndDescriptorSetsInit()    text pipeline on RP
+
+every frame: recordCommandBuffer()                                        ③
+├─ shadows.record(cb, ..., renderer)
+│    ├─ if the static cache is dirty:  RPshadowStatic.begin → renderer.recordPass(PASS_SHADOW, Static) → end
+│    ├─ copy the static map into the final one (vkCmdCopyImage + barriers)
+│    └─ RPshadow.begin → renderer.recordPass(PASS_SHADOW, Dynamic) → end
+└─ RP.begin → renderer.recordPass(PASS_MAIN) → hud.draw → RP.end
+```
+
+**The three links**
+
+1. **A pipeline is created *for* a render pass.** A `VkPipeline` must be compatible with the render pass it draws in (attachment formats, sample count, subpass), and it takes the viewport size from it. `TechniqueLibrary` knows only *which pass* each pipeline belongs to; `ShadowRenderer` and `RP` own the actual render passes; `main.cpp` connects them through `createPipelines(&RP, shadows.renderPass())`. The shadow pipelines are created against `RPshadow` and also used inside `RPshadowStatic`, which is legal because the two passes are compatible.
+2. **The shadow map is a texture of the main pass.** The Renderer keeps `shadows.shadowMap()` from start-up and writes its view and sampler wherever a technique lists `@shadowMap`. That is why `shadows.create()` runs before the descriptor sets are written, and why everything is rebuilt after a resize: the shadow image is recreated.
+3. **Recording.** Whoever owns a render pass begins and ends it (`ShadowRenderer::record` for the shadow passes, `main.cpp` for the main pass); `Renderer::recordPass` fills it with the pipelines from link 1.
+
+</details>
+
 ## ⌨️ Keyboard Controls
 
 - **W / A / S / D** – Move the player
