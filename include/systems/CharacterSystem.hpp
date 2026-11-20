@@ -8,6 +8,9 @@
 #include "scene/World.hpp"
 #include "scene/Components.hpp"
 #include "render/Renderer.hpp"
+#include "FootIK.hpp"
+
+class PhysicsWorld;
 
 /**
  * Character system: creates a Character (animations, states, dialogues) for every entity with a
@@ -40,6 +43,15 @@ public:
      */
     void updateAnimations(float deltaT, World &world, Renderer &renderer, Entity hidden = NO_ENTITY);
 
+    /** Matrix from the space of the skinned character meshes (Mixamo: centimeters, Z up) to their entity's space */
+    static const glm::mat4 &adaptMatrix();
+    /** World position of a joint (node index from SkeletalAnimation::findJoint) after the last updateAnimations(),
+     *  with the entity's transform (also when the meshes are hidden in first-person view) */
+    static glm::vec3 jointWorldPosition(Character &character, const World &world, int node);
+
+    /** Foot IK for one character (the player): applied after its skeleton is sampled, with the floor of `physics` */
+    void setFootIK(Entity e, FootIK *ik, const PhysicsWorld *physics) { footIKEntity = e; footIK = ik; footIKPhysics = physics; }
+
     /** Cleans up all the animation data */
     void cleanup();
 
@@ -51,4 +63,7 @@ private:
     /** Animation clips of each character (deque: the SkeletalAnimations keep pointers into it) */
     std::deque<std::vector<Animations>> anims;
     constexpr static float maxDistance = 5.0f;
+    Entity footIKEntity = NO_ENTITY;
+    FootIK *footIK = nullptr;
+    const PhysicsWorld *footIKPhysics = nullptr;
 };

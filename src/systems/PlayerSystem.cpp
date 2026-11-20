@@ -2,6 +2,7 @@
 
 #include <iostream>
 #include <stdexcept>
+#include <cmath>
 #include <GLFW/glfw3.h>
 
 #include "PhysicsWorld.hpp"
@@ -16,6 +17,11 @@
 #define ANIM_RUNNING_IDX 3
 
 #define ANIM_JUMP_TIME 0.8f
+
+// Time constant of the visual step smoothing (exponential decay: 95% after 3 x 0.035 s ~ 0.1 s)
+#define STEP_SMOOTH_TAU 0.035f
+// Height changes steeper than this slope (degrees) are smoothed: 95% of the terrain is below 22 degrees
+#define STEP_SMOOTH_SLOPE 25.0f
 
 
 bool PlayerSystem::init(World &w, PhysicsWorld &physics) {
@@ -42,13 +48,20 @@ bool PlayerSystem::init(World &w, PhysicsWorld &physics) {
         return false;
     }
     playerCharacter = cc->character;
+    // CG_NOSTEPSMOOTH=1 disables the visual step smoothing (to compare with and without)
+    stepSmoothing = !(getenv("CG_NOSTEPSMOOTH") && getenv("CG_NOSTEPSMOOTH")[0] == '1');
     return true;
 }
 
 void PlayerSystem::moveModelInScene(glm::vec3 position, float rotation) {
-    // The player's entity follows the physics capsule; the RenderSystem moves its meshes
+    // The player's entity follows the physics capsule; the RenderSystem moves its meshes.
+    // `position` is the capsule's CENTER, while the origin of the player's mesh is between its feet (its soles
+    // are at y = 0): the model is placed at the capsule's BOTTOM, half height + radius below the center.
+    // (It used to be placed at the center: the feet floated 0.8 units above the ground.)
+    // The controller keeps the capsule skinWidth above the floor: the feet are lowered by the same amount.
+    glm::vec3 feet = position - glm::vec3(0.0f, physicsWorld->getPlayerHalfExtent() + PlayerConfig::skinWidth, 0.0f);
     world->setTransform(entity,
-                        glm::translate(glm::mat4(1.0f), position) *
+                        glm::translate(glm::mat4(1.0f), feet) *
                         glm::rotate(glm::mat4(1.0f), rotation, glm::vec3(0,1,0)) *
                         glm::scale(glm::mat4(1.0f), playerScale));
 }
@@ -59,8 +72,26 @@ void PlayerSystem::movePlayerPhysics(glm::vec3 direction, float deltaT) {
 
 void PlayerSystem::move(glm::vec3 direction, float rotation, float deltaT) {
     glm::vec3 playerPosition = physicsWorld->getPlayerPosition();
+    bool grounded = physicsWorld->isPlayerGrounded();
 
-    moveModelInScene(playerPosition, rotation);
+    // Step smoothing (visual only): when the controller steps up or snaps down, its height changes in one
+    // frame. The part of the change that the terrain's slopes do not explain (more than tan(STEP_SMOOTH_SLOPE)
+    // times the horizontal displacement) goes into visualOffset, which then decays to zero in about 0.1 s.
+    // The physics position stays exact; ordinary slopes are not smoothed (the feet would lag into the ground).
+    // (Also when landing after a short drop off an edge, a few frames in the air; not after jumps and falls)
+    if (stepSmoothing && hasPrevPosition && grounded && airFrames <= 6) {
+        float dy = playerPosition.y - prevPosition.y;
+        float horizontal = glm::length(glm::vec2(playerPosition.x - prevPosition.x, playerPosition.z - prevPosition.z));
+        float allowed = horizontal * std::tan(glm::radians(STEP_SMOOTH_SLOPE)) + 0.005f;
+        if (std::fabs(dy) > allowed) visualOffset -= dy - std::copysign(allowed, dy);
+    }
+    visualOffset *= std::exp(-deltaT / STEP_SMOOTH_TAU);
+    visualOffset = glm::clamp(visualOffset, -0.5f, 0.5f);
+    airFrames = grounded ? 0 : airFrames + 1;
+    prevPosition = playerPosition;
+    hasPrevPosition = true;
+
+    moveModelInScene(playerPosition + glm::vec3(0.0f, visualOffset, 0.0f), rotation);
 
     movePlayerPhysics(direction, deltaT);
 }
@@ -91,51 +122,47 @@ void PlayerSystem::idle() {
 
 
 void PlayerSystem::handleKeyActions(GLFWwindow * window, double deltaT) {
+    PlayerInput in;
+    // Jump: one action per press
+    handleKeyToggle(window, GLFW_KEY_SPACE, debounce, curDebounce, [&]() { in.jump = true; });
+    in.forward = glfwGetKey(window, GLFW_KEY_W) == GLFW_PRESS;
+    in.left = glfwGetKey(window, GLFW_KEY_A) == GLFW_PRESS;
+    in.back = glfwGetKey(window, GLFW_KEY_S) == GLFW_PRESS;
+    in.right = glfwGetKey(window, GLFW_KEY_D) == GLFW_PRESS;
+    in.run = glfwGetKey(window, GLFW_KEY_LEFT_SHIFT) == GLFW_PRESS;
+    handleInput(in, deltaT);
+}
+
+void PlayerSystem::handleInput(const PlayerInput &in, double deltaT) {
     time += deltaT;
 
     // Jump (modifier)
-    handleKeyToggle(window, GLFW_KEY_SPACE, debounce, curDebounce, [&]() {
+    if (in.jump) {
         lastJumpTime = time;
         jump();
-    });
+    }
 
-    // Walk
-    handleKeyStateChange(window, GLFW_KEY_W, isKeyPressed_W, [&]() {
-        isKeyPressed_W = true;
-        isKeyPressed_SHIFT ? run() : walk();
-    }, [&]() {
-        isKeyPressed_W = false;
-    });
-    handleKeyStateChange(window, GLFW_KEY_A, isKeyPressed_A, [&]() {
-        isKeyPressed_A = true;
-        isKeyPressed_SHIFT ? run() : walk();
-    }, [&]() {
-        isKeyPressed_A = false;
-    });
-    handleKeyStateChange(window, GLFW_KEY_S, isKeyPressed_S, [&]() {
-        isKeyPressed_S = true;
-        isKeyPressed_SHIFT ? run() : walk();
-    }, [&]() {
-        isKeyPressed_S = false;
-    });
-    handleKeyStateChange(window, GLFW_KEY_D, isKeyPressed_D, [&]() {
-        isKeyPressed_D = true;
-        isKeyPressed_SHIFT ? run() : walk();
-    }, [&]() {
-        isKeyPressed_D = false;
-    });
+    // Walk: every movement key that gets pressed (re)starts walking, or running if SHIFT was already held
+    bool pressed = (in.forward && !isKeyPressed_W) || (in.left && !isKeyPressed_A) ||
+                   (in.back && !isKeyPressed_S) || (in.right && !isKeyPressed_D);
+    isKeyPressed_W = in.forward;
+    isKeyPressed_A = in.left;
+    isKeyPressed_S = in.back;
+    isKeyPressed_D = in.right;
+    if (pressed) isKeyPressed_SHIFT ? run() : walk();
+    bool moving = isKeyPressed_W || isKeyPressed_A || isKeyPressed_S || isKeyPressed_D;
 
     // Run (modifier)
-    handleKeyStateChange(window, GLFW_KEY_LEFT_SHIFT, isKeyPressed_SHIFT, [&]() {
+    if (in.run && !isKeyPressed_SHIFT) {
         isKeyPressed_SHIFT = true;
         if (playerMovementState == PlayerMovementState::Walking || playerMovementState == PlayerMovementState::Running) {
             run();
         }
-    }, [&]() {
+    } else if (!in.run && isKeyPressed_SHIFT) {
         isKeyPressed_SHIFT = false;
         // Get back to walking if SHIFT is released and movement keys are pressed
-        if (isKeyPressed_W || isKeyPressed_A || isKeyPressed_S || isKeyPressed_D) walk();
-    });
+        if (moving) walk();
+    }
 
     // Handle conclusion of jump animation with smooth transitioning
     if (playerActionState == PlayerActionState::Jumping && lastJumpTime + ANIM_JUMP_TIME < time) {
@@ -150,9 +177,8 @@ void PlayerSystem::handleKeyActions(GLFWwindow * window, double deltaT) {
     }
 
     // Fallback to idle state if no movement keys are pressed
-    if (!(isKeyPressed_W || isKeyPressed_A || isKeyPressed_S || isKeyPressed_D)) {
+    if (!moving) {
         playerActionState = PlayerActionState::NoAction;
         idle();
     }
-
 }

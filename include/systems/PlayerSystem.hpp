@@ -17,6 +17,13 @@ enum class PlayerMovementState {
     Running
 };
 
+/** The commands driving the player in one frame: from the keyboard, or from a script (CG_AUTOWALK) */
+struct PlayerInput {
+    bool forward = false, back = false, left = false, right = false;   // movement keys held (W S A D)
+    bool run = false;                                                   // SHIFT held
+    bool jump = false;                                                  // jump pressed in this frame
+};
+
 enum class PlayerActionState {
     NoAction,
     Jumping
@@ -43,6 +50,13 @@ private:
     // Scaling factor for the player character model. Hardcoded and should be adjusted based on the imported model.
     const glm::vec3 playerScale = glm::vec3(1.33f);;
 
+    // Visual step smoothing (see move()): offset of the model from the capsule, decaying to zero
+    float visualOffset = 0.0f;
+    glm::vec3 prevPosition = glm::vec3(0.0f);
+    int airFrames = 0;                  // consecutive frames in the air
+    bool hasPrevPosition = false;
+    bool stepSmoothing = true;
+
     // Current player motion states.
     //      Movements:  motion related to movement of player in scene space
     //      Actions:    modifiers of the Movement state
@@ -54,7 +68,6 @@ private:
     int curDebounce = 0;
 
     // Key press statuses
-    bool isKeyPressed_SPACE = false;
     bool isKeyPressed_W = false;
     bool isKeyPressed_A = false;
     bool isKeyPressed_S = false;
@@ -87,6 +100,8 @@ public:
     void move(glm::vec3 direction, float rotation, float deltaT);
     // Player key press interactions
     void handleKeyActions(GLFWwindow * window, double deltaT);
+    /** The same state machine (animations, jump) driven by an explicit input */
+    void handleInput(const PlayerInput &input, double deltaT);
 
     // Utils
     std::shared_ptr<Character> getCharacter() const { return playerCharacter; }

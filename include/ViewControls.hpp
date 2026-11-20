@@ -32,7 +32,9 @@ public:
     ViewControls(bool isFlying_, GLFWwindow* window_, const float& ar_,
 				 const PhysicsWorld& physicsWorld_, const SunLightManager& sunLightManager_, const glm::vec3 &spawn):
         isFlying(isFlying_), window(window_), ar(ar_), physicsWorld(physicsWorld_), sunLightManager(sunLightManager_),
-        dampedCamPos(spawn), moveDir(0.0f), playerPos(spawn), cameraPos(spawn) {}
+        dampedCamPos(spawn), moveDir(0.0f), playerPos(spawn), cameraPos(spawn) {
+		if(getenv("CG_SIDECAM")) sideCamDist = (float)atof(getenv("CG_SIDECAM"));
+	}
 
 	/**
 	 * Updates camera and player state for the current frame.
@@ -45,6 +47,8 @@ public:
 	 * Cycles to the next camera view mode.
 	 */
 	void nextViewMode();
+	/** Turns the camera (and so the walking direction) by an angle in radians (the scripted walk uses it) */
+	void addYaw(float radians) { yaw += radians; }
 
     float getYaw() const {return yaw;}
 	float getPlayerYaw() const {return playerYaw;}
@@ -90,10 +94,18 @@ private:
     float efCamera;		// Exponential smoothing factor for camera damping
 	float efPlayerYaw;	// Exponential smoothing factor for player yaw
 
+    /* First-person camera: height of the eyes above the player's feet (the eye joints of the player's mesh are at
+     * 1.62 x scale 1.33 = 2.15). It used to be 2.1 above the capsule's CENTER, compensating for the model that
+     * floated 0.8 units above the ground (see PlayerSystem::moveModelInScene) */
+    const float eyeHeight = 2.1f;
+
     // Camera target height and distance
     const float camHeight = 2.0f;
     const float camDist = 4.5f;
     glm::vec3 dampedCamPos;
+	/* Debug side camera (CG_SIDECAM=distance): in third-person view, the camera looks at the player from its
+	 * left side at this distance, low and without damping, to see the feet against the ground. 0 = off */
+	float sideCamDist = 0.0f;
 
     // Player position and movement
     glm::vec3 moveDir;

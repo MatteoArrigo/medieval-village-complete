@@ -60,8 +60,19 @@ void ViewControls::updateViewPrj() {
 			Prj = glm::perspectiveRH_ZO(FOVy, ar, prospNearPlane, prospFarPlane);
 			Prj[1][1] *= -1;
 
-            glm::vec3 target = playerPos + glm::vec3(0.0f, camHeight, 0.0f);
-            glm::mat4 camWorld = glm::translate(glm::mat4(1), playerPos) *
+			if(sideCamDist > 0.0f) {
+				// Debug side camera: looks at the capsule's lower half from the player's left, slightly from above
+				glm::vec3 side = glm::vec3(glm::rotate(glm::mat4(1.0f), playerYaw, glm::vec3(0,1,0)) * glm::vec4(-1, 0, 0, 0));
+				glm::vec3 target = playerPos - glm::vec3(0.0f, physicsWorld.getPlayerHalfExtent() - 0.3f, 0.0f);
+				cameraPos = target + side * sideCamDist + glm::vec3(0.0f, 0.6f, 0.0f);
+				ViewPrj = Prj * glm::lookAt(cameraPos, target, glm::vec3(0,1,0));
+				break;
+			}
+            // Framed on the player's FEET (the capsule's bottom), as when the model was placed at the
+            // capsule's center: the framing relative to the character does not depend on the capsule's size
+            glm::vec3 feet = playerPos - glm::vec3(0.0f, physicsWorld.getPlayerHalfExtent(), 0.0f);
+            glm::vec3 target = feet + glm::vec3(0.0f, camHeight, 0.0f);
+            glm::mat4 camWorld = glm::translate(glm::mat4(1), feet) *
 					glm::rotate(glm::mat4(1.0f), yaw, glm::vec3(0,1,0));
             cameraPos = camWorld * glm::vec4(0.0f, camHeight - camDist * sin(pitch), camDist * cos(pitch), 1.0);
             dampedCamPos = efCamera * dampedCamPos + (1.0f - efCamera) * cameraPos;
@@ -79,7 +90,8 @@ void ViewControls::updateViewPrj() {
 			Prj = glm::perspectiveRH_ZO(FOVy, ar, prospNearPlane, prospFarPlane);
 			Prj[1][1] *= -1;
 
-			cameraPos = playerPos + glm::vec3(0,2.1,0);		// More or less elevated to player's head
+			// Eyes of the player: eyeHeight above the feet, i.e. above the capsule's bottom (playerPos is its center)
+			cameraPos = playerPos + glm::vec3(0.0f, eyeHeight - physicsWorld.getPlayerHalfExtent(), 0.0f);
 			View =	glm::rotate(glm::mat4(1.0f), -roll, glm::vec3(0,0,1)) *
 					glm::rotate(glm::mat4(1.0f), -pitch, glm::vec3(1,0,0)) *
 					glm::rotate(glm::mat4(1.0f), -yaw, glm::vec3(0,1,0)) *

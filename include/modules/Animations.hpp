@@ -70,6 +70,7 @@ class SkeletalAnimation {
 	std::vector<glm::mat4> TMs;
 	std::vector<glm::mat4> BaseTMs;
 	std::vector<glm::mat4> IBMs;
+	std::vector<glm::mat4> Globals;		// global transform of each joint (before the inverse bind matrix)
 	std::unordered_map<int,int> NidDec;
 	/* The arrays above with "node" indices (TMs, BaseTMs, IBMs) have one element per GLTF node.
 	 * jointParent[node] = parent node if it is a joint, else -1; jointOrder = the joint nodes sorted so
@@ -84,6 +85,19 @@ class SkeletalAnimation {
 	std::vector<glm::mat4> *getTransformMatrices();
 	void Sample(AnimBlender &AB);
 	int getNTMs();
+	/* Post-processing of the sampled pose (e.g. inverse kinematics), in the space of the skinned mesh:
+	 * read the global transforms, change some local ones, then recompose() the hierarchy and the skinning
+	 * matrices. Sample() overwrites the local transforms of the animated joints at every frame. */
+	int jointParentOf(int node) const { return jointParent[node]; }
+	const glm::mat4 &jointGlobal(int node) const { return Globals[node]; }
+	const glm::mat4 &jointLocal(int node) const { return BaseTMs[node]; }
+	void setJointLocal(int node, const glm::mat4 &m) { BaseTMs[node] = m; }
+	void recompose();
+	/** GLTF node index of the joint with this name, -1 if the skin has none */
+	int findJoint(const std::string &name) const;
+	/** Position of a joint (node index from findJoint) after the last Sample(), in the space of the skinned
+	 *  mesh before the character's matrices (the space of the bind pose, transformed like the vertices) */
+	glm::vec3 jointPosition(int node) const;
 };
 
 
@@ -387,6 +401,7 @@ void SkeletalAnimation::init(Animations *_anims, int _NAnims, std::string BaseTr
 	TMs.assign(nNodes, glm::mat4(1.0f));
 	BaseTMs.assign(nNodes, glm::mat4(1.0f));
 	IBMs.assign(nNodes, glm::mat4(1.0f));
+	Globals.assign(nNodes, glm::mat4(1.0f));
 
 	// Hierarchy of the joints: parent of each joint, and an order with the parents before the children
 	{
@@ -509,23 +524,35 @@ void SkeletalAnimation::Sample(AnimBlender &AB) {
 	for(int i = 0; i < NATs; i++) {
 		BaseTMs[ATsNodeId[i]] = AB.Sample(&ATs[i]);
 	}
-	for(int node : skin->joints) {
-		TMs[node] = BaseTMs[node];
-	}
+	recompose();
+}
+
+void SkeletalAnimation::recompose() {
 	// 2. hierarchy: global = parent's global * local, parents first
 	for(int node : jointOrder) {
-		if(jointParent[node] >= 0) {
-			TMs[node] = TMs[jointParent[node]] * TMs[node];
-		}
+		Globals[node] = (jointParent[node] >= 0) ? Globals[jointParent[node]] * BaseTMs[node] : BaseTMs[node];
 	}
 	// 3. skinning matrices: global * inverse bind matrix
 	for(int node : skin->joints) {
-		TMs[node] = TMs[node] * IBMs[node];
+		TMs[node] = Globals[node] * IBMs[node];
 	}
 }
 
 int SkeletalAnimation::getNTMs() {
 	return NTMs;
+}
+
+int SkeletalAnimation::findJoint(const std::string &name) const {
+	const tinygltf::Model *model = anims[0].AF->getGLTFmodel();
+	for(int node : skin->joints) {
+		if(model->nodes[node].name == name) return node;
+	}
+	return -1;
+}
+
+glm::vec3 SkeletalAnimation::jointPosition(int node) const {
+	// The joint's global transform moves its origin; in the bind pose it is inverse(IBM) * origin
+	return glm::vec3(Globals[node] * glm::vec4(0.0f, 0.0f, 0.0f, 1.0f));
 }
 
 #endif

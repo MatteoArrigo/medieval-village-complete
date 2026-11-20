@@ -2,6 +2,7 @@
 #include <iostream>
 #include <algorithm>
 #include <cmath>
+#include <BulletCollision/CollisionDispatch/btInternalEdgeUtility.h>
 
 struct VertexDescriptor;
 // Utility functions for GLM <-> Bullet conversion
@@ -25,20 +26,17 @@ PhysicsObject::~PhysicsObject() {
 // PhysicsWorld implementation
 PhysicsWorld::PhysicsWorld()
     : broadphase(nullptr), collisionConfig(nullptr), dispatcher(nullptr),
-      solver(nullptr), dynamicsWorld(nullptr), isGrounded(false),
-      groundCheckDistance(0.1f), slopeAngle(0.0f), canClimbStep(false),
-      groundNormal(0, 1, 0), lastGroundedTime(0.0f), coyoteTime(0.1f),
-      velocitySmoothing(0.0f), lastVelocity(0, 0, 0) {
+      solver(nullptr), dynamicsWorld(nullptr), flyMode(false) {
 }
 
 PhysicsWorld::~PhysicsWorld() {
     cleanup();
 }
 
-bool PhysicsWorld::initialize(bool flyMode_, const PlayerConfig& playerCfg, const BackgroundTerrainConfig& terrainCfg) {
-    playerConfig = playerCfg;
+bool PhysicsWorld::initialize(bool flyMode_, const BackgroundTerrainConfig& terrainCfg) {
     terrainConfig = terrainCfg;
     flyMode = flyMode_;
+    edgeInfo = !(getenv("CG_NOEDGEINFO") && getenv("CG_NOEDGEINFO")[0] == '1');
 
     try {
         initializePhysicsWorld();
@@ -62,10 +60,8 @@ void PhysicsWorld::initializePhysicsWorld() {
     solver = new btSequentialImpulseConstraintSolver();
 
     dynamicsWorld = new btDiscreteDynamicsWorld(dispatcher, broadphase, solver, collisionConfig);
-    if(!flyMode)
-        dynamicsWorld->setGravity(btVector3(0, -9.81f, 0));
-    else
-        dynamicsWorld->setGravity(btVector3(0, 0, 0));
+    // (Only static bodies: the player's gravity is applied by its controller)
+    dynamicsWorld->setGravity(btVector3(0, -9.81f, 0));
 }
 
 void PhysicsWorld::createTerrain() {
@@ -99,394 +95,55 @@ void PhysicsWorld::createTerrain() {
 }
 
 /*
- * This function creates a dummy player object with a capsule shape inside the physics world.
- * The shape is not based on any character model. Will be used configuration settings from `playerConfig`.
+ * Creates the player: a kinematic capsule controller (see PlayerController) at the spawn point.
+ * The capsule is moved with sweeps against the static colliders, it is not a rigid body of the simulation.
  */
 void PhysicsWorld::addCapsulePlayer(const glm::vec3 &spawn) {
-    player = std::make_unique<PhysicsObject>();
-
-    // Create capsule shape
-    player->shape = new btCapsuleShape(playerConfig.capsuleRadius, playerConfig.capsuleHeight);
-
-    btTransform startTransform;
-    startTransform.setIdentity();
-    startTransform.setOrigin(glmToBt(spawn));
-
-    player->motionState = new btDefaultMotionState(startTransform);
-    player->initialPosition = spawn;
-
-    btVector3 inertia(0, 0, 0);
-    player->shape->calculateLocalInertia(playerConfig.mass, inertia);
-
-    btRigidBody::btRigidBodyConstructionInfo playerInfo(playerConfig.mass, player->motionState, player->shape, inertia);
-    player->body = new btRigidBody(playerInfo);
-
-    // Prevent deactivation
-    player->body->setActivationState(DISABLE_DEACTIVATION);
-    // A character capsule must not rotate (it would slowly tip over and roll): lock its rotation
-    player->body->setAngularFactor(btVector3(0, 0, 0));
-
-    // Set some physics properties
-    player->body->setFriction(playerConfig.friction);
-    player->body->setRollingFriction(playerConfig.rollingFriction);
-    player->body->setRestitution(0.0f);
-
-    dynamicsWorld->addRigidBody(player->body);
-}
-
-void PhysicsWorld::addPlayerFromModel(const Model* modelRef, const glm::vec3 &spawn) {
-    player = std::make_unique<PhysicsObject>();
-
-    // Create shape from model
-    player->shape = getShapeFromModel(modelRef);
-    if (!player->shape) {
-        std::cerr << "Failed to create collision shape from model." << std::endl;
-        return;
-    }
-
-    btTransform startTransform;
-    startTransform.setIdentity();
-    startTransform.setOrigin(glmToBt(spawn));
-
-    player->motionState = new btDefaultMotionState(startTransform);
-    player->initialPosition = spawn;
-
-    btVector3 inertia(0, 0, 0);
-    player->shape->calculateLocalInertia(playerConfig.mass, inertia);
-
-    btRigidBody::btRigidBodyConstructionInfo playerInfo(playerConfig.mass, player->motionState, player->shape, inertia);
-    player->body = new btRigidBody(playerInfo);
-
-    // Prevent deactivation
-    player->body->setActivationState(DISABLE_DEACTIVATION);
-
-    // Set some physics properties
-    player->body->setFriction(playerConfig.friction);
-    player->body->setRollingFriction(playerConfig.rollingFriction);
-
-    dynamicsWorld->addRigidBody(player->body);
+    controller.init(dynamicsWorld, spawn, flyMode);
+    hasPlayer = true;
 }
 
 void PhysicsWorld::update(float deltaTime) {
     if (!dynamicsWorld) return;
-
-    // Step the simulation
+    // The static colliders do not move: the simulation step only keeps the world's state up to date
     dynamicsWorld->stepSimulation(deltaTime, 10);
-
-    // Update grounded state and terrain analysis
-    isGrounded = flyMode || checkGrounded();
-
-    // Update coyote time for better jump feel
-    if (isGrounded) {
-        lastGroundedTime = 0.0f;
-    } else {
-        lastGroundedTime += deltaTime;
-    }
-
-    // Apply additional forces for better movement feel
-    if (!flyMode) {
-        applyMovementCorrections(deltaTime);
-        handleSlopeMovement(deltaTime);
-        handleStepClimbing(deltaTime);
-    }
+    if (hasPlayer) controller.update(deltaTime);
 }
 
-bool PhysicsWorld::checkGrounded() {
-    if (!player || !player->body) return false;
-
-    btTransform playerTransform;
-    player->body->getMotionState()->getWorldTransform(playerTransform);
-    btVector3 playerPos = playerTransform.getOrigin();
-
-    // Multiple ray casts for better ground detection
-    std::vector<btVector3> rayOffsets = {
-        btVector3(0, 0, 0),                                    // Center
-        btVector3(playerConfig.capsuleRadius * 0.7f, 0, 0),   // Right
-        btVector3(-playerConfig.capsuleRadius * 0.7f, 0, 0),  // Left
-        btVector3(0, 0, playerConfig.capsuleRadius * 0.7f),   // Forward
-        btVector3(0, 0, -playerConfig.capsuleRadius * 0.7f)   // Backward
-    };
-
-    // NOTE: the capsule extends capsuleHeight/2 + capsuleRadius below its center (in Bullet, the height of a
-    // capsule does not include its two hemispheres). Without the radius the rays stopped 5 cm above the
-    // ground, so the player was never detected as grounded (no jumping, no slope and step handling).
-    float rayLength = playerConfig.capsuleHeight * 0.5f + playerConfig.capsuleRadius + groundCheckDistance;
-    bool groundFound = false;
-    float closestHitDistance = rayLength;
-    btVector3 avgNormal(0, 0, 0);
-    int hitCount = 0;
-
-    for (const btVector3& offset : rayOffsets) {
-        btVector3 rayStart = playerPos + offset;
-        btVector3 rayEnd = rayStart + btVector3(0, -rayLength, 0);
-
-        btCollisionWorld::ClosestRayResultCallback rayCallback(rayStart, rayEnd);
-        dynamicsWorld->rayTest(rayStart, rayEnd, rayCallback);
-
-        if (rayCallback.hasHit()) {
-            groundFound = true;
-            float hitDistance = rayStart.distance(rayCallback.m_hitPointWorld);
-            if (hitDistance < closestHitDistance) {
-                closestHitDistance = hitDistance;
-            }
-            avgNormal += rayCallback.m_hitNormalWorld;
-            hitCount++;
-        }
-    }
-
-    if (groundFound && hitCount > 0) {
-        avgNormal /= static_cast<float>(hitCount);
-        avgNormal.normalize();
-        groundNormal = btToGlm(avgNormal);
-
-        // Calculate slope angle
-        slopeAngle = acos(std::clamp(avgNormal.dot(btVector3(0, 1, 0)), -1.0f, 1.0f));
-
-        // Check if slope is too steep (configurable max slope angle)
-        float maxSlopeAngle = 45.0f * (M_PI / 180.0f); // 45 degrees in radians
-        return slopeAngle <= maxSlopeAngle;
-    }
-
-    groundNormal = glm::vec3(0, 1, 0);
-    slopeAngle = 0.0f;
-    return false;
-}
-
-bool PhysicsWorld::canJump() const {
-    return isGrounded || lastGroundedTime <= coyoteTime;
+bool PhysicsWorld::castDown(const btVector3 &from, float length, btVector3 &hitPoint, btVector3 &hitNormal) const {
+    // (The player's capsule is not in the collision world: rays never hit it)
+    btVector3 to = from - btVector3(0, length, 0);
+    btCollisionWorld::ClosestRayResultCallback cb(from, to);
+    dynamicsWorld->rayTest(from, to, cb);
+    if (!cb.hasHit()) return false;
+    hitPoint = cb.m_hitPointWorld;
+    hitNormal = cb.m_hitNormalWorld;
+    return true;
 }
 
 void PhysicsWorld::movePlayer(const glm::vec3& moveDirection, bool isRunning, float deltaTime) {
-    if (!player || !player->body) return;
-
-    float speed = isRunning ? playerConfig.runSpeed : playerConfig.moveSpeed;
-    if (flyMode)
-        speed += 5;
-
-    // moveDirection is already in world space from camera transformation
-    glm::vec3 moveDir = moveDirection * speed;
-
-    if (flyMode) {
-        // --- flyMode version ---
-        if (glm::length(moveDir) > 0.001f) {
-            btVector3 desiredVel(moveDir.x, moveDir.y, moveDir.z);
-            player->body->setLinearVelocity(desiredVel);
-            player->body->activate(true);
-        } else {
-            player->body->setLinearVelocity(btVector3(0, 0, 0));
-        }
-    } else {
-        // --- Enhanced ground mode version ---
-        btVector3 currentVel = player->body->getLinearVelocity();
-
-        if (glm::length(moveDir) > 0.001f) {
-            // Apply slope projection only if we're on a significant slope
-            glm::vec3 finalMoveDir = moveDir;
-            if (isGrounded && slopeAngle > 0.1f) {
-                finalMoveDir = projectMovementOntoSlope(moveDir);
-            }
-
-            btVector3 desiredVel;
-            if (isGrounded) {
-                // Full control on ground
-                desiredVel = btVector3(finalMoveDir.x, currentVel.getY(), finalMoveDir.z);
-
-                // Add slight upward force on slopes to prevent sliding
-                if (slopeAngle > 0.2f) {
-                    float slopeFactor = sin(slopeAngle) * 1.5f;
-                    desiredVel.setY(currentVel.getY() + slopeFactor);
-                }
-            } else {
-                // Enhanced air control with momentum preservation
-                btVector3 airMove = btVector3(finalMoveDir.x, 0, finalMoveDir.z) * playerConfig.airControl;
-                float maxAirSpeed = speed * 1.2f;
-
-                btVector3 newHorizontalVel = btVector3(currentVel.getX(), 0, currentVel.getZ()) + airMove;
-                if (newHorizontalVel.length() > maxAirSpeed) {
-                    newHorizontalVel = newHorizontalVel.normalized() * maxAirSpeed;
-                }
-
-                desiredVel = btVector3(newHorizontalVel.getX(), currentVel.getY(), newHorizontalVel.getZ());
-            }
-
-            // Enhanced smooth interpolation with adaptive lerp factor
-            float lerpFactor = isGrounded ? 10.0f : 2.0f;
-            if (isRunning && isGrounded) lerpFactor *= 1.3f;
-
-            // Frame-rate independent smoothing: the original tuning applied lerpFactor/60 per frame at 60 FPS;
-            // the equivalent fraction for a frame of any duration is 1 - (1 - lerpFactor/60)^(deltaTime*60)
-            float alpha = 1.0f - std::pow(std::max(0.0f, 1.0f - lerpFactor / 60.0f), deltaTime * 60.0f);
-            btVector3 newVel = currentVel.lerp(desiredVel, alpha);
-            player->body->setLinearVelocity(newVel);
-            player->body->activate(true);
-
-        } else if (isGrounded) {
-            // Enhanced damping
-            float dampingFactor = playerConfig.groundDamping;	// per 1/60 s (made frame-rate independent below)
-
-            // Stronger damping on steep slopes to prevent sliding
-            if (slopeAngle > 0.3f) {
-                dampingFactor *= 0.6f;
-            }
-
-            dampingFactor = std::pow(dampingFactor, deltaTime * 60.0f);
-            btVector3 dampedVel(
-                currentVel.getX() * dampingFactor,
-                currentVel.getY(),
-                currentVel.getZ() * dampingFactor
-            );
-            player->body->setLinearVelocity(dampedVel);
-        }
-
-        // Store velocity for smoothing calculations
-        lastVelocity = btToGlm(player->body->getLinearVelocity());
-    }
-}
-
-glm::vec3 PhysicsWorld::projectMovementOntoSlope(const glm::vec3& movement) {
-    if (slopeAngle < 0.1f || glm::length(movement) < 0.001f) {
-        return movement; // Flat ground or no movement, no projection needed
-    }
-
-    // Project the movement vector onto the slope plane
-    // Remove the component of movement that's perpendicular to the slope
-    glm::vec3 projectedMovement = movement - glm::dot(movement, groundNormal) * groundNormal;
-
-    // Maintain the original movement magnitude for consistent speed
-    if (glm::length(projectedMovement) > 0.001f) {
-        float originalLength = glm::length(movement);
-        projectedMovement = glm::normalize(projectedMovement) * originalLength;
-    }
-
-    return projectedMovement;
-}
-
-void PhysicsWorld::handleSlopeMovement(float deltaTime) {
-    // Prevent sliding down slopes when standing still: remove the component of gravity parallel to the
-    // ground. It is done with the body's own gravity, which Bullet applies at every internal simulation
-    // step (a force applied here would only act in the next step, and be lost in frames without steps).
-    btVector3 gravity = dynamicsWorld->getGravity();
-    btVector3 currentVel = player->body->getLinearVelocity();
-    bool standing = std::abs(currentVel.getX()) < 0.1f && std::abs(currentVel.getZ()) < 0.1f;
-    if (isGrounded && slopeAngle >= 0.1f && standing) {
-        btVector3 n = glmToBt(groundNormal);
-        gravity = n * gravity.dot(n);   // only the component pushing into the ground
-    }
-    player->body->setGravity(gravity);
-}
-
-void PhysicsWorld::handleStepClimbing(float deltaTime) {
-    if (!isGrounded) return;
-
-    btTransform playerTransform;
-    player->body->getMotionState()->getWorldTransform(playerTransform);
-    btVector3 playerPos = playerTransform.getOrigin();
-    btVector3 currentVel = player->body->getLinearVelocity();
-
-    // Only check for steps if moving horizontally
-    if (abs(currentVel.getX()) < 0.1f && abs(currentVel.getZ()) < 0.1f) return;
-
-    // Cast forward to detect steps
-    glm::vec3 horizontalVel = glm::normalize(glm::vec3(currentVel.getX(), 0, currentVel.getZ()));
-    btVector3 forwardDir = glmToBt(horizontalVel);
-
-    float maxStepHeight = 0.3f; // Configurable step height
-    float stepCheckDistance = playerConfig.capsuleRadius + 0.1f;
-
-    // Check for obstacle ahead
-    btVector3 rayStart = playerPos + btVector3(0, maxStepHeight * 0.5f, 0);
-    btVector3 rayEnd = rayStart + forwardDir * stepCheckDistance;
-
-    btCollisionWorld::ClosestRayResultCallback forwardRay(rayStart, rayEnd);
-    dynamicsWorld->rayTest(rayStart, rayEnd, forwardRay);
-
-    if (forwardRay.hasHit()) {
-        // Check if there's a valid step surface above
-        btVector3 stepCheckStart = forwardRay.m_hitPointWorld + btVector3(0, maxStepHeight, 0);
-        btVector3 stepCheckEnd = stepCheckStart + btVector3(0, -maxStepHeight * 1.5f, 0);
-
-        btCollisionWorld::ClosestRayResultCallback stepRay(stepCheckStart, stepCheckEnd);
-        dynamicsWorld->rayTest(stepCheckStart, stepCheckEnd, stepRay);
-
-        if (stepRay.hasHit()) {
-            float stepHeight = stepRay.m_hitPointWorld.getY() - (playerPos.getY() - playerConfig.capsuleHeight * 0.5f);
-
-            if (stepHeight > 0.05f && stepHeight <= maxStepHeight) {
-                // Apply upward impulse to climb the step
-                // (scaled with the frame duration: the impulse is applied at every frame while climbing)
-                float stepForce = stepHeight * playerConfig.mass * 15.0f * (deltaTime * 60.0f);
-                player->body->applyCentralImpulse(btVector3(0, stepForce, 0));
-                canClimbStep = true;
-            }
-        }
-    }
-}
-
-void PhysicsWorld::applyMovementCorrections(float deltaTime) {
-    if (!player || !player->body) return;
-
-    btVector3 currentVel = player->body->getLinearVelocity();
-
-    // Limit maximum falling speed
-    float maxFallSpeed = -20.0f;
-    if (currentVel.getY() < maxFallSpeed) {
-        player->body->setLinearVelocity(btVector3(currentVel.getX(), maxFallSpeed, currentVel.getZ()));
-    }
-
-    // Apply additional drag in air for more realistic movement
-    if (!isGrounded) {
-        float airDrag = std::pow(0.98f, deltaTime * 60.0f);	// 0.98 per 1/60 s, frame-rate independent
-        btVector3 draggedVel = currentVel * airDrag;
-        player->body->setLinearVelocity(draggedVel);
-    }
+    // Applied at the next update(): speeds, acceleration and collisions are handled by the controller
+    if (hasPlayer) controller.setInput(moveDirection, isRunning);
 }
 
 void PhysicsWorld::jumpPlayer() {
-    if (!player || !player->body || !canJump()) return;
-
-    // Enhanced jump with slope consideration
-    btVector3 jumpDirection(0, 1, 0);
-
-    if (isGrounded && slopeAngle > 0.1f) {
-        // Jump slightly away from steep slopes
-        btVector3 slopeNormal = glmToBt(groundNormal);
-        jumpDirection = (jumpDirection + slopeNormal * 0.3f).normalized();
-    }
-
-    btVector3 jumpImpulse = jumpDirection * playerConfig.jumpForce;
-
-    // Reduce jump force slightly if in coyote time (not actually grounded)
-    if (!isGrounded && lastGroundedTime <= coyoteTime) {
-        jumpImpulse *= 0.8f;
-    }
-
-    player->body->applyCentralImpulse(jumpImpulse);
-    player->body->activate(true);
-
-    // Reset coyote time after jumping
-    lastGroundedTime = coyoteTime + 1.0f;
+    if (hasPlayer) controller.requestJump();
 }
 
 glm::vec3 PhysicsWorld::getPlayerPosition() const {
-    if (!player || !player->body) return glm::vec3(0);
+    return hasPlayer ? controller.getPosition() : glm::vec3(0.0f);
+}
 
-    btTransform transform;
-    player->body->getMotionState()->getWorldTransform(transform);
-    return btToGlm(transform.getOrigin());
+bool PhysicsWorld::rayDown(const glm::vec3 &from, float length, float &hitY) const {
+    if (!dynamicsWorld) return false;
+    btVector3 hit, normal;
+    if (!castDown(glmToBt(from), length, hit, normal)) return false;
+    hitY = hit.getY();
+    return true;
 }
 
 glm::vec3 PhysicsWorld::getPlayerVelocity() const {
-    if (!player || !player->body) return glm::vec3(0);
-
-    return btToGlm(player->body->getLinearVelocity());
-}
-
-float PhysicsWorld::getGroundSlopeAngle() const {
-    return slopeAngle * (180.0f / M_PI); // Convert to degrees
-}
-
-glm::vec3 PhysicsWorld::getGroundNormal() const {
-    return groundNormal;
+    return hasPlayer ? controller.getVelocity() : glm::vec3(0.0f);
 }
 
 PhysicsObject* PhysicsWorld::addStaticBox(const glm::vec3& position, const glm::vec3& size) {
@@ -551,11 +208,6 @@ btTriangleMesh * PhysicsWorld::buildTriangleMesh(const Model* modelRef) {
     return mesh;
 }
 
-btCollisionShape * PhysicsWorld::getShapeFromModel(const Model* modelRef) {
-    if (modelRef->indices.size() < 3) return nullptr;
-    return new btBvhTriangleMeshShape(buildTriangleMesh(modelRef), true);
-}
-
 bool PhysicsWorld::addStaticCollider(const Model *model, ColliderShape shapeType, const glm::mat4 &worldMatrix) {
     if (model->indices.size() < 3) return false;
 
@@ -582,6 +234,15 @@ bool PhysicsWorld::addStaticCollider(const Model *model, ColliderShape shapeType
             SharedMeshShape sms;
             sms.mesh = buildTriangleMesh(model);
             sms.shape = new btBvhTriangleMeshShape(sms.mesh, true);
+            // Internal edges: for every edge shared by two triangles, the angle between them. Contacts on an
+            // edge between two (nearly) coplanar triangles get the face normal instead of the edge's direction,
+            // so the player's capsule does not catch on the triangle edges of terrain and decks
+            // (btAdjustInternalEdgeContacts, in the PlayerController's overlap test)
+            sms.edgeInfo = nullptr;
+            if (edgeInfo) {
+                sms.edgeInfo = new btTriangleInfoMap();
+                btGenerateInternalEdgeInfo(sms.shape, sms.edgeInfo);
+            }
             it = sharedMeshShapes.insert({model, sms}).first;
         }
         if (glm::all(glm::lessThan(glm::abs(scale - glm::vec3(1.0f)), glm::vec3(1e-6f)))) {
@@ -624,26 +285,12 @@ void PhysicsWorld::setGravity(const glm::vec3& gravity) {
 }
 
 void PhysicsWorld::setPlayerPosition(const glm::vec3& position) {
-    if (!player || !player->body) return;
-
-    btTransform transform;
-    transform.setIdentity();
-    transform.setOrigin(glmToBt(position));
-
-    player->body->setWorldTransform(transform);
-    player->body->getMotionState()->setWorldTransform(transform);
-    player->body->setLinearVelocity(btVector3(0, 0, 0));
-    player->body->setAngularVelocity(btVector3(0, 0, 0));
-    player->body->activate(true);
-
-    // Reset movement state
-    lastGroundedTime = 0.0f;
-    isGrounded = false;
+    if (hasPlayer) controller.setPosition(position);
 }
 
 void PhysicsWorld::cleanup() {
     // Clean up Bullet Physics
-    // NOTE: all the bodies in the world are owned by a PhysicsObject (player, terrain, static objects),
+    // NOTE: all the bodies in the world are owned by a PhysicsObject (terrain, static objects),
     // whose destructor deletes body, motion state and shape. They are only removed from the world here:
     // deleting them also here (as before) freed them twice, crashing the application on exit.
     if (dynamicsWorld) {
@@ -660,10 +307,12 @@ void PhysicsWorld::cleanup() {
 
     // Clean up physics objects
     staticObjects.clear();
-    player.reset();
     terrain.reset();
+    if (hasPlayer) controller.cleanup();
+    hasPlayer = false;
     // Shared shapes (after the objects that used them)
     for (auto &kv : sharedMeshShapes) {
+        delete kv.second.edgeInfo;
         delete kv.second.shape;
         delete kv.second.mesh;
     }

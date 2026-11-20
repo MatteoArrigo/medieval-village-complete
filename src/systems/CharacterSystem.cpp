@@ -1,5 +1,6 @@
 #include "systems/CharacterSystem.hpp"
 #include "render/FrameData.hpp"
+#include "PhysicsWorld.hpp"
 
 int CharacterSystem::init(World &world, const AssetLibrary &assets) {
     int result = 0;
@@ -56,10 +57,7 @@ std::shared_ptr<Character> CharacterSystem::getNearestCharacter(const glm::vec3&
 }
 
 void CharacterSystem::updateAnimations(float deltaT, World &world, Renderer &renderer, Entity hidden) {
-	// Conversion from the coordinate system of the character models (Mixamo: centimeters, Z up)
-	static const glm::mat4 AdaptMat =
-		glm::scale(glm::mat4(1.0f), glm::vec3(0.01f)) *
-		glm::rotate(glm::mat4(1.0f), glm::radians(90.0f), glm::vec3(1.0f,0.0f,0.0f));
+	const glm::mat4 &AdaptMat = adaptMatrix();
 	const float SpeedUpAnimFact = 0.85f;
 
 	for (const std::shared_ptr<Character> &C : characters) {
@@ -72,6 +70,9 @@ void CharacterSystem::updateAnimations(float deltaT, World &world, Renderer &ren
 		// Skeletal Sampling
 		SkeletalAnimation* SKA = C->getSkeletalAnimation();
 		SKA->Sample(*AB);
+		// Foot IK (the player): the feet on the floor under them, after the animation
+		if (footIK != nullptr && C->getEntity() == footIKEntity)
+			footIK->apply(*SKA, world.transform(C->getEntity()) * AdaptMat, *footIKPhysics, footIKPhysics->isPlayerGrounded(), deltaT);
 		std::vector<glm::mat4> *TMsp = SKA->getTransformMatrices();
 		int nJoints = std::min<int>((int)TMsp->size(), MAX_JOINTS);
 
@@ -94,6 +95,19 @@ void CharacterSystem::updateAnimations(float deltaT, World &world, Renderer &ren
 			renderer.setJointsCount(part.object, nJoints);
 		}
 	}
+}
+
+const glm::mat4 &CharacterSystem::adaptMatrix() {
+	// Conversion from the coordinate system of the character models (Mixamo: centimeters, Z up)
+	static const glm::mat4 AdaptMat =
+		glm::scale(glm::mat4(1.0f), glm::vec3(0.01f)) *
+		glm::rotate(glm::mat4(1.0f), glm::radians(90.0f), glm::vec3(1.0f,0.0f,0.0f));
+	return AdaptMat;
+}
+
+glm::vec3 CharacterSystem::jointWorldPosition(Character &character, const World &world, int node) {
+	glm::vec3 p = character.getSkeletalAnimation()->jointPosition(node);
+	return glm::vec3(world.transform(character.getEntity()) * adaptMatrix() * glm::vec4(p, 1.0f));
 }
 
 void CharacterSystem::cleanup() {

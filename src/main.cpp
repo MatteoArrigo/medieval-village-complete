@@ -24,6 +24,8 @@
 #include "Utils.hpp"
 #include "SunLight.hpp"
 #include "ViewControls.hpp"
+#include "PlayerDebug.hpp"
+#include "FootIK.hpp"
 
 /** If true, gravity and inertia are disabled
  And vertical movement (along y, thus actual fly) is enabled.
@@ -78,6 +80,9 @@ class CGProject : public BaseProject {
     ViewControls* viewControls;
     SunLightManager sunLightManager;
 	PlayerSystem playerSystem;
+	FootIK playerFootIK;			// the player's feet on the floor (CG_NOIK=1 disables it)
+	PlayerDebug playerDebug;		// CG_AUTOWALK / CG_PLAYERLOG (see PlayerDebug.hpp)
+	PlayerInput autoInput;			// input of the scripted walk in the current frame
 	bool night = false;			// current night state (the "nightAuto" lights follow it)
 
 	float ar;					// Aspect ratio
@@ -159,12 +164,19 @@ class CGProject : public BaseProject {
 		if(!physicsWorld.initialize(FLY_MODE)) fail("initializing the physics");
 		physicsWorld.addCapsulePlayer(spawn);
 		if(!PhysicsSystem::init(world, assets, physicsWorld)) fail("creating the colliders");
+		if(playerFootIK.init(*playerSystem.getCharacter()->getSkeletalAnimation())) {
+			playerFootIK.setActive(!(getenv("CG_NOIK") && getenv("CG_NOIK")[0] == '1'));
+			characterSystem.setFootIK(playerSystem.getEntity(), &playerFootIK, &physicsWorld);
+		} else {
+			std::cout << "Foot IK: the player's skeleton has no Mixamo legs, disabled\n";
+		}
 
         viewControls = new ViewControls(FLY_MODE, window, ar, physicsWorld, sunLightManager, spawn);
 
         // Optional start-up configuration (useful for benchmarks and screenshots)
 		if(getenv("CG_SUN")) for(int i = atoi(getenv("CG_SUN")); i > 0; i--) nextSunLight();
 		if(getenv("CG_VIEW")) for(int i = atoi(getenv("CG_VIEW")); i > 0; i--) viewControls->nextViewMode();
+		playerDebug.init();
 	}
 
 	/* Next sun light; the "nightAuto" lights (torches) follow the transitions between day and night */
@@ -196,6 +208,7 @@ class CGProject : public BaseProject {
 	}
 
 	void localCleanup() {
+		playerDebug.finish();
 		Tvoid.cleanup();
 		characterSystem.cleanup();
 		techniques.destroy();
@@ -236,7 +249,8 @@ class CGProject : public BaseProject {
 
 		// moves the view
 		float deltaT = GameLogic();
-		playerSystem.handleKeyActions(window, deltaT);
+		if(playerDebug.autoWalk()) playerSystem.handleInput(autoInput, deltaT);
+		else playerSystem.handleKeyActions(window, deltaT);
 
         // ----- FRAME UNIFORMS -----
         const float time = static_cast<float>(appTime());
@@ -256,6 +270,7 @@ class CGProject : public BaseProject {
 		// ----- CHARACTERS: skeletal animation (joint matrices written in the Renderer) -----
 		characterSystem.updateAnimations(deltaT, world, renderer,
 				viewControls->getViewMode() == ViewMode::FIRST_PERSON ? playerSystem.getEntity() : NO_ENTITY);
+		playerDebug.measure(deltaT, physicsWorld, world, *playerSystem.getCharacter());
 
 		// ----- RENDERING: moved entities, frame data upload, frustum culling of both passes -----
 		RenderSystem::sync(world, renderer);
@@ -327,6 +342,14 @@ class CGProject : public BaseProject {
 		glm::vec3 m = glm::vec3(0.0f), r = glm::vec3(0.0f);
 		bool fire = false;
 		getSixAxis(deltaT, m, r, fire);
+		if(playerDebug.autoWalk()) {
+			// Scripted walk (CG_AUTOWALK): replaces the keyboard
+			float yawDelta = 0.0f;
+			r = glm::vec3(0.0f);
+			fire = false;
+			playerDebug.step(deltaT, m, yawDelta, autoInput);
+			viewControls->addYaw(yawDelta);
+		}
 
 		physicsWorld.update(deltaT);
         viewControls->updateFrame(deltaT, m, r, fire);

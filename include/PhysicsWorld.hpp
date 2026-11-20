@@ -8,6 +8,7 @@
 #include <unordered_map>
 #include "modules/Starter.hpp"
 #include "ColliderShape.hpp"
+#include "PlayerController.hpp"
 #include <map>
 #include <tuple>
 
@@ -23,21 +24,6 @@ struct PhysicsObject {
     PhysicsObject(const PhysicsObject &) = delete;
     PhysicsObject &operator=(const PhysicsObject &) = delete;
     ~PhysicsObject();
-};
-
-// Physical parameters for the player
-struct PlayerConfig {
-    static constexpr float capsuleRadius = 0.15f;
-    static constexpr float capsuleHeight = 1.3f;
-    static constexpr float mass = 100.0f;
-
-    static constexpr float moveSpeed = 2.3f;
-    static constexpr float runSpeed = 3.5f;
-    static constexpr float jumpForce = 350.0f;
-    static constexpr float airControl = 0.3f; // On-air control factor
-    static constexpr float groundDamping = 0.5f; // Damping factor when grounded
-    static constexpr float friction = 2.5f; // Friction coefficient
-    static constexpr float rollingFriction = 5.1f; // Rolling friction coefficient
 };
 
 // Background terrain configuration.
@@ -57,7 +43,8 @@ private:
     btDiscreteDynamicsWorld* dynamicsWorld;
 
     // Game objects
-    std::unique_ptr<PhysicsObject> player;
+    PlayerController controller;        // the player (kinematic capsule)
+    bool hasPlayer = false;
     std::unique_ptr<PhysicsObject> terrain;
     std::vector<std::unique_ptr<PhysicsObject>> staticObjects;
 
@@ -66,6 +53,7 @@ private:
     struct SharedMeshShape {
         btTriangleMesh *mesh;
         btBvhTriangleMeshShape *shape;
+        btTriangleInfoMap *edgeInfo;    // internal-edge information (see addStaticCollider), or nullptr
     };
     std::unordered_map<const Model *, SharedMeshShape> sharedMeshShapes;
     /* Convex shapes (box, hull, parts...) shared by all the static objects with the same model, shape and scale
@@ -74,43 +62,24 @@ private:
     std::vector<btCollisionShape *> ownedShapes;
 
     // Configuration
-    PlayerConfig playerConfig;
     BackgroundTerrainConfig terrainConfig;
-
-    // Internal state
-    bool isGrounded;
-    float groundCheckDistance;
     bool flyMode; // If true, player can fly and has no gravity nor inertia, for debug purposes
-    float slopeAngle;
-    bool canClimbStep;
-    float coyoteTime;
-    float lastGroundedTime;
-    float velocitySmoothing;
-    glm::vec3 groundNormal;
-    glm::vec3 lastVelocity;
+    bool edgeInfo = true;   // internal-edge information for the triangle meshes (CG_NOEDGEINFO=1 disables it)
 
     // Helper methods
     void initializePhysicsWorld();
     void createTerrain();
-    bool checkGrounded();
+    /** Downward ray: hit point and normal of the closest hit */
+    bool castDown(const btVector3 &from, float length, btVector3 &hitPoint, btVector3 &hitNormal) const;
     /** Builds a triangle mesh with all the triangles of a model (positions read from its CPU vertex data) */
     static btTriangleMesh * buildTriangleMesh(const Model* modelRef);
-    static btCollisionShape * getShapeFromModel(const Model* modelRef);
-    glm::vec3 projectMovementOntoSlope(const glm::vec3& movement);
-    void handleSlopeMovement(float deltaTime);
-    void handleStepClimbing(float deltaTime);
-    void applyMovementCorrections(float deltaTime);
-    float getGroundSlopeAngle() const;
-    glm::vec3 getGroundNormal() const;
-    bool canJump() const;
 
 public:
     PhysicsWorld();
     ~PhysicsWorld();
 
     // Initialization
-    bool initialize(bool flyMode_, const PlayerConfig& playerCfg = PlayerConfig(),
-                   const BackgroundTerrainConfig& terrainCfg = BackgroundTerrainConfig());
+    bool initialize(bool flyMode_, const BackgroundTerrainConfig& terrainCfg = BackgroundTerrainConfig());
     void cleanup();
 
     // Update
@@ -126,7 +95,9 @@ public:
     void jumpPlayer();
     glm::vec3 getPlayerPosition() const;
     glm::vec3 getPlayerVelocity() const;
-    bool isPlayerGrounded() const { return isGrounded; }
+    bool isPlayerGrounded() const { return hasPlayer && controller.isGrounded(); }
+    /** The player's controller (statistics, ground normal) */
+    const PlayerController &getPlayerController() const { return controller; }
 
     // Object management
     PhysicsObject* addStaticBox(const glm::vec3& position, const glm::vec3& size);
@@ -136,13 +107,20 @@ public:
     bool addStaticCollider(const Model *model, ColliderShape shape, const glm::mat4 &transform);
     /** Number of distinct collision shapes built for the static colliders (each shared by all its objects) */
     int getNumSharedShapes() const { return (int)(sharedMeshShapes.size() + sharedConvexShapes.size()); }
-    void addPlayerFromModel(const Model* modelRef, const glm::vec3 &spawn);
     /** Creates the player's capsule at the spawn point */
     void addCapsulePlayer(const glm::vec3 &spawn);
 
     // Utility
     void setGravity(const glm::vec3& gravity);
     void setPlayerPosition(const glm::vec3& position);
+
+    // Queries
+    /** Casts a ray straight down from `from` for `length` units (the player's capsule is never hit).
+     *  Returns false if nothing is hit; otherwise hitY is the height of the hit point. */
+    bool rayDown(const glm::vec3 &from, float length, float &hitY) const;
+    /** Distance from the capsule's center to its lowest point (half height + radius) */
+    float getPlayerHalfExtent() const { return PlayerController::halfExtent(); }
+    float getPlayerRadius() const { return PlayerConfig::capsuleRadius; }
 
     // Debug
     int getNumRigidBodies() const;
