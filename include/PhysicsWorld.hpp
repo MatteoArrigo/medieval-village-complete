@@ -7,6 +7,9 @@
 #include <memory>
 #include <unordered_map>
 #include "modules/Starter.hpp"
+#include "ColliderShape.hpp"
+#include <map>
+#include <tuple>
 
 // Structure to hold Bullet Physics objects
 struct PhysicsObject {
@@ -65,6 +68,10 @@ private:
         btBvhTriangleMeshShape *shape;
     };
     std::unordered_map<const Model *, SharedMeshShape> sharedMeshShapes;
+    /* Convex shapes (box, hull, parts...) shared by all the static objects with the same model, shape and scale
+     * (the scale is built into them). ownedShapes holds every shape to delete, compound children included. */
+    std::map<std::tuple<const Model *, int, int, int, int>, btCollisionShape *> sharedConvexShapes;
+    std::vector<btCollisionShape *> ownedShapes;
 
     // Configuration
     PlayerConfig playerConfig;
@@ -124,8 +131,11 @@ public:
     // Object management
     PhysicsObject* addStaticBox(const glm::vec3& position, const glm::vec3& size);
     PhysicsObject* addStaticSphere(const glm::vec3& position, float radius);
-    /** Adds a static (immovable) collider with the triangles of a model, placed with a world matrix */
-    void addStaticMesh(const Model *model, const glm::mat4 &transform);
+    /** Adds a static (immovable) collider built from a model with the given shape, placed with a world matrix
+     *  (translation, rotation and scale, also negative). Returns false if the model has no triangles. */
+    bool addStaticCollider(const Model *model, ColliderShape shape, const glm::mat4 &transform);
+    /** Number of distinct collision shapes built for the static colliders (each shared by all its objects) */
+    int getNumSharedShapes() const { return (int)(sharedMeshShapes.size() + sharedConvexShapes.size()); }
     void addPlayerFromModel(const Model* modelRef, const glm::vec3 &spawn);
     /** Creates the player's capsule at the spawn point */
     void addCapsulePlayer(const glm::vec3 &spawn);

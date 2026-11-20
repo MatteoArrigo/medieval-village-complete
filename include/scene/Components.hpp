@@ -5,6 +5,7 @@
 #include <memory>
 #include "scene/World.hpp"
 #include "scene/Assets.hpp"
+#include "ColliderShape.hpp"
 
 class Character;
 
@@ -39,9 +40,15 @@ struct RenderComponent {
 	std::vector<RenderPart> parts;
 };
 
-/* "collider": {} or {"model": id}  -- static triangle mesh; "model" defaults to the entity's first render model */
+/* "collider": {}  or  {"shape": "mesh"|"box"|"hull"|"parts"|"hull_parts"}  or  {"model": id}
+ * A static collider.
+ *  - "shape": built from the entity's first render model (see ColliderShape.hpp); {} is the same as "mesh".
+ *  - "model": the triangles of another model, unchanged (a hand-made collision mesh, also without "render").
+ *    An entity without "render" and without transform keys is placed with the model's GLTF node transform.
+ * "shape" and "model" are exclusive: a separate collision model is always used as a triangle mesh. */
 struct ColliderComponent {
 	int model = -1;
+	ColliderShape shape = ColliderShape::Mesh;
 };
 
 /* "light": {"color": [r,g,b], "offset": [x,y,z], "flicker": bool, "nightAuto": bool}

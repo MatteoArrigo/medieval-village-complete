@@ -556,20 +556,15 @@ btCollisionShape * PhysicsWorld::getShapeFromModel(const Model* modelRef) {
     return new btBvhTriangleMeshShape(buildTriangleMesh(modelRef), true);
 }
 
-void PhysicsWorld::addStaticMesh(const Model *model, const glm::mat4 &worldMatrix) {
-    if (model->indices.size() < 3) return;
-    // One BVH per model, shared by all its instances
-    auto it = sharedMeshShapes.find(model);
-    if (it == sharedMeshShapes.end()) {
-        SharedMeshShape sms;
-        sms.mesh = buildTriangleMesh(model);
-        sms.shape = new btBvhTriangleMeshShape(sms.mesh, true);
-        it = sharedMeshShapes.insert({model, sms}).first;
-    }
+bool PhysicsWorld::addStaticCollider(const Model *model, ColliderShape shapeType, const glm::mat4 &worldMatrix) {
+    if (model->indices.size() < 3) return false;
 
-    // Decompose the world matrix (translate * rotate * scale) into a rigid transform and a scale:
-    // Bullet transforms must be rotations + translations; the scale goes into the shape
+    // Decompose the world matrix (translate * rotate * scale) into a rigid transform and a scale
+    // Bullet transforms must be rotations + translations; the scale goes into the shape.
+    // A mirroring matrix (negative determinant, e.g. a negative scale in Blender) keeps a proper rotation,
+    // and the mirroring goes into the scale.
     glm::vec3 scale(glm::length(glm::vec3(worldMatrix[0])), glm::length(glm::vec3(worldMatrix[1])), glm::length(glm::vec3(worldMatrix[2])));
+    if (glm::determinant(glm::mat3(worldMatrix)) < 0.0f) scale.x = -scale.x;
     glm::mat3 R(glm::vec3(worldMatrix[0]) / scale.x, glm::vec3(worldMatrix[1]) / scale.y, glm::vec3(worldMatrix[2]) / scale.z);
     btTransform transform;
     // btMatrix3x3 takes the elements ROW by row, GLM stores them column by column: R[c][r] is row r, column c.
@@ -580,11 +575,34 @@ void PhysicsWorld::addStaticMesh(const Model *model, const glm::mat4 &worldMatri
     transform.setOrigin(btVector3(worldMatrix[3][0], worldMatrix[3][1], worldMatrix[3][2]));
 
     auto obj = std::make_unique<PhysicsObject>();
-    if (glm::all(glm::lessThan(glm::abs(scale - glm::vec3(1.0f)), glm::vec3(1e-6f)))) {
-        obj->shape = it->second.shape;
-        obj->ownsShape = false;
+    if (shapeType == ColliderShape::Mesh) {
+        // One BVH per model, shared by all its instances; each instance only adds its scale
+        auto it = sharedMeshShapes.find(model);
+        if (it == sharedMeshShapes.end()) {
+            SharedMeshShape sms;
+            sms.mesh = buildTriangleMesh(model);
+            sms.shape = new btBvhTriangleMeshShape(sms.mesh, true);
+            it = sharedMeshShapes.insert({model, sms}).first;
+        }
+        if (glm::all(glm::lessThan(glm::abs(scale - glm::vec3(1.0f)), glm::vec3(1e-6f)))) {
+            obj->shape = it->second.shape;
+            obj->ownsShape = false;
+        } else {
+            obj->shape = new btScaledBvhTriangleMeshShape(it->second.shape, glmToBt(scale));   // also negative
+        }
     } else {
-        obj->shape = new btScaledBvhTriangleMeshShape(it->second.shape, glmToBt(scale));
+        // Convex shapes are built with the scale inside (boxes and hulls of a scaled model are not a scaled
+        // box/hull when rotated pieces are involved): shared by the instances with the same model and scale
+        auto q = [](float v) { return (int)std::lround(v * 10000.0f); };
+        auto key = std::make_tuple(model, (int)shapeType, q(scale.x), q(scale.y), q(scale.z));
+        auto it = sharedConvexShapes.find(key);
+        if (it == sharedConvexShapes.end()) {
+            btCollisionShape *s = buildConvexCollider(model, shapeType, scale, ownedShapes);
+            if (s == nullptr) return false;
+            it = sharedConvexShapes.insert({key, s}).first;
+        }
+        obj->shape = it->second;
+        obj->ownsShape = false;
     }
     obj->motionState = new btDefaultMotionState(transform);
     btRigidBody::btRigidBodyConstructionInfo info(0.0f, obj->motionState, obj->shape);
@@ -596,6 +614,7 @@ void PhysicsWorld::addStaticMesh(const Model *model, const glm::mat4 &worldMatri
 
     dynamicsWorld->addRigidBody(obj->body);
     staticObjects.push_back(std::move(obj));
+    return true;
 }
 
 void PhysicsWorld::setGravity(const glm::vec3& gravity) {
@@ -649,6 +668,10 @@ void PhysicsWorld::cleanup() {
         delete kv.second.mesh;
     }
     sharedMeshShapes.clear();
+    // Compound shapes and their children (a compound does not delete nor use its children when destroyed)
+    for (btCollisionShape *s : ownedShapes) delete s;
+    ownedShapes.clear();
+    sharedConvexShapes.clear();
 
     if (dynamicsWorld) {
         delete dynamicsWorld;

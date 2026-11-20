@@ -73,9 +73,19 @@ void registerStandardComponents(ComponentRegistry &registry, const AssetLibrary 
 	});
 
 	registry.add("collider", [A](World &w, Entity e, const json &j) {
-		// A static triangle-mesh collider: the given model, or by default the entity's first render model
-		if(!onlyKeys(j, {"model"}, "collider")) return false;
+		// A static collider: a shape built from the entity's first render model, or the triangles of another model
+		if(!onlyKeys(j, {"model", "shape"}, "collider")) return false;
+		if(j.contains("model") && j.contains("shape")) {
+			std::cout << "  collider: \"shape\" and \"model\" are exclusive (a separate model is always used as a mesh)\n";
+			return false;
+		}
 		ColliderComponent cc;
+		if(j.contains("shape")) {
+			if(!j["shape"].is_string() || !parseColliderShape(j["shape"].get<std::string>(), cc.shape)) {
+				std::cout << "  collider: unknown shape " << j["shape"] << " (allowed: mesh box hull parts hull_parts)\n";
+				return false;
+			}
+		}
 		if(j.contains("model")) {
 			cc.model = A->modelIndex(j["model"]);
 			if(cc.model < 0) {

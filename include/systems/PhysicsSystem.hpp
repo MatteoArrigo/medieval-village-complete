@@ -5,8 +5,8 @@
 #include "PhysicsWorld.hpp"
 
 /**
- * Creates the static colliders: one triangle-mesh body for every ColliderComponent, with the model given
- * in the component or, by default, the first model of the entity's RenderComponent.
+ * Creates the static colliders: one body for every ColliderComponent, with the shape built from the first model
+ * of the entity's RenderComponent, or the triangles of the model given in the component.
  * Entities can have a collider without a render component (invisible walls, physics-only geometry).
  */
 namespace PhysicsSystem {
