@@ -4087,124 +4087,124 @@
 	],
 	"images":[
 		{
-			"mimeType":"image/jpeg",
+			"mimeType":"image/png",
 			"name":"prop_sword_shovel_halberd_01_sg",
-			"uri":"prop_sword_shovel_halberd_01_sg.jpg"
+			"uri":"../textures/props/prop_sword_shovel_halberd_01_sg.png"
 		},
 		{
-			"mimeType":"image/jpeg",
+			"mimeType":"image/png",
 			"name":"prop_sword_shovel_halberd_01_n",
-			"uri":"prop_sword_shovel_halberd_01_n.jpg"
+			"uri":"../textures/props/prop_sword_shovel_halberd_01_n.png"
 		},
 		{
-			"mimeType":"image/jpeg",
+			"mimeType":"image/png",
 			"name":"prop_sword_shovel_halberd_01_o",
-			"uri":"prop_sword_shovel_halberd_01_o.jpg"
+			"uri":"../textures/props/prop_sword_shovel_halberd_01_o.png"
 		},
 		{
-			"mimeType":"image/jpeg",
+			"mimeType":"image/png",
 			"name":"prop_sword_shovel_halberd_01_d",
-			"uri":"prop_sword_shovel_halberd_01_d.jpg"
+			"uri":"../textures/props/prop_sword_shovel_halberd_01_d.png"
 		},
 		{
 			"mimeType":"image/png",
 			"name":"prop_sword_shovel_halberd_01_sg",
-			"uri":"prop_sword_shovel_halberd_01_sg.png"
+			"uri":"../textures/props/prop_sword_shovel_halberd_01_sg.png"
 		},
 		{
-			"mimeType":"image/jpeg",
+			"mimeType":"image/png",
 			"name":"wood_tiled_02_n",
-			"uri":"wood_tiled_02_n.jpg"
+			"uri":"../textures/wood_tiled_02_n.png"
 		},
 		{
-			"mimeType":"image/jpeg",
+			"mimeType":"image/png",
 			"name":"wood_tiled_02_o",
-			"uri":"wood_tiled_02_o.jpg"
+			"uri":"../textures/wood_tiled_02_o.png"
 		},
 		{
-			"mimeType":"image/jpeg",
+			"mimeType":"image/png",
 			"name":"wood_tiled_02_a",
-			"uri":"wood_tiled_02_a.jpg"
+			"uri":"../textures/wood_tiled_02_a.png"
 		},
 		{
-			"mimeType":"image/jpeg",
+			"mimeType":"image/png",
 			"name":"prop_shield_01_sg",
-			"uri":"prop_shield_01_sg.jpg"
+			"uri":"../textures/props/prop_shield_01_sg.png"
 		},
 		{
-			"mimeType":"image/jpeg",
+			"mimeType":"image/png",
 			"name":"prop_shield_01_n",
-			"uri":"prop_shield_01_n.jpg"
+			"uri":"../textures/props/prop_shield_01_n.png"
 		},
 		{
-			"mimeType":"image/jpeg",
+			"mimeType":"image/png",
 			"name":"prop_shield_02_o",
-			"uri":"prop_shield_02_o.jpg"
+			"uri":"../textures/props/prop_shield_02_o.png"
 		},
 		{
-			"mimeType":"image/jpeg",
+			"mimeType":"image/png",
 			"name":"prop_shield_01_d",
-			"uri":"prop_shield_01_d.jpg"
+			"uri":"../textures/props/prop_shield_01_d.png"
 		},
 		{
 			"mimeType":"image/png",
 			"name":"prop_shield_01_sg",
-			"uri":"prop_shield_01_sg.png"
+			"uri":"../textures/props/prop_shield_01_sg.png"
 		},
 		{
-			"mimeType":"image/jpeg",
+			"mimeType":"image/png",
 			"name":"prop_shield_02_d",
-			"uri":"prop_shield_02_d.jpg"
+			"uri":"../textures/props/prop_shield_02_d.png"
 		},
 		{
-			"mimeType":"image/jpeg",
+			"mimeType":"image/png",
 			"name":"prop_shield_03_sg",
-			"uri":"prop_shield_03_sg.jpg"
+			"uri":"../textures/props/prop_shield_03_sg.png"
 		},
 		{
-			"mimeType":"image/jpeg",
+			"mimeType":"image/png",
 			"name":"prop_shield_03_n",
-			"uri":"prop_shield_03_n.jpg"
+			"uri":"../textures/props/prop_shield_03_n.png"
 		},
 		{
-			"mimeType":"image/jpeg",
+			"mimeType":"image/png",
 			"name":"prop_shield_03_o",
-			"uri":"prop_shield_03_o.jpg"
+			"uri":"../textures/props/prop_shield_03_o.png"
 		},
 		{
-			"mimeType":"image/jpeg",
+			"mimeType":"image/png",
 			"name":"prop_shield_03_a",
-			"uri":"prop_shield_03_a.jpg"
+			"uri":"../textures/props/prop_shield_03_a.png"
 		},
 		{
 			"mimeType":"image/png",
 			"name":"prop_shield_03_sg",
-			"uri":"prop_shield_03_sg.png"
-		},
-		{
-			"mimeType":"image/jpeg",
-			"name":"prop_skull_01_sg",
-			"uri":"prop_skull_01_sg.jpg"
-		},
-		{
-			"mimeType":"image/jpeg",
-			"name":"prop_skull_01_n",
-			"uri":"prop_skull_01_n.jpg"
-		},
-		{
-			"mimeType":"image/jpeg",
-			"name":"prop_skull_01_o",
-			"uri":"prop_skull_01_o.jpg"
-		},
-		{
-			"mimeType":"image/jpeg",
-			"name":"prop_skull_01_d",
-			"uri":"prop_skull_01_d.jpg"
+			"uri":"../textures/props/prop_shield_03_sg.png"
 		},
 		{
 			"mimeType":"image/png",
 			"name":"prop_skull_01_sg",
-			"uri":"prop_skull_01_sg.png"
+			"uri":"../textures/props/prop_skull_01_sg.png"
+		},
+		{
+			"mimeType":"image/png",
+			"name":"prop_skull_01_n",
+			"uri":"../textures/props/prop_skull_01_n.png"
+		},
+		{
+			"mimeType":"image/png",
+			"name":"prop_skull_01_o",
+			"uri":"../textures/props/prop_skull_01_o.png"
+		},
+		{
+			"mimeType":"image/png",
+			"name":"prop_skull_01_d",
+			"uri":"../textures/props/prop_skull_01_d.png"
+		},
+		{
+			"mimeType":"image/png",
+			"name":"prop_skull_01_sg",
+			"uri":"../textures/props/prop_skull_01_sg.png"
 		}
 	],
 	"accessors":[

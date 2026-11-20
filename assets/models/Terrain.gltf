@@ -249,29 +249,29 @@
 	],
 	"images":[
 		{
-			"mimeType":"image/jpeg",
+			"mimeType":"image/png",
 			"name":"terrain_far_01_sg",
-			"uri":"terrain_far_01_sg.jpg"
+			"uri":"../textures/terrain/terrain_far_01_sg.png"
 		},
 		{
-			"mimeType":"image/jpeg",
+			"mimeType":"image/png",
 			"name":"terrain_01_n",
-			"uri":"terrain_01_n.jpg"
+			"uri":"../textures/terrain/terrain_01_n.png"
 		},
 		{
-			"mimeType":"image/jpeg",
+			"mimeType":"image/png",
 			"name":"terrain_01_o",
-			"uri":"terrain_01_o.jpg"
+			"uri":"../textures/terrain/terrain_01_o.png"
 		},
 		{
-			"mimeType":"image/jpeg",
+			"mimeType":"image/png",
 			"name":"terrain_far_01_a2",
-			"uri":"terrain_far_01_a2.jpg"
+			"uri":"../textures/terrain/terrain_far_01_a2.png"
 		},
 		{
-			"mimeType":"image/jpeg",
+			"mimeType":"image/png",
 			"name":"terrain_grass_01_a",
-			"uri":"terrain_grass_01_a.jpg"
+			"uri":"../textures/terrain/terrain_grass_01_a.png"
 		}
 	],
 	"accessors":[

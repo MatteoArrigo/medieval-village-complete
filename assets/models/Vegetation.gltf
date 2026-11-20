@@ -8029,29 +8029,29 @@
 	],
 	"images":[
 		{
-			"mimeType":"image/jpeg",
+			"mimeType":"image/png",
 			"name":"Meadow_Grass_01_Normal",
-			"uri":"Meadow_Grass_01_Normal.jpg"
+			"uri":"../textures/vegetation/Meadow_Grass_01_Normal.png"
 		},
 		{
-			"mimeType":"image/jpeg",
+			"mimeType":"image/png",
 			"name":"Broadleaf_Shrub_01_Normal",
-			"uri":"Broadleaf_Shrub_01_Normal.jpg"
+			"uri":"../textures/vegetation/Broadleaf_Shrub_01_Normal.png"
 		},
 		{
-			"mimeType":"image/jpeg",
+			"mimeType":"image/png",
 			"name":"Ferns_Normal",
-			"uri":"Ferns_Normal.jpg"
+			"uri":"../textures/vegetation/Ferns_Normal.png"
 		},
 		{
-			"mimeType":"image/jpeg",
+			"mimeType":"image/png",
 			"name":"Plant_Perennials_a_qhthU2_Normal",
-			"uri":"Plant_Perennials_a_qhthU2_Normal.jpg"
+			"uri":"../textures/vegetation/Plant_Perennials_a_qhthU2_Normal.png"
 		},
 		{
-			"mimeType":"image/jpeg",
+			"mimeType":"image/png",
 			"name":"GreenBush_Normal",
-			"uri":"GreenBush_Normal.jpg"
+			"uri":"../textures/vegetation/GreenBush_Normal.png"
 		}
 	],
 	"accessors":[
