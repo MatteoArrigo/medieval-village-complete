@@ -11,6 +11,15 @@ void ViewControls::updateFrame(float deltaT, glm::vec3 moveInput, glm::vec3 rotI
 	efPlayerYaw = exp(-8.0f * deltaT);	// Exponential smoothing factor for player yaw
     playerPos = physicsWorld.getPlayerPosition();
 
+    if(freeCam) {
+        // The input moves the free camera: the player stands still, its camera keeps its orientation
+        updateFreeCamera(deltaT, moveInput, rotInput, isRunning);
+        moveDir = glm::vec3(0.0f);
+        updateViewPrj();
+        updateCullViewPrj();
+        return;
+    }
+
     // Update camera rotation
     yaw = yaw - ROT_SPEED * deltaT * rotInput.y;
     pitch = pitch - ROT_SPEED * deltaT * rotInput.x;
@@ -44,6 +53,50 @@ void ViewControls::updateFrame(float deltaT, glm::vec3 moveInput, glm::vec3 rotI
 
     // Final results computation
     updateViewPrj();
+    renderViewPrj = ViewPrj;
+    renderCameraPos = cameraPos;
+    updateCullViewPrj();
+}
+
+/**
+ * Free camera (debug): WASD move along the view direction and sideways, R/F up and down (world axis),
+ * mouse / arrows look around, the run key moves 4 times faster.
+ */
+void ViewControls::updateFreeCamera(float deltaT, glm::vec3 moveInput, glm::vec3 rotInput, bool isRunning) {
+    freeYaw -= ROT_SPEED * deltaT * rotInput.y;
+    freePitch -= ROT_SPEED * deltaT * rotInput.x;
+    freePitch = glm::clamp(freePitch, glm::radians(-89.0f), glm::radians(89.0f));
+
+    glm::vec3 forward(-sin(freeYaw) * cos(freePitch), sin(freePitch), -cos(freeYaw) * cos(freePitch));
+    glm::vec3 right(cos(freeYaw), 0.0f, -sin(freeYaw));
+    glm::vec3 dir = -moveInput.z * forward + moveInput.x * right + moveInput.y * glm::vec3(0, 1, 0);
+    if(glm::length(dir) > 0.0f) {
+        freePos += glm::normalize(dir) * freeSpeed * (isRunning ? 4.0f : 1.0f) * deltaT;
+    }
+
+    glm::mat4 Prj = glm::perspectiveRH_ZO(FOVy, ar, prospNearPlane, freeFarPlane);
+    Prj[1][1] *= -1;
+    glm::mat4 View = glm::rotate(glm::mat4(1.0f), -freePitch, glm::vec3(1,0,0)) *
+                     glm::rotate(glm::mat4(1.0f), -freeYaw, glm::vec3(0,1,0)) *
+                     glm::translate(glm::mat4(1.0f), -freePos);
+    renderViewPrj = Prj * View;
+    renderCameraPos = freePos;
+}
+
+void ViewControls::setFreeCamera(bool on) {
+    if(on && !freeCam) {
+        // Start from the current camera: its position, and the direction through the center of the screen
+        // (a point of the view ray, unprojected from the middle of the depth range)
+        glm::vec4 p = glm::inverse(renderViewPrj) * glm::vec4(0.0f, 0.0f, 0.5f, 1.0f);
+        glm::vec3 forward = glm::vec3(p) / p.w - renderCameraPos;
+        freePos = renderCameraPos;
+        if(glm::length(forward) > 1e-4f) {
+            forward = glm::normalize(forward);
+            freeYaw = atan2(-forward.x, -forward.z);
+            freePitch = asin(glm::clamp(forward.y, -1.0f, 1.0f));
+        }
+    }
+    freeCam = on;
 }
 
 /**
@@ -196,14 +249,19 @@ void ViewControls::nextViewMode() {
 }
 
 const std::string ViewControls::getViewModeStr() {
-	switch(viewMode) {;
-		case ViewMode::FIRST_PERSON: return "First Person";
-		case ViewMode::THIRD_PERSON: return "Third Person";
-		case ViewMode::ISOMETRIC: return "Isometric";
-		case ViewMode::DIMETRIC: return "Dimetric";
-		case ViewMode::TRIMETRIC: return "Trimetric";
-		case ViewMode::CABINET: return "Cabinet";
-		case ViewMode::SHADOW_CLIP: return "Shadow Clip";
-		default: return "";
+	std::string s = freeCam ? "Free Camera (player: " : "";
+	switch(viewMode) {
+		case ViewMode::FIRST_PERSON: s += "First Person"; break;
+		case ViewMode::THIRD_PERSON: s += "Third Person"; break;
+		case ViewMode::ISOMETRIC: s += "Isometric"; break;
+		case ViewMode::DIMETRIC: s += "Dimetric"; break;
+		case ViewMode::TRIMETRIC: s += "Trimetric"; break;
+		case ViewMode::CABINET: s += "Cabinet"; break;
+		case ViewMode::SHADOW_CLIP: s += "Shadow Clip"; break;
+		default: break;
 	}
+	if(freeCam) s += ")";
+	if(isFlying) s += " | Fly";
+	if(cullFrozen) s += " | Culling frozen";
+	return s;
 }

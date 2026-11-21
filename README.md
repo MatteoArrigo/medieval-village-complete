@@ -106,6 +106,11 @@ every frame: recordCommandBuffer()                                        ③
 - **2** – Switch camera modes (first-person, third-person, isometric, etc.)
 - **E** – Interact with nearest character (dialogue)
 - **Z** – Interact with environment objects (e.g., torches)
+- **F1** – Debug: fly mode (no gravity; **R / F** move up and down)
+- **F2** – Debug: free camera, detached from the player (WASD, R/F, mouse; Shift = faster)
+- **F3** – Debug: freeze the frustum culling
+- **F4** – Debug: show/hide the culling frustum, its footprint on the ground and the shadow-map box (shown with the free camera or frozen culling)
+- **F5** – Debug: show/hide the translucent faces of the culling frustum and of the shadow-map box
 
 
 ## ✨ Features

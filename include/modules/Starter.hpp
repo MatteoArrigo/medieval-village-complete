@@ -430,6 +430,7 @@ struct Pipeline {
 	VkPolygonMode polyModel = VK_POLYGON_MODE_FILL;
  	VkCullModeFlagBits CM = VK_CULL_MODE_BACK_BIT;
  	bool transp = false;
+	bool depthWrite = true;
 	VkPrimitiveTopology topology = VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST;
 	/* PERFORMANCE: with sample-rate shading enabled (and minSampleShading = 1) the fragment shader runs
 	 * once per MSAA sample instead of once per pixel: with 4x MSAA every pixel is shaded 4 times.
@@ -453,6 +454,8 @@ struct Pipeline {
 	void setPolygonMode(VkPolygonMode _polyModel);
 	void setCullMode(VkCullModeFlagBits _CM);
 	void setTransparency(bool _transp);
+	/* Depth write (on by default). Off for translucent overlays that must not hide what is drawn after them */
+	void setDepthWrite(bool enable) { depthWrite = enable; }
 	void setTopology(VkPrimitiveTopology _topology);
 	void setSampleShading(bool enable) { sampleShading = enable; }
 };
@@ -4132,7 +4135,7 @@ void Pipeline::create(RenderPass *RP) {
 	VkPipelineDepthStencilStateCreateInfo depthStencil{
 		.sType                 = VK_STRUCTURE_TYPE_PIPELINE_DEPTH_STENCIL_STATE_CREATE_INFO,
 		.depthTestEnable       = VK_TRUE,
-		.depthWriteEnable      = VK_TRUE,
+		.depthWriteEnable      = depthWrite ? VK_TRUE : VK_FALSE,
 		.depthCompareOp        = compareOp,
 		.depthBoundsTestEnable = VK_FALSE,
 		.stencilTestEnable     = VK_FALSE,

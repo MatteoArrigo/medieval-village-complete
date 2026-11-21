@@ -98,6 +98,9 @@ public:
     bool isPlayerGrounded() const { return hasPlayer && controller.isGrounded(); }
     /** The player's controller (statistics, ground normal) */
     const PlayerController &getPlayerController() const { return controller; }
+    /** Fly mode (debug), switchable at any time: see PlayerController::setFlyMode */
+    void setFlyMode(bool fly) { flyMode = fly; controller.setFlyMode(fly); }
+    bool isFlyMode() const { return flyMode; }
 
     // Object management
     PhysicsObject* addStaticBox(const glm::vec3& position, const glm::vec3& size);

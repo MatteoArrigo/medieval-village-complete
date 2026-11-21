@@ -55,6 +55,10 @@ public:
     void setInput(const glm::vec3 &direction, bool running);
     /** Jumps at the next update, if on the ground (or just left it, see coyoteTime) */
     void requestJump() { jumpRequested = true; }
+    /** Fly mode (debug): no gravity nor inertia, vertical movement allowed, still colliding. Switching it
+     *  resets the velocity, so the player neither keeps a fall's speed nor drifts after landing. */
+    void setFlyMode(bool fly) { flyMode = fly; vel = glm::vec3(0.0f); airTime = 0.0f; }
+    bool isFlyMode() const { return flyMode; }
     void update(float deltaTime);
 
     glm::vec3 getPosition() const { return pos; }

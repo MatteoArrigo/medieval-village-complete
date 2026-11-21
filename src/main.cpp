@@ -26,11 +26,8 @@
 #include "ViewControls.hpp"
 #include "PlayerDebug.hpp"
 #include "FootIK.hpp"
+#include "render/DebugLines.hpp"
 
-/** If true, gravity and inertia are disabled
- And vertical movement (along y, thus actual fly) is enabled.
- */
-const bool FLY_MODE = false;
 const std::string SCENE_FILEPATH = "assets/scene.json";
 
 /** Sample-rate shading (fragment shader executed for every MSAA sample instead of once per pixel)
@@ -53,6 +50,7 @@ const bool SAMPLE_SHADING_VEGETATION = false;
  *                        CharacterSystem (character), PlayerSystem (player)
  *  - Renderer          instanced, culled drawing of the render objects; ShadowRenderer for the sun's shadows
  *  - Hud               all the text on screen
+ *  - debug tools       fly mode, free camera, frozen culling, frustum lines (keys F1-F4, see handleKeys)
  * This class creates everything in the right order and runs the frame:
  *  updateUniformBuffer() (game logic + frame data) and then recordCommandBuffer() (GPU commands).
  */
@@ -69,6 +67,7 @@ class CGProject : public BaseProject {
 	ShadowRenderer shadows;			// pass 0: shadow map
 	RenderPass RP;					// pass 1: main pass (scene + text)
 	Hud hud;						// text on screen
+	DebugLines debugLines;			// frustum lines of the debug tools
     Texture Tvoid;					// Blank texture
     FrameUBO frameUbo{};			// data of the frame, shared by all the shaders
 
@@ -84,6 +83,20 @@ class CGProject : public BaseProject {
 	PlayerDebug playerDebug;		// CG_AUTOWALK / CG_PLAYERLOG (see PlayerDebug.hpp)
 	PlayerInput autoInput;			// input of the scripted walk in the current frame
 	bool night = false;			// current night state (the "nightAuto" lights follow it)
+
+	/* Debug tools, toggled with F1-F4 (initial state from the environment, see localInit):
+	 *  F1  fly mode: no gravity nor inertia, R/F move up/down; the player still collides (CG_FLY=1)
+	 *  F2  free camera: a camera detached from the player, which stands still; the scene is drawn from it
+	 *      but still culled with the player's camera (CG_FREECAM=1, or CG_FREECAM=x,y,z,yawDeg,pitchDeg)
+	 *  F3  frozen culling: the culling camera stops, keeping the visible set of that moment (CG_FREEZE=1)
+	 *  F4  frustum lines: the culling frustum (yellow, red when frozen), its footprint (magenta) and the shadow
+	 *      map's box (cyan), shown while the free camera or the frozen culling is on (on by default)
+	 *  F5  the faces of the culling frustum and of the shadow box filled with translucent color (on by default) */
+	bool flyMode = false;
+	bool showFrustumLines = true;
+	bool showFrustumFaces = true;
+	float footprintHeight = 0.0f;		// height of the footprint of the culling frustum (frozen with it)
+	std::string startFreeCam;		// applied at the first frame, when the player's camera is known
 
 	float ar;					// Aspect ratio
 
@@ -161,7 +174,8 @@ class CGProject : public BaseProject {
 		// Physics: the player's capsule at its spawn point (the transform of the player's entity),
 		// then the static colliders
 		glm::vec3 spawn = world.position(playerSystem.getEntity());
-		if(!physicsWorld.initialize(FLY_MODE)) fail("initializing the physics");
+		flyMode = getenv("CG_FLY") && getenv("CG_FLY")[0] == '1';
+		if(!physicsWorld.initialize(flyMode)) fail("initializing the physics");
 		physicsWorld.addCapsulePlayer(spawn);
 		if(!PhysicsSystem::init(world, assets, physicsWorld)) fail("creating the colliders");
 		if(playerFootIK.init(*playerSystem.getCharacter()->getSkeletalAnimation())) {
@@ -171,12 +185,15 @@ class CGProject : public BaseProject {
 			std::cout << "Foot IK: the player's skeleton has no Mixamo legs, disabled\n";
 		}
 
-        viewControls = new ViewControls(FLY_MODE, window, ar, physicsWorld, sunLightManager, spawn);
+        viewControls = new ViewControls(flyMode, window, ar, physicsWorld, sunLightManager, spawn);
+		debugLines.init(this);
 
         // Optional start-up configuration (useful for benchmarks and screenshots)
 		if(getenv("CG_SUN")) for(int i = atoi(getenv("CG_SUN")); i > 0; i--) nextSunLight();
 		if(getenv("CG_VIEW")) for(int i = atoi(getenv("CG_VIEW")); i > 0; i--) viewControls->nextViewMode();
 		playerDebug.init();
+		if(getenv("CG_FREECAM")) startFreeCam = getenv("CG_FREECAM");
+		if(getenv("CG_FREEZE") && getenv("CG_FREEZE")[0] == '1') viewControls->setCullingFrozen(true);
 	}
 
 	/* Next sun light; the "nightAuto" lights (torches) follow the transitions between day and night */
@@ -197,6 +214,7 @@ class CGProject : public BaseProject {
         techniques.createPipelines(&RP, shadows.renderPass());
 		renderer.pipelinesAndDescriptorSetsInit();
 		hud.pipelinesAndDescriptorSetsInit();
+		debugLines.pipelinesAndDescriptorSetsInit(&RP);
     }
 
 	void pipelinesAndDescriptorSetsCleanup() {
@@ -205,10 +223,12 @@ class CGProject : public BaseProject {
         RP.cleanup();
 		renderer.pipelinesAndDescriptorSetsCleanup();
 		hud.pipelinesAndDescriptorSetsCleanup();
+		debugLines.pipelinesAndDescriptorSetsCleanup();
 	}
 
 	void localCleanup() {
 		playerDebug.finish();
+		debugLines.localCleanup();
 		Tvoid.cleanup();
 		characterSystem.cleanup();
 		techniques.destroy();
@@ -229,6 +249,7 @@ class CGProject : public BaseProject {
 
 		RP.begin(commandBuffer, currentImage);
 		renderer.recordPass(commandBuffer, PASS_MAIN, (int)currentFrame);
+		debugLines.draw(commandBuffer, (int)currentFrame, viewControls->getViewPrj());
 		hud.draw(commandBuffer, (int)currentFrame);
         RP.end(commandBuffer);
         gpuTimestamp(commandBuffer, 2);		// section 2: main pass
@@ -249,6 +270,16 @@ class CGProject : public BaseProject {
 
 		// moves the view
 		float deltaT = GameLogic();
+		if(!startFreeCam.empty()) {
+			// CG_FREECAM: "1" starts from the player's camera, "x,y,z,yawDeg,pitchDeg" at that pose
+			float v[5];
+			if(sscanf(startFreeCam.c_str(), "%f,%f,%f,%f,%f", &v[0], &v[1], &v[2], &v[3], &v[4]) == 5) {
+				viewControls->setFreeCameraPose(glm::vec3(v[0], v[1], v[2]), v[3], v[4]);
+			} else {
+				viewControls->setFreeCamera(true);
+			}
+			startFreeCam.clear();
+		}
 		if(playerDebug.autoWalk()) playerSystem.handleInput(autoInput, deltaT);
 		else playerSystem.handleKeyActions(window, deltaT);
 
@@ -269,14 +300,34 @@ class CGProject : public BaseProject {
 
 		// ----- CHARACTERS: skeletal animation (joint matrices written in the Renderer) -----
 		characterSystem.updateAnimations(deltaT, world, renderer,
-				viewControls->getViewMode() == ViewMode::FIRST_PERSON ? playerSystem.getEntity() : NO_ENTITY);
+				viewControls->hidesPlayer() ? playerSystem.getEntity() : NO_ENTITY);
 		playerDebug.measure(deltaT, physicsWorld, world, *playerSystem.getCharacter());
 
 		// ----- RENDERING: moved entities, frame data upload, frustum culling of both passes -----
 		RenderSystem::sync(world, renderer);
-		const glm::mat4 cullMatrices[RENDER_PASSES] = {lightVP, viewPrj};
+		// The main pass is culled with the player's camera, which differs from viewPrj only with the debug tools
+		const glm::mat4 cullMatrices[RENDER_PASSES] = {lightVP, viewControls->getCullViewPrj()};
 		renderer.update((int)currentFrame, &frameUbo, cullMatrices, viewControls->getCameraPos());
 		shadows.update(renderer, sunLightManager.getIndex());
+
+		// ----- DEBUG LINES: what the culling uses, seen from the free camera or after freezing it -----
+		debugLines.clear();
+		if(showFrustumLines && (viewControls->isFreeCamera() || viewControls->isCullingFrozen())) {
+			const glm::vec3 cullColor = viewControls->isCullingFrozen() ? glm::vec3(1.0f, 0.15f, 0.1f) : glm::vec3(1.0f, 0.9f, 0.1f);
+			const glm::vec3 shadowColor(0.1f, 0.9f, 1.0f);
+			if(showFrustumFaces) {
+				// Translucent faces: the inside stays visible; they stop where they enter the scene
+				debugLines.addFrustumFaces(viewControls->getCullViewPrj(), cullColor, 0.12f);
+				debugLines.addFrustumFaces(lightVP, shadowColor, 0.06f);
+			}
+			debugLines.addFrustum(viewControls->getCullViewPrj(), cullColor);
+			// Its footprint just above the player's feet (magenta): where ground-level objects are inside.
+			// (The frustum's edges are in the air or underground: they do not mark where it cuts the ground.)
+			if(!viewControls->isCullingFrozen()) footprintHeight = physicsWorld.getPlayerPosition().y - physicsWorld.getPlayerHalfExtent() + 0.3f;
+			debugLines.addFrustumSlice(viewControls->getCullViewPrj(), footprintHeight, glm::vec3(1.0f, 0.2f, 1.0f));
+			debugLines.addFrustum(lightVP, shadowColor);
+		}
+		debugLines.upload((int)currentFrame);
 
 		// ----- TEXT ON SCREEN -----
 		auto nearestCharacter = characterSystem.getNearestCharacter(physicsWorld.getPlayerPosition());	// (position after the move)
@@ -302,6 +353,25 @@ class CGProject : public BaseProject {
 		});
 		handleKeyToggle(window, GLFW_KEY_2, debounce, curDebounce, [&]() {
 			viewControls->nextViewMode();
+		});
+
+		// Debug tools (see the members' comment)
+		handleKeyToggle(window, GLFW_KEY_F1, debounce, curDebounce, [&]() {
+			flyMode = !flyMode;
+			physicsWorld.setFlyMode(flyMode);
+			viewControls->setFlying(flyMode);
+		});
+		handleKeyToggle(window, GLFW_KEY_F2, debounce, curDebounce, [&]() {
+			viewControls->setFreeCamera(!viewControls->isFreeCamera());
+		});
+		handleKeyToggle(window, GLFW_KEY_F3, debounce, curDebounce, [&]() {
+			viewControls->setCullingFrozen(!viewControls->isCullingFrozen());
+		});
+		handleKeyToggle(window, GLFW_KEY_F4, debounce, curDebounce, [&]() {
+			showFrustumLines = !showFrustumLines;
+		});
+		handleKeyToggle(window, GLFW_KEY_F5, debounce, curDebounce, [&]() {
+			showFrustumFaces = !showFrustumFaces;
 		});
 
 		static int curAnim = 0;

@@ -25,6 +25,14 @@ enum class ViewMode {
  * Handles view mode switching, camera position, orientation, and movement logic.
  * Manages camera projection and world transformation matrices.
  * Integrates with physics for player movement and camera damping.
+ *
+ * Debug tools (see the toggles in main.cpp, and section 9 of the code walkthrough):
+ *  - FLY: the player ignores gravity and moves also vertically (R/F); it still collides.
+ *  - FREE CAMERA: a camera detached from the player, moved with the same controls. The player stands
+ *    still; the scene is DRAWN from the free camera, but still CULLED with the player's camera.
+ *  - FROZEN CULLING: the culling camera stops updating, so the visible set of that moment is kept.
+ * Hence two matrices: getViewPrj() (the camera the image is rendered from) and getCullViewPrj()
+ * (the player's camera, used for the frustum culling). Without the debug tools they are equal.
  */
 class ViewControls{
 public:
@@ -32,7 +40,7 @@ public:
     ViewControls(bool isFlying_, GLFWwindow* window_, const float& ar_,
 				 const PhysicsWorld& physicsWorld_, const SunLightManager& sunLightManager_, const glm::vec3 &spawn):
         isFlying(isFlying_), window(window_), ar(ar_), physicsWorld(physicsWorld_), sunLightManager(sunLightManager_),
-        dampedCamPos(spawn), moveDir(0.0f), playerPos(spawn), cameraPos(spawn) {
+        dampedCamPos(spawn), moveDir(0.0f), playerPos(spawn), cameraPos(spawn), renderCameraPos(spawn) {
 		if(getenv("CG_SIDECAM")) sideCamDist = (float)atof(getenv("CG_SIDECAM"));
 	}
 
@@ -54,8 +62,27 @@ public:
 	float getPlayerYaw() const {return playerYaw;}
     float getPitch() const {return pitch;}
     const glm::vec3& getMoveDir() const {return moveDir;}
-    const glm::mat4& getViewPrj() const {return ViewPrj;}
-    const glm::vec3& getCameraPos() const {return cameraPos;}
+    /** View-projection of the camera the image is rendered from (the free camera, when it is on) */
+    const glm::mat4& getViewPrj() const {return renderViewPrj;}
+    /** Position of the camera the image is rendered from (lighting, sky, transparency sorting) */
+    const glm::vec3& getCameraPos() const {return renderCameraPos;}
+    /** View-projection used for the frustum culling: the player's camera (frozen while frozen culling is on) */
+    const glm::mat4& getCullViewPrj() const {return cullViewPrj;}
+
+    // ---- debug tools (toggled from main.cpp)
+    bool isFlyingMode() const { return isFlying; }
+    void setFlying(bool f) { isFlying = f; }
+    bool isFreeCamera() const { return freeCam; }
+    /** Turns the free camera on (starting where the current camera is, looking the same way) or off */
+    void setFreeCamera(bool on);
+    /** Turns the free camera on at a given pose (angles in degrees; yaw 0 = looking towards -Z) */
+    void setFreeCameraPose(const glm::vec3 &pos, float yawDeg, float pitchDeg) {
+        freePos = pos; freeYaw = glm::radians(yawDeg); freePitch = glm::radians(pitchDeg); freeCam = true;
+    }
+    bool isCullingFrozen() const { return cullFrozen; }
+    void setCullingFrozen(bool frozen) { cullFrozen = frozen; }
+    /** The player's meshes must be hidden: first-person view, seen from the player's own eyes */
+    bool hidesPlayer() const { return viewMode == ViewMode::FIRST_PERSON && !freeCam; }
 	const std::string getViewModeStr();
 	const ViewMode getViewMode() { return viewMode; }
 
@@ -66,7 +93,7 @@ private:
 	 */
 	void updateViewPrj();
 
-    const bool isFlying;
+    bool isFlying;
     GLFWwindow* window;
     const float& ar;
     const PhysicsWorld& physicsWorld;
@@ -112,7 +139,24 @@ private:
     glm::vec3 playerPos;
 	float playerYaw = 0.0f;		// (was uninitialized: it happened to be 0)
 
-    // Final results per frame
+    // Final results per frame: the player's camera (the current view mode)...
     glm::mat4 ViewPrj;
     glm::vec3 cameraPos;
+    // ... the camera the image is rendered from, and the one used for culling
+    glm::mat4 renderViewPrj{1.0f};
+    glm::vec3 renderCameraPos;
+    glm::mat4 cullViewPrj{1.0f};
+
+    // Free camera (debug): position and orientation (yaw 0 = looking towards -Z, pitch > 0 = up)
+    bool freeCam = false;
+    glm::vec3 freePos{0.0f};
+    float freeYaw = 0.0f, freePitch = 0.0f;
+    const float freeSpeed = 10.0f;			// units per second (x4 with the run key)
+    const float freeFarPlane = 2000.0f;		// far enough to see the whole culling frustum (far plane 500)
+    bool cullFrozen = false;
+    bool cullValid = false;		// cullViewPrj has been computed at least once (frozen before the first frame)
+    void updateCullViewPrj() {
+        if(!cullFrozen || !cullValid) { cullViewPrj = ViewPrj; cullValid = true; }
+    }
+    void updateFreeCamera(float deltaT, glm::vec3 moveInput, glm::vec3 rotInput, bool isRunning);
 };
