@@ -44,6 +44,7 @@ public:
 	// Textures
 	int textureIndex(const std::string &id) const;			// -1 if unknown
 	Texture *texture(int i) const { return textures[i]; }
+	Texture *texture(const std::string &id) const;
 
 	// Materials
 	const Material *material(const std::string &id) const;	// nullptr if unknown

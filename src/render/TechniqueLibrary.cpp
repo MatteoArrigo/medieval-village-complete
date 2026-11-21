@@ -254,9 +254,21 @@ void TechniqueLibrary::init(BaseProject *bp, int nSunLights, bool sampleShadingV
 		T.passes[PASS_SHADOW] = {PshadowMap, {IMAGE_BLANK}};	// never discarded by the alpha test
 		T.passes[PASS_MAIN] = {Ptorches, {"flame"}};
 	}
-	// A slot left empty by a material uses the blank texture
+	// A slot left empty by a material uses a built-in texture that means "no effect" for that kind of slot:
+	//   normal maps (normal, mainNormal, detailNormal, normal0, ...)  @flatNormal  the surface's own normal
+	//   ambient occlusion (ao, aoHighPass)                              @white       no occlusion
+	//   anything else (albedo, specGloss, mask, ...)                    @black
 	for(TechniqueDef *T : techniques) {
-		T->slotDefaults.assign(T->textureSlots.size(), "void");
+		T->slotDefaults.clear();
+		for(const std::string &slot : T->textureSlots) {
+			if(slot.find("normal") != std::string::npos || slot.find("Normal") != std::string::npos) {
+				T->slotDefaults.push_back("@flatNormal");
+			} else if(slot.rfind("ao", 0) == 0) {
+				T->slotDefaults.push_back("@white");
+			} else {
+				T->slotDefaults.push_back("@black");
+			}
+		}
 	}
 }
 

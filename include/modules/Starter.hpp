@@ -270,6 +270,10 @@ struct Texture {
 	static const int maxImgs = 6;
 	
 	void createTextureImage(std::vector<std::string>files, VkFormat Fmt = VK_FORMAT_R8G8B8A8_SRGB);
+	/* Creates textureImage (with its mip chain) from pixels already in memory: imgs layers (1, or 6 for a
+	 * cube map) of width x height RGBA pixels, 4 bytes each. The pixels are only read: the caller keeps
+	 * ownership of them, and may free them as soon as this returns (they are copied to a staging buffer). */
+	void uploadPixels(const stbi_uc *const *layers, int width, int height, VkFormat Fmt);
 	void createTextureImageView(VkFormat Fmt = VK_FORMAT_R8G8B8A8_SRGB);
 	void createTextureSampler(VkFilter magFilter = VK_FILTER_LINEAR,
 							 VkFilter minFilter = VK_FILTER_LINEAR,
@@ -282,6 +286,9 @@ struct Texture {
 							);
 
 	void init(BaseProject *bp, std::string file, VkFormat Fmt = VK_FORMAT_R8G8B8A8_SRGB, bool initSampler = true);
+	/* A 1x1 texture of a single color (r, g, b, a in 0..255), created from memory: no file. With a single
+	 * texel, every UV reads the same color. UNORM by default, which is required for data such as normals. */
+	void initFromPixel(BaseProject *bp, const glm::u8vec4 &rgba, VkFormat Fmt = VK_FORMAT_R8G8B8A8_UNORM, bool initSampler = true);
 	void initCubic(BaseProject *bp, std::vector<std::string>, VkFormat Fmt = VK_FORMAT_R8G8B8A8_SRGB);
 	VkDescriptorImageInfo getViewAndSampler();
 	void cleanup();
@@ -3348,10 +3355,15 @@ void Texture::createTextureImage(std::vector<std::string>files, VkFormat Fmt) {
 		}
 	}
 	
-	VkDeviceSize imageSize = texWidth * texHeight * 4;
-	VkDeviceSize totalImageSize = texWidth * texHeight * 4 * imgs;
+	uploadPixels(pixels, texWidth, texHeight, Fmt);
+	for(int i = 0; i < imgs; i++) stbi_image_free(pixels[i]);
+}
+
+void Texture::uploadPixels(const stbi_uc *const *layers, int width, int height, VkFormat Fmt) {
+	VkDeviceSize imageSize = width * height * 4;
+	VkDeviceSize totalImageSize = width * height * 4 * imgs;
 	mipLevels = static_cast<uint32_t>(std::floor(
-					std::log2(std::max(texWidth, texHeight)))) + 1;
+					std::log2(std::max(width, height)))) + 1;
 	
 	VkBuffer stagingBuffer;
 	VkDeviceMemory stagingBufferMemory;
@@ -3363,8 +3375,7 @@ void Texture::createTextureImage(std::vector<std::string>files, VkFormat Fmt) {
 	void* data;
 	vkMapMemory(BP->device, stagingBufferMemory, 0, totalImageSize, 0, &data);
 	for(int i = 0; i < imgs; i++) {
-		memcpy(static_cast<char *>(data) + imageSize * i, pixels[i], static_cast<size_t>(imageSize));
-		stbi_image_free(pixels[i]);
+		memcpy(static_cast<char *>(data) + imageSize * i, layers[i], static_cast<size_t>(imageSize));
 	}
 	vkUnmapMemory(BP->device, stagingBufferMemory);
 	
@@ -3374,7 +3385,7 @@ void Texture::createTextureImage(std::vector<std::string>files, VkFormat Fmt) {
 		throw std::runtime_error("texture image format does not support linear blitting!");
 	}
 	
-	BP->createImage(texWidth, texHeight, mipLevels, imgs, VK_SAMPLE_COUNT_1_BIT, Fmt, VK_IMAGE_TILING_OPTIMAL,
+	BP->createImage(width, height, mipLevels, imgs, VK_SAMPLE_COUNT_1_BIT, Fmt, VK_IMAGE_TILING_OPTIMAL,
 					VK_IMAGE_USAGE_TRANSFER_SRC_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT | VK_IMAGE_USAGE_SAMPLED_BIT,
 					imgs == 6 ? VK_IMAGE_CREATE_CUBE_COMPATIBLE_BIT : 0, VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT,
 					textureImage, textureImageMemory);
@@ -3400,7 +3411,7 @@ void Texture::createTextureImage(std::vector<std::string>files, VkFormat Fmt) {
 	};
 	VkBufferImageCopy region{
 		.imageSubresource = {.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT, .mipLevel = 0, .baseArrayLayer = 0, .layerCount = (uint32_t)imgs},
-		.imageExtent      = {(uint32_t)texWidth, (uint32_t)texHeight, 1}
+		.imageExtent      = {(uint32_t)width, (uint32_t)height, 1}
 	};
 
 	// Recorded in the current upload batch if there is one (BaseProject::beginUploadBatch), else submitted
@@ -3408,7 +3419,7 @@ void Texture::createTextureImage(std::vector<std::string>files, VkFormat Fmt) {
 	VkCommandBuffer cb = BP->uploadCommandBuffer();
 	vkCmdPipelineBarrier(cb, VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT, 0, 0, nullptr, 0, nullptr, 1, &barrier);
 	vkCmdCopyBufferToImage(cb, stagingBuffer, textureImage, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &region);
-	BP->recordGenerateMipmaps(cb, textureImage, Fmt, texWidth, texHeight, mipLevels, imgs);
+	BP->recordGenerateMipmaps(cb, textureImage, Fmt, width, height, mipLevels, imgs);
 	BP->uploadRecorded(cb, stagingBuffer, stagingBufferMemory, totalImageSize);
 }
 
@@ -3442,7 +3453,6 @@ void Texture::createTextureSampler(VkFilter magFilter, VkFilter minFilter, VkSam
 }
 	
 
-
 void Texture::init(BaseProject *bp, std::string file, VkFormat Fmt, bool initSampler) {
 	BP = bp;
 	imgs = 1;
@@ -3453,6 +3463,17 @@ void Texture::init(BaseProject *bp, std::string file, VkFormat Fmt, bool initSam
 	}
 }
 
+void Texture::initFromPixel(BaseProject *bp, const glm::u8vec4 &rgba, VkFormat Fmt, bool initSampler) {
+	BP = bp;
+	imgs = 1;
+	const stbi_uc pixel[4] = {rgba.r, rgba.g, rgba.b, rgba.a};	// on the stack: uploadPixels copies it
+	const stbi_uc *layers[1] = {pixel};
+	uploadPixels(layers, 1, 1, Fmt);
+	createTextureImageView(Fmt);
+	if(initSampler) {
+		createTextureSampler();
+	}
+}
 
 void Texture::initCubic(BaseProject *bp, std::vector<std::string>files, VkFormat Fmt) {
 	if(files.size() != 6) {

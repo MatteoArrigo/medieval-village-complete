@@ -68,7 +68,6 @@ class CGProject : public BaseProject {
 	RenderPass RP;					// pass 1: main pass (scene + text)
 	Hud hud;						// text on screen
 	DebugLines debugLines;			// frustum lines of the debug tools
-    Texture Tvoid;					// Blank texture
     FrameUBO frameUbo{};			// data of the frame, shared by all the shaders
 
 	// --- SYSTEMS AND GAME LOGIC ---
@@ -134,8 +133,6 @@ class CGProject : public BaseProject {
 	}
 
 	void localInit() {
-        Tvoid.init(this, "assets/textures/void.png", VK_FORMAT_R8G8B8A8_SRGB, VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT);
-
         // --------- RENDER PASSES AND TECHNIQUES ---------
         shadows.init(this);
         RP.init(this);	// default: color with MSAA + depth, resolved on the swap chain
@@ -161,7 +158,7 @@ class CGProject : public BaseProject {
             .globalDSL          = techniques.globalLayout(),
             .frameUBOSize       = sizeof(FrameUBO),
             .maxJointsPerObject = MAX_JOINTS,
-            .blankTexture       = &Tvoid,
+            .blankTexture       = assets.texture("@black"),
             .shadowMap          = shadows.shadowMap()
         });
         RenderSystem::init(world, assets, renderer);	// needs the light indices
@@ -229,7 +226,6 @@ class CGProject : public BaseProject {
 	void localCleanup() {
 		playerDebug.finish();
 		debugLines.localCleanup();
-		Tvoid.cleanup();
 		characterSystem.cleanup();
 		techniques.destroy();
 		shadows.destroy();

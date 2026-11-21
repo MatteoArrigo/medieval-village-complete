@@ -54,32 +54,54 @@ int AssetLibrary::load(BaseProject *bp, const nlohmann::json &js, const Techniqu
 		Texture::predecode(files);
 		auto t1 = std::chrono::high_resolution_clock::now();
 		std::cout << "Decoded " << files.size() << " texture files in "
-				  << std::chrono::duration<double>(t1 - t0).count() << " s\n";
+		<< std::chrono::duration<double>(t1 - t0).count() << " s\n";
 	}
-	// The GPU uploads are recorded in batches, without waiting for each texture (see beginUploadBatch)
-	auto tu0 = std::chrono::high_resolution_clock::now();
-	bp->beginUploadBatch();
-	for(const auto &t : js["textures"]) {
-		std::string id = t["id"];
-		std::string fmt = t["format"];
-		auto *T = new Texture();
-		if(fmt[0] == 'C') {
-			T->init(bp, t["texture"]);								// color: sRGB
-		} else if(fmt[0] == 'D') {
-			T->init(bp, t["texture"], VK_FORMAT_R8G8B8A8_UNORM);	// data: linear
-		} else {
-			std::cout << "Texture " << id << ": unknown format " << fmt << "\n";
-			bp->endUploadBatch();
-			return 1;
+	{
+		// The GPU uploads are recorded in batches, without waiting for each texture (see beginUploadBatch)
+		auto tu0 = std::chrono::high_resolution_clock::now();
+		bp->beginUploadBatch();
+
+		// Built-in textures, created from memory (no file). Their ids start with '@', which scene.json may not use.
+		//  @black, @white   constant colors (alpha 255)
+		//  @flatNormal      "no normal map": the tangent-space normal (0, 0, 1), stored as 0.5 * n + 0.5
+		const std::pair<const char *, glm::u8vec4> builtins[] = {
+			{"@black",      {0, 0, 0, 255}},
+			{"@white",      {255, 255, 255, 255}},
+			{"@flatNormal", {128, 128, 255, 255}},
+		};
+		Texture *T;
+		for(const auto &[id, rgba] : builtins) {
+			T = new Texture();
+			T->initFromPixel(bp, rgba);
+			textureIds[id] = (int)textures.size();
+			textures.push_back(T);
 		}
-		textureIds[id] = (int)textures.size();
-		textures.push_back(T);
+
+		for(const auto &t : js["textures"]) {
+			std::string id = t["id"];
+			if(!id.empty() && id[0] == '@') {
+				std::cout << "Texture " << id << ": id cannot start with @ (reserved built-ins / specials)" << std::endl;
+				bp->endUploadBatch();
+				return 1;
+			}
+			std::string fmt = t["format"];
+			T = new Texture();
+			if(fmt[0] == 'C') T->init(bp, t["texture"]);								// color: sRGB
+			else if(fmt[0] == 'D') T->init(bp, t["texture"], VK_FORMAT_R8G8B8A8_UNORM);	// data: linear
+			else {
+				std::cout << "Texture " << id << ": unknown format " << fmt << "\n";
+				bp->endUploadBatch();
+				return 1;
+			}
+			textureIds[id] = (int)textures.size();
+			textures.push_back(T);
+		}
+		bp->endUploadBatch();
+		std::cout << "Created and uploaded " << textures.size() << " textures in "
+				<< std::chrono::duration<double>(std::chrono::high_resolution_clock::now() - tu0).count() << " s\n";
+		Texture::clearDecodedCache();
+		std::cout << "Textures: " << textures.size() << "\n";
 	}
-	bp->endUploadBatch();
-	std::cout << "Created and uploaded " << textures.size() << " textures in "
-			  << std::chrono::duration<double>(std::chrono::high_resolution_clock::now() - tu0).count() << " s\n";
-	Texture::clearDecodedCache();
-	std::cout << "Textures: " << textures.size() << "\n";
 
 	// ---- MATERIALS (they need the textures)
 	if(js.contains("materials")) {
@@ -213,6 +235,10 @@ int AssetLibrary::modelIndex(const std::string &id) const {
 int AssetLibrary::textureIndex(const std::string &id) const {
 	auto it = textureIds.find(id);
 	return it == textureIds.end() ? -1 : it->second;
+}
+Texture* AssetLibrary::texture(const std::string &id) const {
+	int idx = textureIndex(id);
+	return idx!=-1 ? textures[idx] : nullptr;
 }
 
 const Material *AssetLibrary::material(const std::string &id) const {
