@@ -82,6 +82,7 @@ class CGProject : public BaseProject {
 	PlayerDebug playerDebug;		// CG_AUTOWALK / CG_PLAYERLOG (see PlayerDebug.hpp)
 	PlayerInput autoInput;			// input of the scripted walk in the current frame
 	bool night = false;			// current night state (the "nightAuto" lights follow it)
+	std::shared_ptr<Character> lastCharInteracted = nullptr;
 
 	/* Debug tools, toggled with F1-F4 (initial state from the environment, see localInit):
 	 *  F1  fly mode: no gravity nor inertia, R/F move up/down; the player still collides (CG_FLY=1)
@@ -295,8 +296,7 @@ class CGProject : public BaseProject {
         lights.fill(world, frameUbo, time);
 
 		// ----- CHARACTERS: skeletal animation (joint matrices written in the Renderer) -----
-		characterSystem.updateAnimations(deltaT, world, renderer,
-				viewControls->hidesPlayer() ? playerSystem.getEntity() : NO_ENTITY);
+		characterSystem.updateAnimations(deltaT, world, renderer, viewControls->hidesPlayer() ? playerSystem.getEntity() : NO_ENTITY);
 		playerDebug.measure(deltaT, physicsWorld, world, *playerSystem.getCharacter());
 
 		// ----- RENDERING: moved entities, frame data upload, frustum culling of both passes -----
@@ -333,8 +333,6 @@ class CGProject : public BaseProject {
 				   nearestCharacter ? &nearName : nullptr,
 				   interactions.isNearInteractable() ? &interactionLabel : nullptr);
     }
-
-	std::shared_ptr<Character> lastCharInteracted = nullptr;
 
 	/* Command keys (debounced: one action per key press) */
 	void handleKeys(const glm::vec3 &playerPos) {
