@@ -17,10 +17,10 @@
 *   and white for points farther away.
  *
  * The light's view-projection matrix comes from the frame uniforms, the model matrix from the
- * per-object data (see common.glsl)
+ * per-object data (see lib/common.glsl)
  */
 
-#include "common.glsl"
+#include "../lib/common.glsl"
 
 // VDTan vertex shader
 layout(location = 0) in vec3 inPosition;

@@ -10,7 +10,16 @@
  *   binding 4: Materials[] - packed parameters of every material (see TechniqueLibrary.cpp for the
  *                            meaning of p[0], p[1] in each technique)
  * Set 1 is the material: the textures of the technique (see each fragment shader).
+ *
+ * Other shared files: lib/surface.glsl (vertex -> fragment interface of the lit surfaces), lib/skinning.glsl
+ * (skinned meshes), lib/lighting.glsl (shadows, normal mapping, BRDF terms, light loop).
+ * Every file in lib/ has an include guard and includes the files it depends on, so a shader can
+ * include any of them, in any order. Shaders include them with paths relative to their own folder
+ * ("../lib/common.glsl").
  */
+
+#ifndef COMMON_GLSL
+#define COMMON_GLSL
 
 #define MAX_POINT_LIGHTS 20
 #define N_SUNLIGHTS 4
@@ -66,3 +75,18 @@ layout(std430, set = 0, binding = 4) readonly buffer MaterialsBuffer {
 
 // Index of the object drawn by the current instance (vertex shader only)
 #define OBJECT_INDEX (visible[gl_InstanceIndex])
+
+// Index of the current sun light (selects the sky and the environment textures)
+#define SUN_INDEX (frame.iparams.x)
+
+const float PI = 3.14159265359;
+
+// Texture coordinates of a direction in an equirectangular (latitude-longitude) map: u from the
+// angle around the Y axis, v from the elevation above the XZ plane
+vec2 dirToEquirectUV(vec3 dir) {
+    float yaw = -(atan(dir.x, dir.z) / (2.0 * PI) + 0.5);
+    float pitch = -(atan(dir.y, length(dir.xz)) / PI + 0.5);
+    return vec2(yaw, pitch);
+}
+
+#endif

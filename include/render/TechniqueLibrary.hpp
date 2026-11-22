@@ -45,7 +45,7 @@ struct TechniquePass {
 	std::vector<std::string> images;
 };
 
-/* A material parameter, packed in the 16 floats of the material data (see common.glsl, MaterialData) */
+/* A material parameter, packed in the 16 floats of the material data (see lib/common.glsl, MaterialData) */
 struct TechniqueParam {
 	std::string name;				// name used in scene.json ("params" of a material)
 	int offset;						// first float (0..15): p[offset / 4][offset % 4]

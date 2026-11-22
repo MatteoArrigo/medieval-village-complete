@@ -70,15 +70,6 @@ void TechniqueLibrary::init(BaseProject *bp, int nSunLights, bool sampleShadingV
 	DescriptorSetLayout *DSLmatShadow = addLayout({
 		{.binding = 0, .type = TEX, .flags = FS}		// albedo, for the alpha test
 	});
-	DescriptorSetLayout *DSLmatChar = addLayout({
-		{.binding = 0, .type = TEX, .flags = FS}
-	});
-	DescriptorSetLayout *DSLmatCharPbr = addLayout({
-		{.binding = 0, .type = TEX, .flags = FS},
-		{.binding = 1, .type = TEX, .flags = FS},
-		{.binding = 2, .type = TEX, .flags = FS},
-		{.binding = 3, .type = TEX, .flags = FS}
-	});
 	DescriptorSetLayout *DSLmatSkybox = addLayout({
 		{.binding = 0, .type = TEX, .flags = FS, .count = nSunLights}
 	});
@@ -102,18 +93,12 @@ void TechniqueLibrary::init(BaseProject *bp, int nSunLights, bool sampleShadingV
 		{.binding = 0, .type = TEX, .flags = FS},
 		{.binding = 1, .type = TEX, .flags = FS}
 	});
-	DescriptorSetLayout *DSLmatBuildings = addLayout({
+	DescriptorSetLayout *DSLmatSpecGloss = addLayout({		// albedo, normal, specGloss, ao, shadow map
 		{.binding = 0, .type = TEX, .flags = FS},
 		{.binding = 1, .type = TEX, .flags = FS},
 		{.binding = 2, .type = TEX, .flags = FS},
 		{.binding = 3, .type = TEX, .flags = FS},
 		{.binding = 4, .type = TEX, .flags = FS}
-	});
-	DescriptorSetLayout *DSLmatProps = addLayout({
-		{.binding = 0, .type = TEX, .flags = FS},
-		{.binding = 1, .type = TEX, .flags = FS},
-		{.binding = 2, .type = TEX, .flags = FS},
-		{.binding = 3, .type = TEX, .flags = FS}
 	});
 	DescriptorSetLayout *DSLmatTorches = addLayout({
 		{.binding = 0, .type = TEX, .flags = FS}
@@ -153,32 +138,39 @@ void TechniqueLibrary::init(BaseProject *bp, int nSunLights, bool sampleShadingV
 
 	// --------- PIPELINES ---------
 	// Set 0 is always DSLglobal, set 1 is the material of the technique in that pass
-	Pipeline *PshadowMap = addPipeline(PASS_SHADOW, VDtan, "shaders/shadowMapShader.vert.spv", "shaders/shadowMapShader.frag.spv", {DSLglobal, DSLmatShadow});
+	Pipeline *PshadowMap = addPipeline(PASS_SHADOW, VDtan, "shaders/shadow/rigid.vert.spv", "shaders/shadow/alphaTest.frag.spv", {DSLglobal, DSLmatShadow});
 	PshadowMap->setCompareOp(VK_COMPARE_OP_LESS_OR_EQUAL);
-	Pipeline *PshadowMapChar = addPipeline(PASS_SHADOW, VDchar, "shaders/shadowMapShaderChar.vert.spv", "shaders/shadowMapShader.frag.spv", {DSLglobal, DSLmatShadow});
-	PshadowMapChar->setCompareOp(VK_COMPARE_OP_LESS_OR_EQUAL);
+	Pipeline *PshadowMapSkinned = addPipeline(PASS_SHADOW, VDchar, "shaders/shadow/skinned.vert.spv", "shaders/shadow/alphaTest.frag.spv", {DSLglobal, DSLmatShadow});
+	PshadowMapSkinned->setCompareOp(VK_COMPARE_OP_LESS_OR_EQUAL);
 
-	Pipeline *Pskybox = addPipeline(PASS_MAIN, VDpos, "shaders/SkyBoxShader.vert.spv", "shaders/SkyBoxShader.frag.spv", {DSLglobal, DSLmatSkybox});
+	Pipeline *Pskybox = addPipeline(PASS_MAIN, VDpos, "shaders/environment/sky.vert.spv", "shaders/environment/sky.frag.spv", {DSLglobal, DSLmatSkybox});
 	Pskybox->setCompareOp(VK_COMPARE_OP_LESS_OR_EQUAL);	// the sky is at depth 1.0, the clear value
-	Pipeline *Pchar = addPipeline(PASS_MAIN, VDchar, "shaders/CharacterVertex.vert.spv", "shaders/CharacterCookTorrance.frag.spv", {DSLglobal, DSLmatChar});
-	Pipeline *PcharPbr = addPipeline(PASS_MAIN, VDchar, "shaders/CharacterVertex.vert.spv", "shaders/CharacterPBR_MR.frag.spv", {DSLglobal, DSLmatCharPbr});
-	Pipeline *Pbuildings = addPipeline(PASS_MAIN, VDtan, "shaders/GeneralPBR.vert.spv", "shaders/BuildingPBR.frag.spv", {DSLglobal, DSLmatBuildings});
-	Pipeline *Pprops = addPipeline(PASS_MAIN, VDtan, "shaders/GeneralPBR.vert.spv", "shaders/PropsPBR.frag.spv", {DSLglobal, DSLmatProps});
-	Pipeline *Pterrain = addPipeline(PASS_MAIN, VDtan, "shaders/TerrainShader.vert.spv", "shaders/TerrainShader.frag.spv", {DSLglobal, DSLmatTerrain});
-	Pipeline *Ptorches = addPipeline(PASS_MAIN, VDtan, "shaders/GeneralPBR.vert.spv", "shaders/TorchPinShader.frag.spv", {DSLglobal, DSLmatTorches});
-	Pipeline *Pgrass = addPipeline(PASS_MAIN, VDtan, "shaders/GrassShader.vert.spv", "shaders/GrassShader.frag.spv", {DSLglobal, DSLmatGrass});
+	// The same fragment shader for rigid and skinned meshes: surface/rigid.vert and surface/skinned.vert have the same outputs
+	Pipeline *PspecGloss = addPipeline(PASS_MAIN, VDtan, "shaders/surface/rigid.vert.spv", "shaders/surface/specGloss.frag.spv", {DSLglobal, DSLmatSpecGloss});
+	Pipeline *PspecGlossSkinned = addPipeline(PASS_MAIN, VDchar, "shaders/surface/skinned.vert.spv", "shaders/surface/specGloss.frag.spv", {DSLglobal, DSLmatSpecGloss});
+	Pipeline *Pterrain = addPipeline(PASS_MAIN, VDtan, "shaders/surface/rigid.vert.spv", "shaders/surface/terrain.frag.spv", {DSLglobal, DSLmatTerrain});
+	Pipeline *Ptorches = addPipeline(PASS_MAIN, VDtan, "shaders/surface/rigid.vert.spv", "shaders/surface/torchFlame.frag.spv", {DSLglobal, DSLmatTorches});
+	Pipeline *Pgrass = addPipeline(PASS_MAIN, VDtan, "shaders/surface/grass.vert.spv", "shaders/surface/grass.frag.spv", {DSLglobal, DSLmatGrass});
 	Pgrass->setSampleShading(sampleShadingVegetation);
-	Pipeline *Pwater = addPipeline(PASS_MAIN, VDnormUV, "shaders/WaterShader.vert.spv", "shaders/WaterShader.frag.spv", {DSLglobal, DSLmatWater});
+	Pipeline *Pwater = addPipeline(PASS_MAIN, VDnormUV, "shaders/environment/water.vert.spv", "shaders/environment/water.frag.spv", {DSLglobal, DSLmatWater});
 	Pwater->setTransparency(true);
 
 	// --------- TECHNIQUES (the registry used by the materials) ---------
-	// Parameters of the specular-glossiness materials, packed as in the shaders (see common.glsl):
+	// Specular-glossiness techniques (surface/specGloss.frag): same textures and parameters, packed as in the shader:
 	//   p[0] = (diffuseFactor.rgb, glossinessFactor), p[1] = (specularFactor.rgb, aoFactor)
-	const std::vector<TechniqueParam> specGlossParams = {
-		{"diffuseFactor", 0, 3, {1.0f, 1.0f, 1.0f}},
-		{"glossinessFactor", 3, 1, {0.5f}},
-		{"specularFactor", 4, 3, {1.0f, 1.0f, 1.0f}},
-		{"aoFactor", 7, 1, {0.5f}},
+	auto addSpecGloss = [&](const std::string &name, bool skinned) {
+		TechniqueDef &T = add(name, RenderQueue::Opaque, skinned ? VDchar : VDtan);
+		T.textureSlots = {"albedo", "normal", "specGloss", "ao"};
+		T.params = {
+			{"diffuseFactor", 0, 3, {1.0f, 1.0f, 1.0f}},
+			{"glossinessFactor", 3, 1, {0.5f}},
+			{"specularFactor", 4, 3, {1.0f, 1.0f, 1.0f}},
+			{"aoFactor", 7, 1, {0.5f}},
+		};
+		T.passes[PASS_SHADOW] = {skinned ? PshadowMapSkinned : PshadowMap, {"albedo"}};
+		T.passes[PASS_MAIN] = {skinned ? PspecGlossSkinned : PspecGloss, {"albedo", "normal", "specGloss", "ao", IMAGE_SHADOW_MAP}};
+		T.skinned = skinned;
+		T.cullable = !skinned;		// the extent of a skinned mesh depends on the animation
 	};
 	std::vector<std::string> skySlots, waterSlots = {"normal0", "normal1"};
 	for(int i = 0; i < nSunLights; i++) {
@@ -186,23 +178,7 @@ void TechniqueLibrary::init(BaseProject *bp, int nSunLights, bool sampleShadingV
 		waterSlots.push_back("env" + std::to_string(i));
 	}
 
-	{
-		TechniqueDef &T = add("CharCookTorrance", RenderQueue::Opaque, VDchar);
-		T.textureSlots = {"albedo"};
-		T.passes[PASS_SHADOW] = {PshadowMapChar, {"albedo"}};
-		T.passes[PASS_MAIN] = {Pchar, {"albedo"}};
-		T.skinned = true;
-		T.cullable = false;
-	}
-	{
-		TechniqueDef &T = add("CharPBR", RenderQueue::Opaque, VDchar);
-		T.textureSlots = {"diffuse", "normal", "specular"};
-		T.params = {{"metallicFactor", 3, 1, {0.5f}}, {"roughnessFactor", 7, 1, {0.5f}}};
-		T.passes[PASS_SHADOW] = {PshadowMapChar, {"diffuse"}};
-		T.passes[PASS_MAIN] = {PcharPbr, {"diffuse", "normal", "specular", IMAGE_SHADOW_MAP}};
-		T.skinned = true;
-		T.cullable = false;		// the extent of a skinned mesh depends on the animation
-	}
+	addSpecGloss("CharPBR", true);
 	{
 		// Sky queue: drawn after the opaque objects, it only fills the pixels they left empty
 		TechniqueDef &T = add("SkyBox", RenderQueue::Sky, VDpos);
@@ -232,22 +208,10 @@ void TechniqueLibrary::init(BaseProject *bp, int nSunLights, bool sampleShadingV
 		T.textureSlots = {"albedo", "normal"};
 		T.passes[PASS_SHADOW] = {PshadowMap, {"albedo"}};
 		T.passes[PASS_MAIN] = {Pgrass, {"albedo", "normal"}};
-		T.cullMargin = 0.2f;	// the wind moves the vertices up to 0.2 units (see GrassShader.vert)
+		T.cullMargin = 0.2f;	// the wind moves the vertices up to 0.2 units (see surface/grass.vert)
 	}
-	{
-		TechniqueDef &T = add("Buildings", RenderQueue::Opaque, VDtan);
-		T.textureSlots = {"albedo", "normal", "specGloss", "ao"};
-		T.params = specGlossParams;
-		T.passes[PASS_SHADOW] = {PshadowMap, {"albedo"}};
-		T.passes[PASS_MAIN] = {Pbuildings, {"albedo", "normal", "specGloss", "ao", IMAGE_SHADOW_MAP}};
-	}
-	{
-		TechniqueDef &T = add("Props", RenderQueue::Opaque, VDtan);
-		T.textureSlots = {"albedo", "normal", "specGloss", "ao"};
-		T.params = specGlossParams;
-		T.passes[PASS_SHADOW] = {PshadowMap, {"albedo"}};
-		T.passes[PASS_MAIN] = {Pprops, {"albedo", "normal", "specGloss", "ao"}};
-	}
+	addSpecGloss("Buildings", false);
+	addSpecGloss("Props", false);
 	{
 		TechniqueDef &T = add("Torches", RenderQueue::Opaque, VDtan);
 		T.textureSlots = {"flame"};

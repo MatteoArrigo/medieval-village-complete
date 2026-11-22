@@ -64,18 +64,23 @@ if(WIN32)
     target_include_directories(${PROJECT_NAME} PRIVATE ${CMAKE_SOURCE_DIR}/include)
 
     # === Shader Compilation ===
-    file(MAKE_DIRECTORY ${CMAKE_BINARY_DIR}/shaders)
-    file(GLOB GLSL_SOURCE_FILES "${CMAKE_SOURCE_DIR}/shaders/*.vert" "${CMAKE_SOURCE_DIR}/shaders/*.frag")
+    # shaders/<folder>/<name>.<stage> is compiled to build/shaders/<folder>/<name>.<stage>.spv; the
+    # includes (shaders/lib/*.glsl) are not compiled on their own, but every shader depends on them.
+    # CONFIGURE_DEPENDS: adding or removing a shader reconfigures automatically at the next build
+    file(GLOB_RECURSE GLSL_SOURCE_FILES CONFIGURE_DEPENDS "${CMAKE_SOURCE_DIR}/shaders/*.vert" "${CMAKE_SOURCE_DIR}/shaders/*.frag")
+    file(GLOB_RECURSE GLSL_INCLUDE_FILES CONFIGURE_DEPENDS "${CMAKE_SOURCE_DIR}/shaders/*.glsl")
 
     set(SPIRV_BINARY_FILES "")
     foreach(GLSL ${GLSL_SOURCE_FILES})
-        get_filename_component(FILE_NAME ${GLSL} NAME)
-        set(SPV_FILE ${CMAKE_BINARY_DIR}/shaders/${FILE_NAME}.spv)
+        file(RELATIVE_PATH SHADER_PATH ${CMAKE_SOURCE_DIR}/shaders ${GLSL})
+        set(SPV_FILE ${CMAKE_BINARY_DIR}/shaders/${SHADER_PATH}.spv)
+        get_filename_component(SPV_DIR ${SPV_FILE} DIRECTORY)
+        file(MAKE_DIRECTORY ${SPV_DIR})
 
         add_custom_command(
                 OUTPUT ${SPV_FILE}
                 COMMAND ${GLSLANG_VALIDATOR} -V ${GLSL} -o ${SPV_FILE}
-                DEPENDS ${GLSL} ${CMAKE_SOURCE_DIR}/shaders/common.glsl
+                DEPENDS ${GLSL} ${GLSL_INCLUDE_FILES}
                 COMMENT "Compiling shader: ${GLSL}"
                 VERBATIM
         )
@@ -86,8 +91,6 @@ if(WIN32)
     add_custom_target(Shaders DEPENDS ${SPIRV_BINARY_FILES})
     add_dependencies(${PROJECT_NAME} Shaders)
 
-    file(GLOB SHADER_SPV_FILES "${CMAKE_SOURCE_DIR}/shaders/*.spv")
-    file(COPY ${SHADER_SPV_FILES} DESTINATION ${CMAKE_BINARY_DIR}/shaders)
     file(COPY ${CMAKE_SOURCE_DIR}/assets/textures DESTINATION ${CMAKE_BINARY_DIR}/assets)
     file(COPY ${CMAKE_SOURCE_DIR}/assets/models DESTINATION ${CMAKE_BINARY_DIR}/assets)
     configure_file(${CMAKE_SOURCE_DIR}/assets/scene.json ${CMAKE_BINARY_DIR}/assets/scene.json COPYONLY)
@@ -138,18 +141,23 @@ elseif(UNIX AND NOT APPLE)
     target_include_directories(${PROJECT_NAME} PRIVATE ${CMAKE_SOURCE_DIR}/include)
 
     # === Shader Compilation ===
-    file(MAKE_DIRECTORY ${CMAKE_BINARY_DIR}/shaders)
-    file(GLOB GLSL_SOURCE_FILES "${CMAKE_SOURCE_DIR}/shaders/*.vert" "${CMAKE_SOURCE_DIR}/shaders/*.frag")
+    # shaders/<folder>/<name>.<stage> is compiled to build/shaders/<folder>/<name>.<stage>.spv; the
+    # includes (shaders/lib/*.glsl) are not compiled on their own, but every shader depends on them.
+    # CONFIGURE_DEPENDS: adding or removing a shader reconfigures automatically at the next build
+    file(GLOB_RECURSE GLSL_SOURCE_FILES CONFIGURE_DEPENDS "${CMAKE_SOURCE_DIR}/shaders/*.vert" "${CMAKE_SOURCE_DIR}/shaders/*.frag")
+    file(GLOB_RECURSE GLSL_INCLUDE_FILES CONFIGURE_DEPENDS "${CMAKE_SOURCE_DIR}/shaders/*.glsl")
 
     set(SPIRV_BINARY_FILES "")
     foreach(GLSL ${GLSL_SOURCE_FILES})
-        get_filename_component(FILE_NAME ${GLSL} NAME)
-        set(SPV_FILE ${CMAKE_BINARY_DIR}/shaders/${FILE_NAME}.spv)
+        file(RELATIVE_PATH SHADER_PATH ${CMAKE_SOURCE_DIR}/shaders ${GLSL})
+        set(SPV_FILE ${CMAKE_BINARY_DIR}/shaders/${SHADER_PATH}.spv)
+        get_filename_component(SPV_DIR ${SPV_FILE} DIRECTORY)
+        file(MAKE_DIRECTORY ${SPV_DIR})
 
         add_custom_command(
                 OUTPUT ${SPV_FILE}
                 COMMAND glslangValidator -V ${GLSL} -o ${SPV_FILE}
-                DEPENDS ${GLSL} ${CMAKE_SOURCE_DIR}/shaders/common.glsl
+                DEPENDS ${GLSL} ${GLSL_INCLUDE_FILES}
                 COMMENT "Compiling shader: ${GLSL}"
                 VERBATIM
         )
@@ -160,8 +168,6 @@ elseif(UNIX AND NOT APPLE)
     add_custom_target(Shaders DEPENDS ${SPIRV_BINARY_FILES})
     add_dependencies(${PROJECT_NAME} Shaders)
 
-    file(GLOB SHADER_SPV_FILES "${CMAKE_SOURCE_DIR}/shaders/*.spv")
-    file(COPY ${SHADER_SPV_FILES} DESTINATION ${CMAKE_BINARY_DIR}/shaders)
     file(COPY ${CMAKE_SOURCE_DIR}/assets/textures DESTINATION ${CMAKE_BINARY_DIR}/assets)
 
     file(COPY ${CMAKE_SOURCE_DIR}/assets/models DESTINATION ${CMAKE_BINARY_DIR}/assets)

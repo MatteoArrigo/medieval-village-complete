@@ -141,10 +141,10 @@
     {"id": "Plant_Perennials_a_qhthU2_Normal", "texture": "assets/textures/vegetation/Plant_Perennials_a_qhthU2_Normal.png", "format": "D"}
   ],
   "materials": [
-    {"id": "CharPBR:player_d", "technique": "CharPBR", "textures": {"diffuse": "player_d", "normal": "player_n", "specular": "player_s"}, "params": {"metallicFactor": 0.5, "roughnessFactor": 0.5527864098548889}},
-    {"id": "CharPBR:guard_d", "technique": "CharPBR", "textures": {"diffuse": "guard_d", "normal": "guard_n", "specular": "guard_s"}, "params": {"metallicFactor": 0.5, "roughnessFactor": 0.7487671971321106}},
-    {"id": "CharPBR:guard2_d", "technique": "CharPBR", "textures": {"diffuse": "guard2_d", "normal": "guard2_n", "specular": "guard2_s"}, "params": {"metallicFactor": 0.5, "roughnessFactor": 0.7487671971321106}},
-    {"id": "CharPBR:knight_d", "technique": "CharPBR", "textures": {"diffuse": "knight_d", "normal": "knight_n", "specular": "knight_s"}, "params": {"metallicFactor": 0.5, "roughnessFactor": 0.7487671971321106}},
+    {"id": "CharPBR:player_d", "technique": "CharPBR", "textures": {"albedo": "player_d", "normal": "player_n", "specGloss": "player_s"}, "params": {"diffuseFactor": [0.5, 0.5, 0.5], "specularFactor": [0.5, 0.5, 0.5], "glossinessFactor": 0.0759, "aoFactor": 0.3}},
+    {"id": "CharPBR:guard_d", "technique": "CharPBR", "textures": {"albedo": "guard_d", "normal": "guard_n", "specGloss": "guard_s"}, "params": {"diffuseFactor": [0.5, 0.5, 0.5], "specularFactor": [0.5, 0.5, 0.5], "glossinessFactor": 0.017, "aoFactor": 0.3}},
+    {"id": "CharPBR:guard2_d", "technique": "CharPBR", "textures": {"albedo": "guard2_d", "normal": "guard2_n", "specGloss": "guard2_s"}, "params": {"diffuseFactor": [0.5, 0.5, 0.5], "specularFactor": [0.5, 0.5, 0.5], "glossinessFactor": 0.017, "aoFactor": 0.3}},
+    {"id": "CharPBR:knight_d", "technique": "CharPBR", "textures": {"albedo": "knight_d", "normal": "knight_n", "specGloss": "knight_s"}, "params": {"diffuseFactor": [0.5, 0.5, 0.5], "specularFactor": [0.5, 0.5, 0.5], "glossinessFactor": 0.017, "aoFactor": 0.3}},
     {"id": "SkyBox:day", "technique": "SkyBox", "textures": {"sky0": "day", "sky1": "sunset", "sky2": "night", "sky3": "night2"}},
     {"id": "Terrain:void", "technique": "Terrain", "textures": {"detailAlbedo": "terrain_wetmud_01_a", "detailNormal": "terrain_wetmud_01_n", "detailSpecGloss": "terrain_wetmud_01_sg"}, "params": {"maskBlendFactor": 1, "tilingFactor": 30}},
     {"id": "Terrain:terrain_01_m", "technique": "Terrain", "textures": {"mask": "terrain_01_m", "mainAlbedo": "terrain_far_01_a2", "mainNormal": "terrain_01_n", "mainSpecGloss": "terrain_far_01_sg", "detailAlbedo": "terrain_grass_01_a", "detailNormal": "terrain_grass_01_n", "detailSpecGloss": "terrain_grass_01_sg", "ao": "terrain_01_o", "aoHighPass": "terrain_01_o_highpassed"}, "params": {"maskBlendFactor": 0.5, "tilingFactor": 8}},

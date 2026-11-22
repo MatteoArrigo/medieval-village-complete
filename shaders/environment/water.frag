@@ -1,6 +1,14 @@
 #version 450
 #extension GL_GOOGLE_include_directive : require
 
+/*
+ * Water surface (vertex shader environment/water.vert, transparent queue): two scrolling normal maps,
+ * reflection of the sky from the equirectangular environment map of the current sun light, Fresnel
+ * mix between the water color and the reflection, Blinn-Phong sun highlight. More opaque at grazing angles.
+ */
+
+#include "../lib/common.glsl"
+
 layout(location = 0) in vec2 fragUV1;
 layout(location = 1) in vec2 fragUV2;
 layout(location = 2) in vec3 fragPosWorld;
@@ -10,23 +18,9 @@ layout(location = 5) in vec3 fragBitangentWorld;
 
 layout(location = 0) out vec4 outColor;
 
-#include "common.glsl"
-
-// Index of the current sun light, to select the environment map
-#define SUN_INDEX (frame.iparams.x)
-
 // Material (set 1)
 layout(set = 1, binding = 0) uniform sampler2D normalMaps[2];
-layout(set = 1, binding = 1) uniform sampler2D envMap[N_SUNLIGHTS]; // Equirectangular texture
-
-// Convert 3D direction vector to UVs for equirectangular map
-vec2 dirToEquirectUV(vec3 dir) {
-    dir = normalize(dir);
-    // Compute sort of spherical coordinates for dir
-    float yaw = -(atan(dir.x, dir.z)/6.2831853+0.5);        // Angle in XZ plane
-    float pitch = -(atan(dir.y, sqrt(dir.x*dir.x+dir.z*dir.z))/3.14159265+0.5);     // vertical angle from plane XZ
-    return vec2(yaw, pitch); // Flip V to match texture convention
-}
+layout(set = 1, binding = 1) uniform sampler2D envMap[N_SUNLIGHTS];  // equirectangular, one for each sun light
 
 float fresnelSchlick(float cosTheta, float F0) {
     return F0 + (1.0 - F0) * pow(1.0 - cosTheta, 5.0);
@@ -61,7 +55,6 @@ void main() {
     mat3 TBN = mat3(fragTangentWorld, fragBitangentWorld, fragNormalWorld);
     vec3 N = normalize(TBN * normalTangent);
 
-
     // ----- Compute reflection through cubemap sampling -----
 
     vec3 viewDir = normalize(frame.eyePos.xyz - fragPosWorld);
@@ -84,7 +77,6 @@ void main() {
     // Lambertian diffuse lighting --> Controls how much light is scattered in all directions
     float diffuse = max(dot(N, normalize(frame.lightDir.xyz)), 0.0);
 
-
     // ---- Specular reflection with Blinn-Phong model, for sunlight ----
 
     vec3 halfwayDir = normalize(viewDir + normalize(frame.lightDir.xyz));
@@ -93,7 +85,6 @@ void main() {
     float spec = pow(max(dot(N, halfwayDir), 0.0), 300.0);
     // Adjust the intensity of the specular highlight
     vec3 specular = frame.lightColor.rgb * spec * fresnel * 15.0;
-
 
     // ---- Final color computation ----
 

@@ -2,7 +2,7 @@
 #extension GL_GOOGLE_include_directive : require
 
 /**
- * WaterShader.vert
+ * environment/water.vert
  *
  * Vertex shader for simulating an animated water surface.
  *
@@ -25,6 +25,8 @@
  * - `fragUV1`, `fragUV2`: UV coordinates for animated normal mapping.
  */
 
+#include "../lib/common.glsl"
+
 layout(location = 0) in vec3 inPosition;
 layout(location = 1) in vec3 inNormal;
 layout(location = 2) in vec2 inUV;
@@ -37,7 +39,6 @@ layout(location = 4) out vec3 fragTangentWorld;
 layout(location = 5) out vec3 fragBitangentWorld;
 
 // Global data (set 0): frame uniforms (time) and per-object transforms
-#include "common.glsl"
 
 /**
     Parameters for the wave function representing the vertical displacement of the water surface.

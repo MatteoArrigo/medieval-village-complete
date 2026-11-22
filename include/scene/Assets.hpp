@@ -24,7 +24,7 @@ struct Material {
 	std::string id;
 	const TechniqueDef *technique = nullptr;
 	std::vector<int> textures;		// texture index for each slot of the technique (technique->textureSlots)
-	glm::vec4 params[4] = {};		// packed parameters (see TechniqueParam and MaterialData in common.glsl)
+	glm::vec4 params[4] = {};		// packed parameters (see TechniqueParam and MaterialData in lib/common.glsl)
 	int index = -1;					// position in AssetLibrary::allMaterials(), = index in the GPU material table
 };
 

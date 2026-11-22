@@ -58,10 +58,10 @@ localInit()  ── once ──────────────────�
 ├─ techniques.init(...)                    TechniqueLibrary
 │    ├─ addLayout(...)        set 0 (DSLglobal) + the set-1 layouts       → VkDescriptorSetLayout created
 │    ├─ addVertexFormat(...)  VDchar, VDtan, VDpos, VDnormUV
-│    ├─ addPipeline(PASS_SHADOW, ...)  PshadowMap, PshadowMapChar      → shader modules only,
-│    ├─ addPipeline(PASS_MAIN,   ...)  Pbuildings, Pterrain, ...          no VkPipeline yet
+│    ├─ addPipeline(PASS_SHADOW, ...)  PshadowMap, PshadowMapSkinned   → shader modules only,
+│    ├─ addPipeline(PASS_MAIN,   ...)  PspecGloss, Pterrain, ...          no VkPipeline yet
 │    └─ add("Buildings", ...)  T.passes[PASS_SHADOW] = {PshadowMap, {"albedo"}}
-│                              T.passes[PASS_MAIN]   = {Pbuildings, {..., "@shadowMap"}}
+│                              T.passes[PASS_MAIN]   = {PspecGloss, {..., "@shadowMap"}}
 │
 ├─ assets.load / world.load ...
 └─ renderer.init(..., shadowMap = shadows.shadowMap())                ② remembered for later

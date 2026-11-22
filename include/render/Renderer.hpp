@@ -28,7 +28,7 @@
  * only one of the two groups, which lets the ShadowRenderer cache the shadows of the static objects.
  */
 
-/* Per-object data, as seen by the shaders (std430, see ObjectData in common.glsl) */
+/* Per-object data, as seen by the shaders (std430, see ObjectData in lib/common.glsl) */
 struct GPUObject {
 	glm::mat4 model;	// world matrix
 	glm::mat4 normal;	// inverse transpose of the world matrix

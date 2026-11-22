@@ -11,14 +11,14 @@ void DebugLines::init(BaseProject *bp) {
 	});
 	VkPushConstantRange pc{.stageFlags = VK_SHADER_STAGE_VERTEX_BIT, .offset = 0, .size = sizeof(PushConstants)};
 	for(Pipeline *P : {&Pvisible, &Phidden}) {
-		P->init(bp, &VD, "shaders/DebugLines.vert.spv", "shaders/DebugLines.frag.spv", {}, {pc});
+		P->init(bp, &VD, "shaders/overlay/debugLines.vert.spv", "shaders/overlay/debugLines.frag.spv", {}, {pc});
 		P->setTopology(VK_PRIMITIVE_TOPOLOGY_LINE_LIST);
 		P->setCullMode(VK_CULL_MODE_NONE);
 	}
 	Pvisible.setCompareOp(VK_COMPARE_OP_LESS_OR_EQUAL);		// in front of the scene
 	Phidden.setCompareOp(VK_COMPARE_OP_GREATER);				// behind / under the scene
 	// Translucent faces: blended, hidden by the scene, no depth write (see the class comment)
-	Pfaces.init(bp, &VD, "shaders/DebugLines.vert.spv", "shaders/DebugLines.frag.spv", {}, {pc});
+	Pfaces.init(bp, &VD, "shaders/overlay/debugLines.vert.spv", "shaders/overlay/debugLines.frag.spv", {}, {pc});
 	Pfaces.setTopology(VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST);
 	Pfaces.setCullMode(VK_CULL_MODE_NONE);					// seen from inside and outside
 	Pfaces.setCompareOp(VK_COMPARE_OP_LESS_OR_EQUAL);

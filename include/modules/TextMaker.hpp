@@ -2712,7 +2712,7 @@ void TextMaker::createTextDescriptorSetAndVertexLayout() {
 
 
 void TextMaker::createTextPipeline() {
-	P.init(BP, &VD, "shaders/Text.vert.spv", "shaders/Text.frag.spv", {&DSL},
+	P.init(BP, &VD, "shaders/overlay/text.vert.spv", "shaders/overlay/text.frag.spv", {&DSL},
 		{{.stageFlags = VK_SHADER_STAGE_FRAGMENT_BIT, .offset = 0, .size = sizeof(TextColorPushConstant)}});
 	P.setCompareOp(VK_COMPARE_OP_ALWAYS);	// the text is always on top of the scene
 	P.setCullMode(VK_CULL_MODE_NONE);
