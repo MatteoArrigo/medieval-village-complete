@@ -68,6 +68,9 @@ public:
     const glm::vec3& getCameraPos() const {return renderCameraPos;}
     /** View-projection used for the frustum culling: the player's camera (frozen while frozen culling is on) */
     const glm::mat4& getCullViewPrj() const {return cullViewPrj;}
+    /** Point the sun's shadow map is centered on: the culling camera's position (the player's camera, frozen
+     *  with the culling); the player's position in the Shadow Clip view, whose "camera" is the sun itself */
+    const glm::vec3& getShadowFocus() const {return shadowFocus;}
 
     // ---- debug tools (toggled from main.cpp)
     bool isFlyingMode() const { return isFlying; }
@@ -146,6 +149,7 @@ private:
     glm::mat4 renderViewPrj{1.0f};
     glm::vec3 renderCameraPos;
     glm::mat4 cullViewPrj{1.0f};
+    glm::vec3 shadowFocus{0.0f};
 
     // Free camera (debug): position and orientation (yaw 0 = looking towards -Z, pitch > 0 = up)
     bool freeCam = false;
@@ -156,7 +160,11 @@ private:
     bool cullFrozen = false;
     bool cullValid = false;		// cullViewPrj has been computed at least once (frozen before the first frame)
     void updateCullViewPrj() {
-        if(!cullFrozen || !cullValid) { cullViewPrj = ViewPrj; cullValid = true; }
+        if(!cullFrozen || !cullValid) {
+            cullViewPrj = ViewPrj;
+            shadowFocus = viewMode == ViewMode::SHADOW_CLIP ? playerPos : cameraPos;
+            cullValid = true;
+        }
     }
     void updateFreeCamera(float deltaT, glm::vec3 moveInput, glm::vec3 rotInput, bool isRunning);
 };

@@ -8,7 +8,8 @@
  *
  * Two render passes are used:
  *  - static pass: shadow map of the static objects only. It is rendered only when needed (the sun changed,
- *    some object started to move, or the images were re-created), not at every frame.
+ *    the shadow box moved with the camera, some object started to move, or the images were re-created),
+ *    not at every frame.
  *  - final pass: the shadow map sampled by the main pass. At every frame it is initialized with a copy of
  *    the static shadow map, then only the dynamic objects (characters, rotating wheels) are drawn on top.
  * The result is identical to drawing all the objects every frame, at a fraction of the cost.
@@ -34,15 +35,16 @@ public:
 	/** The shadow map sampled by the main pass */
 	FrameBufferAttachment *shadowMap() { return &RPshadow.attachments[0]; }
 
-	/** Checks whether the cached static shadows are still valid */
-	void update(Renderer &renderer, int sunIndex);
+	/** Checks whether the cached static shadows are still valid
+	 *  @param shadowVersion  SunLightManager::getShadowVersion(): changes with the sun's view-projection */
+	void update(Renderer &renderer, uint32_t shadowVersion);
 	/** Records the shadow rendering of the frame */
 	void record(VkCommandBuffer commandBuffer, uint32_t currentImage, int frameIndex, Renderer &renderer);
 
 private:
 	RenderPass RPshadowStatic, RPshadow;
 	bool staticDirty = true;
-	int lastSunIndex = -1;
+	uint32_t lastShadowVersion = UINT32_MAX;
 
 	void copyStaticShadowMap(VkCommandBuffer commandBuffer);
 };

@@ -58,11 +58,12 @@ void ShadowRenderer::destroy() {
 	RPshadow.destroy();
 }
 
-void ShadowRenderer::update(Renderer &renderer, int sunIndex) {
-	// The static shadow map must be regenerated if the sun changed or some object started moving
-	if(renderer.consumeStaticSetChanged() || sunIndex != lastSunIndex) {
+void ShadowRenderer::update(Renderer &renderer, uint32_t shadowVersion) {
+	// The static shadow map must be regenerated if the sun's view-projection changed (other sun, or the box
+	// re-centered on the camera) or some object started moving
+	if(renderer.consumeStaticSetChanged() || shadowVersion != lastShadowVersion) {
 		staticDirty = true;
-		lastSunIndex = sunIndex;
+		lastShadowVersion = shadowVersion;
 	}
 }
 

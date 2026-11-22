@@ -4,18 +4,6 @@
 #include "modules/Starter.hpp"
 
 /**
- * Parameters used for orthogonal projection of the scene from light pov, in shadow mapping render pass
-*/
-struct LightClipBorders {
-    float left;
-    float right;
-    float bottom;
-    float top;
-    float near;
-    float far;
-};
-
-/**
  * Represents the unique directional light in the scene, simulating sunlight.
  * Stores light color, direction, and rotation matrix for shadow mapping.
  * The direction is computed by applying the rotation matrix to the +z axis.
@@ -68,47 +56,72 @@ private:
 
 
 /**
- * Stores a collection of SunLight objects, the orthographic projection parameters, and computes
- * the view-projection matrices for rendering the scene from each light's point of view.
+ * Stores a collection of SunLight objects and computes the view-projection matrix used to render the
+ * scene from the current light's point of view (shadow map).
  * Handles switching between different lights and provides access to the current light's properties.
  *
- * - Computes Vulkan-corrected orthographic projection matrices for shadow mapping.
- * - Maintains an index to select the active SunLight.
- * - Provides accessors for direction, color, and view-projection matrix of the current light.
+ * The shadow box FOLLOWS THE CAMERA (see update()): every point closer than SHADOW_DISTANCE to the focus
+ * point (the camera) is inside the shadow map, whatever the sun direction. Farther away the shadows fade
+ * out (shadowFactor() in lighting.glsl), so the end of the shadow map is never visible as a hard edge.
+ *
+ * The box does not move at every frame: it is a bit larger than needed (SHADOW_MARGIN on each side) and is
+ * re-centered only when the camera gets closer than that to its border. This keeps the ShadowRenderer's
+ * cache of the static shadows valid most of the time: it is re-rendered only when the box moves
+ * (getShadowVersion() changes), i.e. once every SHADOW_MARGIN units of walking.
  */
 class SunLightManager {
 public:
+    /** Radius around the camera where the shadows are guaranteed (the camera's far plane is much farther:
+     *  covering it all with one map would make the texels huge) */
+    static constexpr float SHADOW_DISTANCE = 120.0f;
+    /** Slack between the needed sphere and the box: how far the camera moves before the box is re-centered */
+    static constexpr float SHADOW_MARGIN = 20.0f;
+    /** Extra depth of the box towards the sun, for the casters outside the sphere whose shadows fall inside
+     *  it (long shadows at sunset). NOTE: SHADOW_BIAS in lighting.glsl is relative to the box depth
+     *  (2 * (DISTANCE + MARGIN) + REACH = 380 units, about as the old fixed box) */
+    static constexpr float SHADOW_CASTER_REACH = 100.0f;
+
+    SunLightManager() : index(0) {}
 
     /**
-     * Constructs a SunLightManager with specified light clip borders, number of lights, and a vector of SunLight objects.
-     * Validates the size of the lights vector against nLights.
-     * Computes the orthographic projection matrix and view-projection matrices for each light.
-     *
-     * @param borders_ The light clip borders for orthographic projection.
-     * @param nLights_ The number of SunLight objects.
-     * @param lights_ A vector of SunLight objects.
+     * Places the shadow box around the focus point (call every frame, before using getLightVP()).
+     * @param focus    world point the shadows are centered on (the camera)
+     * @param mapSize  resolution of the shadow map: the box is moved by whole texels, so that the shadows
+     *                 of the static objects do not shift by fractions of a texel when it is re-centered
      */
-    SunLightManager()
-        : index(0) {
-        // ------ LIGHT PROJECTION MAT COMPUTATION ------
-        /* Light projection matrix is computed using an orthographic projection
-         * A rotation is beforehand applied, to take into account the light direction --> projection from light's pov
-         *      To do this, the inverse of lightRotation matrix is applied
-         *      (inverse because we need to invert the rotation of the world scene to get the light's view)
-         * Vulkan's clip space: x, y in [-1,1] with y pointing DOWN, z in [0,1]
-         *   - orthoRH_ZO already gives z in [0,1]
-         *   - y is flipped by negating [1][1]: without it the shadow map would be mirrored, and the
-         *     reversed triangle winding would make back-face culling drop the faces facing the sun
-         */
-        lightProj = glm::orthoRH_ZO(borders.left, borders.right, borders.bottom, borders.top, borders.near, borders.far);
-        lightProj[1][1] *= -1;
+    void update(const glm::vec3 &focus, uint32_t mapSize) {
+        /* Light view: the inverse of the light rotation (the world as seen from the sun, which looks
+         * towards -z of its frame). Rotations preserve distances, so a sphere of radius R around the focus
+         * is, in light space, inside the cube of half side R around the focus' light-space position */
+        const glm::mat4 lightView = glm::inverse(lights[index].getRotationMatrix());
+        const glm::vec3 c = glm::vec3(lightView * glm::vec4(focus, 1.0f));
 
-        // Compute the light view-projection matrices for each light
-        // NOTE: resize (not reserve): the elements are then assigned with operator[]
-        lightVPs.resize(lights.size());
-        for(int i = 0; i < lights.size(); ++i) {
-            lightVPs[i] = lightProj * glm::inverse(lights[i].getRotationMatrix());
-        }
+        const float half = SHADOW_DISTANCE + SHADOW_MARGIN;
+        const glm::vec3 d = glm::abs(c - boxCenter);
+        if(boxIndex == (int)index && d.x <= SHADOW_MARGIN && d.y <= SHADOW_MARGIN && d.z <= SHADOW_MARGIN)
+            return;		// the sphere is still inside the box: keep it (and the cached static shadows)
+
+        // Re-center the box, snapped to the texel grid
+        const float texel = 2.0f * half / (float)mapSize;
+        boxCenter = glm::vec3(glm::round(glm::vec2(c) / texel) * texel, c.z);
+        boxIndex = index;
+        version++;
+
+        /* Orthographic projection of the box. Vulkan's clip space: x, y in [-1,1] with y pointing DOWN, z in [0,1]
+         *   - orthoRH_ZO already gives z in [0,1]; its near/far are distances along -z, hence the minus signs:
+         *     the box goes from SHADOW_DISTANCE + MARGIN below the focus (away from the sun) to
+         *     SHADOW_DISTANCE + MARGIN + CASTER_REACH above it (towards the sun)
+         *   - y is flipped by negating the whole y row ([1][1] and the translation [3][1]): without it the
+         *     shadow map would be mirrored, and the reversed triangle winding would make back-face culling
+         *     drop the faces facing the sun. NOTE: negating only [1][1] (as for the camera matrices) works only
+         *     for a box centered on the light's axis; off-center, it mirrors the box to the opposite side */
+        const float zNear = -(boxCenter.z + half + SHADOW_CASTER_REACH);
+        const float zFar  = -(boxCenter.z - half);
+        glm::mat4 lightProj = glm::orthoRH_ZO(boxCenter.x - half, boxCenter.x + half,
+                                              boxCenter.y - half, boxCenter.y + half, zNear, zFar);
+        lightProj[1][1] *= -1;
+        lightProj[3][1] *= -1;
+        lightVP = lightProj * lightView;
     }
 
     /**
@@ -127,9 +140,11 @@ public:
     const glm::vec3& getDirection() const { return lights[index].getDirection(); }
     const glm::vec4& getColor() const {
         return lights[index].getColor(); }
-    const glm::mat4& getLightVP() const { return lightVPs[index]; }
+    const glm::mat4& getLightVP() const { return lightVP; }
     const int getIndex() const { return index; }
     const int getNumLights() const { return lights.size(); }
+    /** Changes whenever getLightVP() changes (other light, or box re-centered): the static shadows must be redrawn */
+    uint32_t getShadowVersion() const { return version; }
 
 private:
     /**
@@ -139,17 +154,7 @@ private:
      */
     size_t index;
     /**
-     * Borders for the orthographic projection of the scene from light pov, in shadow mapping render pass
-     * Used to compute the light projection matrix
-     */
-    const LightClipBorders borders{
-        -110.0f, 110.0f,
-        -60.0f, 60.0f,
-        -150.0f, 200.0f
-    };
-    /**
      * Vector of SunLight objects representing the different light conditions in the scene.
-     * The size of this vector must match nLights.
      */
     const std::vector<SunLight> lights{
         SunLight(glm::vec3(1.0f, 1.0f, 1.0f), -80.0f, 10.0f, 0.0f, 3.0f), // full day
@@ -157,17 +162,15 @@ private:
         SunLight(glm::vec3(0.3f, 0.3f, 0.6f), -5.0f, -60.0f), // night with light
         SunLight(glm::vec3(0.0f, 0.0f, 0.0f), -1.0f, -90.0f) // night full dark
     };
+    /** Current shadow box: center in light space, and the light it was computed for (-1: none yet) */
+    glm::vec3 boxCenter{0.0f};
+    int boxIndex = -1;
+    uint32_t version = 0;
     /**
-     * Light Projection matrix
-     * Used to compute the orthographic projection from light pov, in shadow mapping render pass
-     * It is computed using the light clip borders and the inverse of the light rotation matrix
-     */
-    glm::mat4 lightProj;
-    /**
-     * Light View Projection matrices
+     * Light View Projection matrix of the current light and box
      * Actual projection matrix used to render the scene from light pov, in shadow mapping render pass
      */
-    std::vector<glm::mat4> lightVPs;
+    glm::mat4 lightVP{1.0f};
 };
 
 

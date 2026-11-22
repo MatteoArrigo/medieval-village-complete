@@ -22,6 +22,8 @@
 const float SHADOW_BIAS = 0.001;    // depth offset against shadow acne
 
 /* Fraction of sun light reaching the fragment: 1 fully lit, 0 fully in shadow.
+ *   0. the shadow map covers only the points closer than SHADOW_DISTANCE (frame.shadowFocus.w) to the
+ *      camera: the shadows fade out over the last 20% of that distance, so their end is not a hard edge
  *   1. light clip space -> NDC (divide by w; the sun projection is orthographic, so w = 1 anyway)
  *   2. NDC xy [-1,1] -> shadow map UV [0,1]; outside the shadow map the fragment is lit
  *   3. percentage-closer filtering on a (2 * pcfRadius / pcfStride + 1)^2 grid of texels: each lookup on
@@ -29,6 +31,10 @@ const float SHADOW_BIAS = 0.001;    // depth offset against shadow acne
  *      returns 1 if lit, 0 if in shadow (with LINEAR filtering, averaged over the 4 nearest texels).
  *      The average of the lookups is the lit fraction, which gives soft shadow edges. */
 float shadowFactor(sampler2DShadow shadowMap, vec4 posLightSpace, int pcfRadius, int pcfStride) {
+    float fade = smoothstep(0.8, 1.0, distance(fragPos, frame.shadowFocus.xyz) / frame.shadowFocus.w);
+    if (fade >= 1.0)
+        return 1.0;
+
     vec3 p = posLightSpace.xyz / posLightSpace.w;
     p.xy = p.xy * 0.5 + 0.5;
     if (any(lessThan(p.xy, vec2(0.0))) || any(greaterThan(p.xy, vec2(1.0))))
@@ -43,7 +49,7 @@ float shadowFactor(sampler2DShadow shadowMap, vec4 posLightSpace, int pcfRadius,
             samples++;
         }
     }
-    return lit / float(samples);
+    return mix(lit / float(samples), 1.0, fade);
 }
 
 // ---------------------------------------------------------------------------------------------------

@@ -283,6 +283,9 @@ class CGProject : public BaseProject {
         // ----- FRAME UNIFORMS -----
         const float time = static_cast<float>(appTime());
         const glm::mat4 &viewPrj = viewControls->getViewPrj();
+        // The shadow box follows the (culling) camera: every point closer than SHADOW_DISTANCE has shadows
+        const glm::vec3 &shadowFocus = viewControls->getShadowFocus();
+        sunLightManager.update(shadowFocus, ShadowRenderer::SIZE);
         const glm::mat4 &lightVP = sunLightManager.getLightVP();
         frameUbo.viewProj = viewPrj;
         frameUbo.lightVP = lightVP;
@@ -292,6 +295,7 @@ class CGProject : public BaseProject {
         frameUbo.eyePos = glm::vec4(viewControls->getCameraPos(), 1.0f);
         frameUbo.debug = debugLightView;
         frameUbo.params = glm::vec4(time, 0.0f, 0.0f, 0.0f);
+        frameUbo.shadowFocus = glm::vec4(shadowFocus, SunLightManager::SHADOW_DISTANCE);
         frameUbo.iparams.x = sunLightManager.getIndex();
         lights.fill(world, frameUbo, time);
 
@@ -304,7 +308,7 @@ class CGProject : public BaseProject {
 		// The main pass is culled with the player's camera, which differs from viewPrj only with the debug tools
 		const glm::mat4 cullMatrices[RENDER_PASSES] = {lightVP, viewControls->getCullViewPrj()};
 		renderer.update((int)currentFrame, &frameUbo, cullMatrices, viewControls->getCameraPos());
-		shadows.update(renderer, sunLightManager.getIndex());
+		shadows.update(renderer, sunLightManager.getShadowVersion());
 
 		// ----- DEBUG LINES: what the culling uses, seen from the free camera or after freezing it -----
 		debugLines.clear();

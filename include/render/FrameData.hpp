@@ -64,6 +64,7 @@ struct FrameUBO {
 	alignas(16) glm::vec4 eyePos;
 	alignas(16) glm::vec4 debug;
 	alignas(16) glm::vec4 params;		// x: time
+	alignas(16) glm::vec4 shadowFocus;	// xyz: point the shadow map is centered on, w: shadow distance
 	alignas(16) glm::ivec4 iparams;		// x: sun light index, y: number of point lights
     // For padding mismatch reasons, positions are in vec4 format, but the last coordinate is not used
 	alignas(16) glm::vec4 pointLightPositions[MAX_POINT_LIGHTS];

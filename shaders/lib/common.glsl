@@ -36,6 +36,7 @@ layout(set = 0, binding = 0) uniform FrameUBO {
      * If debug.x == 2.0, the terrain and buildings show only the point lights illumination */
     vec4 debug;
     vec4 params;        // x: time
+    vec4 shadowFocus;   // xyz: point the shadow map is centered on (the camera), w: shadow distance
     ivec4 iparams;      // x: index of the current sun light (sky / environment textures), y: number of point lights
     // For padding reasons, positions are in vec4 format, but the last coordinate is not used
     vec4 pointLightPositions[MAX_POINT_LIGHTS];
