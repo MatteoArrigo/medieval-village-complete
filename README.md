@@ -96,21 +96,75 @@ every frame: recordCommandBuffer()                                        ③
 
 </details>
 
-## ⌨️ Keyboard Controls
+## ⌨️ Controls and debug tools
 
-- **W / A / S / D** – Move the player
-- **Mouse + Click** – Look around
-- **Space** – Jump
-- **0** – Cycle light scenarios (morning, sunset, full moon night, dark night)
-- **1** - Cycle shadowmap debug modes
-- **2** – Switch camera modes (first-person, third-person, isometric, etc.)
-- **E** – Interact with nearest character (dialogue)
-- **Z** – Interact with environment objects (e.g., torches)
-- **F1** – Debug: fly mode (no gravity; **R / F** move up and down)
-- **F2** – Debug: free camera, detached from the player (WASD, R/F, mouse; Shift = faster)
-- **F3** – Debug: freeze the frustum culling
-- **F4** – Debug: show/hide the culling frustum, its footprint on the ground and the shadow-map box (shown with the free camera or frozen culling)
-- **F5** – Debug: show/hide the translucent faces of the culling frustum and of the shadow-map box
+Run the program from the `build/` directory (it loads `shaders/` and `assets/` with relative paths). After editing `assets/scene.json`, rebuild (`cmake --build build`): the game reads the copy in `build/assets/`, refreshed by the build.
+
+### Player and camera
+
+| Key | Action |
+|---|---|
+| **W / A / S / D** | Move the player (the camera's direction is "forward") |
+| **Left Shift** (held) | Run |
+| **Space** | Jump |
+| **Mouse drag** (left button held) or **arrow keys** | Rotate the camera |
+| **E** | Talk to the nearest character; press again to continue the dialogue |
+| **Z** | Use the nearest interactive object (torches, crane wheels, ...) |
+| **2** | Next camera mode: third person → first person → shadow clip (the scene seen from the sun) → isometric → dimetric → trimetric → cabinet |
+| **0** | Next sun: day → sunset → night with moonlight → dark night (the torches switch on at night) |
+
+### Debug keys
+
+| Key | Action |
+|---|---|
+| **1** | Lighting debug view: off → **sun shadow only** (white lit, black in shadow) → **point-light range** (white within 4 units of a torch). Applies to buildings, props, characters and terrain |
+| **9** | Play the player's next animation (walk, idle, jump, run, ...), to check the clips |
+| **F1** | Fly mode: no gravity nor inertia, **R / F** move up and down; the player still collides |
+| **F2** | Free camera, detached from the player (who stands still): **W/A/S/D** move, **R / F** up / down, mouse or arrows look, **Shift** 4× faster. The scene is drawn from it but still **culled** with the player's camera, so you can see what culling removes |
+| **F3** | Freeze the frustum culling: the culling camera stops and keeps the visible set of that moment |
+| **F4** | Show / hide the frustum lines: culling frustum (yellow, red when frozen), its footprint on the ground (magenta), the shadow-map box (cyan). Visible with the free camera or frozen culling; on by default |
+| **F5** | Show / hide the translucent faces of the culling frustum and of the shadow-map box; on by default |
+
+### Environment variables (`CG_...`)
+
+Set them on the command line, e.g. `CG_SUN=2 CG_VIEW=1 ./CGProject`. Flags are enabled with `=1`.
+
+**Start-up state**
+
+| Variable | Effect |
+|---|---|
+| `CG_SUN=n` | Start with the n-th next sun: 1 sunset, 2 night with moonlight, 3 dark night |
+| `CG_VIEW=n` | Start with the n-th next camera mode: 1 first person, 2 shadow clip, 3 isometric, 4 dimetric, 5 trimetric, 6 cabinet |
+| `CG_FLY=1` | Start in fly mode (F1) |
+| `CG_FREECAM=1` | Start with the free camera (F2) at the player's camera; `CG_FREECAM=x,y,z,yawDeg,pitchDeg` places it at that pose |
+| `CG_FREEZE=1` | Start with the culling frozen (F3) |
+| `CG_SIDECAM=d` | Third-person debug camera: looks at the player's feet from its left side, at distance `d`, without damping |
+
+**Player and physics**
+
+| Variable | Effect |
+|---|---|
+| `CG_AUTOWALK="..."` | Scripted player instead of the keyboard: commands separated by `;`, `walk S`, `run S`, `wait S` (seconds), `turn D` (degrees, positive = left), `jump`. E.g. `CG_AUTOWALK="wait 2; turn 180; walk 8; jump; run 3"` |
+| `CG_PLAYERLOG=1` | Log the player's state (`PLOG` lines), a summary per script command (`PSUM`) and events such as floor-height jumps (`PEVT`); on automatically with `CG_AUTOWALK` |
+| `CG_NOIK=1` | Disable the foot inverse kinematics (feet placed on the ground) |
+| `CG_NOSTEPSMOOTH=1` | Disable the visual smoothing of steps (to compare with and without) |
+| `CG_NOEDGEINFO=1` | Disable Bullet's internal-edge information on triangle-mesh colliders (to compare bumps on mesh seams) |
+
+**Benchmarks, screenshots, profiling**
+
+| Variable | Effect |
+|---|---|
+| `CG_BENCH_FRAMES=N` | Run N frames with a fixed time step of 1/60 s (deterministic, also with `CG_AUTOWALK`), print frame-time statistics, then quit |
+| `CG_SHOT=file.png` + `CG_SHOT_FRAME=k` | Save a screenshot of frame k (usually with `CG_BENCH_FRAMES`, for reproducible images) |
+| `CG_STATS=1` | Print frame-time statistics every 300 frames during normal runs |
+| `CG_PROFILE=1` | Measure the CPU time of each phase of a frame and the GPU time of the passes; frames slower than 100 ms are reported with their breakdown |
+| `CG_PRESENT_MODE=mode` | Swap-chain present mode: `mailbox` (default when available, otherwise `fifo`), `fifo` (v-sync), `relaxed`, `immediate` (no v-sync, to measure the real frame rate) |
+| `CG_VALIDATION=1` | Enable the Vulkan validation layers (off in Release builds, the default; `=0` disables them in Debug builds). Much slower: for debugging only |
+
+Example, a reproducible night screenshot from a fixed point of view:
+```
+CG_SUN=2 CG_FREECAM=29,14,32,0,-25 CG_BENCH_FRAMES=40 CG_SHOT=night.png CG_SHOT_FRAME=30 ./CGProject
+```
 
 
 ## ✨ Features

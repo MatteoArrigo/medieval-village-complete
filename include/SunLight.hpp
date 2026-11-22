@@ -95,16 +95,13 @@ public:
          * A rotation is beforehand applied, to take into account the light direction --> projection from light's pov
          *      To do this, the inverse of lightRotation matrix is applied
          *      (inverse because we need to invert the rotation of the world scene to get the light's view)
-         * We need as output NDC coordinates (Normalized Device/Screen Coord) the range [-1,1] for x and y, and [0,1] for z
-         * To do this used glm::orth, fixing
-            - y: is inverted wrt to vulkan    --> apply scale of factor -1
-            - z: in vulkan is [0,1], but ortho (for glm) computes it in [-1,1]    --> apply scale of factor 0.5 and translation of 0.5
-        */
-        auto vulkanCorrection =
-                glm::translate(glm::mat4(1.0), glm::vec3(0.0f, 0.0f, 0.5f)) *   // translation of axis z
-                glm::scale(glm::mat4(1.0), glm::vec3(1.0f, -1.0f, 0.5f));       // scale of axis y and z
-        // orthoRH_NO: explicitly the [-1,1] depth convention, which vulkanCorrection converts to [0,1]
-        lightProj = vulkanCorrection * glm::orthoRH_NO(borders.left, borders.right, borders.bottom, borders.top, borders.near, borders.far);
+         * Vulkan's clip space: x, y in [-1,1] with y pointing DOWN, z in [0,1]
+         *   - orthoRH_ZO already gives z in [0,1]
+         *   - y is flipped by negating [1][1]: without it the shadow map would be mirrored, and the
+         *     reversed triangle winding would make back-face culling drop the faces facing the sun
+         */
+        lightProj = glm::orthoRH_ZO(borders.left, borders.right, borders.bottom, borders.top, borders.near, borders.far);
+        lightProj[1][1] *= -1;
 
         // Compute the light view-projection matrices for each light
         // NOTE: resize (not reserve): the elements are then assigned with operator[]

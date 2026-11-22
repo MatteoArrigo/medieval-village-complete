@@ -127,7 +127,7 @@ private:
     const float eyeHeight = 2.1f;
 
     // Camera target height and distance
-    const float camHeight = 2.0f;
+    const float camHeight = 1.7f;
     const float camDist = 4.5f;
     glm::vec3 dampedCamPos;
 	/* Debug side camera (CG_SIDECAM=distance): in third-person view, the camera looks at the player from its
