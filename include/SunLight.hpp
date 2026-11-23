@@ -131,6 +131,15 @@ public:
     void nextLight() {
         index = (index + 1) % lights.size();
     }
+    /** Selects the i-th light (0 day, 1 sunset, 2 night with moonlight, 3 dark night) */
+    void setLight(int i) {
+        if(i >= 0 && i < (int)lights.size()) index = i;
+    }
+    /** Display name of the i-th light (same order as the lights vector) */
+    static const char *lightName(int i) {
+        static const char *names[] = {"Day", "Sunset", "Night (moonlight)", "Dark night"};
+        return i >= 0 && i < 4 ? names[i] : "?";
+    }
 
     /** True when the current sun gives (almost) no light: the night, when the torches are needed */
     bool isNight() const {

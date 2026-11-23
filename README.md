@@ -17,7 +17,7 @@ Step into a dynamic medieval world where you can explore, interact with NPCs, an
 The following commands will clone the project repository and download all required submodules. You will then be able to build the project using CMake.
 ```
 git clone https://github.com/MatteoArrigo/Polimi-CG-Project.git
-git submodule update
+git submodule update --init
 mkdir build && cd build
 cmake ..
 make
@@ -112,18 +112,20 @@ Run the program from the `build/` directory (it loads `shaders/` and `assets/` w
 | **Z** | Use the nearest interactive object (torches, crane wheels, ...) |
 | **2** | Next camera mode: third person → first person → shadow clip (the scene seen from the sun) → isometric → dimetric → trimetric → cabinet |
 | **0** | Next sun: day → sunset → night with moonlight → dark night (the torches switch on at night) |
+| **F1** | Show / hide the debug panel |
 
-### Debug keys
+### Debug panel (F1)
 
-| Key | Action |
+Every debug tool is in a Dear ImGui window, shown and hidden with **F1**. It is open at start-up, except in benchmark mode (`CG_BENCH_FRAMES`), where screenshots must be clean; `CG_UI=0/1` forces it. While the mouse is over the panel, dragging does not rotate the camera.
+
+| Section | Contents |
 |---|---|
-| **1** | Lighting debug view: off → **sun shadow only** (white lit, black in shadow) → **point-light range** (white within 4 units of a torch). Applies to buildings, props, characters and terrain |
-| **9** | Play the player's next animation (walk, idle, jump, run, ...), to check the clips |
-| **F1** | Fly mode: no gravity nor inertia, **R / F** move up and down; the player still collides |
-| **F2** | Free camera, detached from the player (who stands still): **W/A/S/D** move, **R / F** up / down, mouse or arrows look, **Shift** 4× faster. The scene is drawn from it but still **culled** with the player's camera, so you can see what culling removes |
-| **F3** | Freeze the frustum culling: the culling camera stops and keeps the visible set of that moment |
-| **F4** | Show / hide the frustum lines: culling frustum (yellow, red when frozen), its footprint on the ground (magenta), the shadow-map box (cyan). Visible with the free camera or frozen culling; on by default |
-| **F5** | Show / hide the translucent faces of the culling frustum and of the shadow-map box; on by default |
+| **Performance** | FPS, frame-time graph of the last 240 frames, CPU time of each phase of the frame (wait for the GPU, acquire, game update, command recording, submit, present), GPU time of the shadow and main passes, visible objects and draw calls per pass |
+| **Lighting** | Sun (day, sunset, night with moonlight, dark night; the torches switch on at night). Debug view: **sun shadow** (white lit, black in shadow) or **torch range** (white within 4 units of a point light), on buildings, props, characters and terrain |
+| **Camera & culling** | View mode. **Free camera**, detached from the player (who stands still): **W/A/S/D** move, **R / F** up / down, mouse or arrows look, **Shift** 4× faster; the scene is drawn from it but still **culled** with the player's camera, so you can see what culling removes. Its pose is shown and **copied as a `CG_FREECAM=...` value** with one click, to take the same screenshot again. **Freeze culling**: the culling camera keeps the visible set of that moment. **Frustum volumes** (with the free camera or frozen culling): culling frustum (yellow, red when frozen), its footprint on the ground (magenta), shadow-map box (cyan), optionally filled |
+| **Player** | Position. **Fly mode**: no gravity nor inertia, **R / F** move up and down; the player still collides. **Foot IK** and **step smoothing** on / off. Play any animation clip of the player |
+| **Display** | HUD text on / off |
+| **Controls** | The keys of the game |
 
 ### Environment variables (`CG_...`)
 
@@ -135,9 +137,10 @@ Set them on the command line, e.g. `CG_SUN=2 CG_VIEW=1 ./CGProject`. Flags are e
 |---|---|
 | `CG_SUN=n` | Start with the n-th next sun: 1 sunset, 2 night with moonlight, 3 dark night |
 | `CG_VIEW=n` | Start with the n-th next camera mode: 1 first person, 2 shadow clip, 3 isometric, 4 dimetric, 5 trimetric, 6 cabinet |
-| `CG_FLY=1` | Start in fly mode (F1) |
-| `CG_FREECAM=1` | Start with the free camera (F2) at the player's camera; `CG_FREECAM=x,y,z,yawDeg,pitchDeg` places it at that pose |
-| `CG_FREEZE=1` | Start with the culling frozen (F3) |
+| `CG_FLY=1` | Start in fly mode |
+| `CG_FREECAM=1` | Start with the free camera at the player's camera; `CG_FREECAM=x,y,z,yawDeg,pitchDeg` places it at that pose |
+| `CG_FREEZE=1` | Start with the culling frozen |
+| `CG_UI=0` / `CG_UI=1` | Start with the debug panel hidden / shown (default: shown, hidden in benchmark mode) |
 | `CG_SIDECAM=d` | Third-person debug camera: looks at the player's feet from its left side, at distance `d`, without damping |
 
 **Player and physics**

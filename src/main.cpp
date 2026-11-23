@@ -27,6 +27,8 @@
 #include "PlayerDebug.hpp"
 #include "FootIK.hpp"
 #include "render/DebugLines.hpp"
+#include "ui/ImGuiLayer.hpp"
+#include "ui/DebugPanel.hpp"
 
 const std::string SCENE_FILEPATH = "assets/scene.json";
 
@@ -49,8 +51,10 @@ const bool SAMPLE_SHADING_VEGETATION = false;
  *                        (interactable), RotatorSystem (rotator), PhysicsSystem (collider),
  *                        CharacterSystem (character), PlayerSystem (player)
  *  - Renderer          instanced, culled drawing of the render objects; ShadowRenderer for the sun's shadows
- *  - Hud               all the text on screen
- *  - debug tools       fly mode, free camera, frozen culling, frustum lines (keys F1-F4, see handleKeys)
+ *  - Hud               the game's text on screen
+ *  - ImGuiLayer        Dear ImGui on the main render pass
+ *  - DebugPanel        the debug window (F1): measures and every debug tool (fly mode, free camera, frozen
+ *                      culling, frustum volumes, lighting debug views, ...)
  * This class creates everything in the right order and runs the frame:
  *  updateUniformBuffer() (game logic + frame data) and then recordCommandBuffer() (GPU commands).
  */
@@ -68,6 +72,8 @@ class CGProject : public BaseProject {
 	RenderPass RP;					// pass 1: main pass (scene + text)
 	Hud hud;						// text on screen
 	DebugLines debugLines;			// frustum lines of the debug tools
+	ImGuiLayer imgui;				// Dear ImGui (drawn last in the main pass)
+	DebugPanel debugPanel;			// the debug window: its settings are read every frame
     FrameUBO frameUbo{};			// data of the frame, shared by all the shaders
 
 	// --- SYSTEMS AND GAME LOGIC ---
@@ -84,27 +90,12 @@ class CGProject : public BaseProject {
 	bool night = false;			// current night state (the "nightAuto" lights follow it)
 	std::shared_ptr<Character> lastCharInteracted = nullptr;
 
-	/* Debug tools, toggled with F1-F4 (initial state from the environment, see localInit):
-	 *  F1  fly mode: no gravity nor inertia, R/F move up/down; the player still collides (CG_FLY=1)
-	 *  F2  free camera: a camera detached from the player, which stands still; the scene is drawn from it
-	 *      but still culled with the player's camera (CG_FREECAM=1, or CG_FREECAM=x,y,z,yawDeg,pitchDeg)
-	 *  F3  frozen culling: the culling camera stops, keeping the visible set of that moment (CG_FREEZE=1)
-	 *  F4  frustum lines: the culling frustum (yellow, red when frozen), its footprint (magenta) and the shadow
-	 *      map's box (cyan), shown while the free camera or the frozen culling is on (on by default)
-	 *  F5  the faces of the culling frustum and of the shadow box filled with translucent color (on by default) */
-	bool flyMode = false;
-	bool showFrustumLines = true;
-	bool showFrustumFaces = true;
+	/* Debug tools: see DebugPanel (F1). Their initial state can be set with environment variables
+	 * (CG_FLY, CG_FREECAM, CG_FREEZE, CG_UI, ... see the README) */
 	float footprintHeight = 0.0f;		// height of the footprint of the culling frustum (frozen with it)
 	std::string startFreeCam;		// applied at the first frame, when the player's camera is known
 
 	float ar;					// Aspect ratio
-
-    /** Debug vector present in DSL for shadow map. Basic version is vec4(0,0,0,0)
-     * if debugLightView.x == 1.0, the terrain and buildings render only white if lit and black if in shadow
-     * if debugLightView.x == 2.0, the terrain and buildings show only the point lights illumination
-     */
-    glm::vec4 debugLightView = glm::vec4(0.0);
 
     // Here you set the main application parameters
 	void setWindowParameters() {
@@ -126,6 +117,7 @@ class CGProject : public BaseProject {
 		RP.height = h;
         // Note: the shadow render pass has fixed square resolution, doesn't need to be resized
 		hud.resize(w, h);
+		imgui.resize(w, h);
 	}
 
 	static void fail(const std::string &what) {
@@ -172,7 +164,7 @@ class CGProject : public BaseProject {
 		// Physics: the player's capsule at its spawn point (the transform of the player's entity),
 		// then the static colliders
 		glm::vec3 spawn = world.position(playerSystem.getEntity());
-		flyMode = getenv("CG_FLY") && getenv("CG_FLY")[0] == '1';
+		const bool flyMode = getenv("CG_FLY") && getenv("CG_FLY")[0] == '1';
 		if(!physicsWorld.initialize(flyMode)) fail("initializing the physics");
 		physicsWorld.addCapsulePlayer(spawn);
 		if(!PhysicsSystem::init(world, assets, physicsWorld)) fail("creating the colliders");
@@ -186,6 +178,23 @@ class CGProject : public BaseProject {
         viewControls = new ViewControls(flyMode, window, ar, physicsWorld, sunLightManager, spawn);
 		debugLines.init(this);
 
+		// Debug UI: shown at start-up, except in benchmark mode (clean screenshots); CG_UI=0/1 forces it
+		imgui.init(this);
+		bool showUi = false;
+		if(getenv("CG_UI")) showUi = getenv("CG_UI")[0] == '1';
+		debugPanel.init({
+			.app      = this,
+			.view     = viewControls,
+			.physics  = &physicsWorld,
+			.player   = &playerSystem,
+			.footIK   = &playerFootIK,
+			.sun      = &sunLightManager,
+			.renderer = &renderer,
+			.hud      = &hud,
+			.setSun   = [this](int i) { setSunLight(i); }
+		}, showUi);
+		debugPanel.settings.flyMode = flyMode;
+
         // Optional start-up configuration (useful for benchmarks and screenshots)
 		if(getenv("CG_SUN")) for(int i = atoi(getenv("CG_SUN")); i > 0; i--) nextSunLight();
 		if(getenv("CG_VIEW")) for(int i = atoi(getenv("CG_VIEW")); i > 0; i--) viewControls->nextViewMode();
@@ -194,13 +203,16 @@ class CGProject : public BaseProject {
 		if(getenv("CG_FREEZE") && getenv("CG_FREEZE")[0] == '1') viewControls->setCullingFrozen(true);
 	}
 
-	/* Next sun light; the "nightAuto" lights (torches) follow the transitions between day and night */
-	void nextSunLight() {
-		sunLightManager.nextLight();
+	/* Selects a sun light; the "nightAuto" lights (torches) follow the transitions between day and night */
+	void setSunLight(int i) {
+		sunLightManager.setLight(i);
 		if(sunLightManager.isNight() != night) {
 			night = sunLightManager.isNight();
 			lights.setNight(world, night);
 		}
+	}
+	void nextSunLight() {
+		setSunLight((sunLightManager.getIndex() + 1) % sunLightManager.getNumLights());
 	}
 
 	// Here you create your pipelines and Descriptor Sets!
@@ -210,6 +222,7 @@ class CGProject : public BaseProject {
         shadows.create();
         RP.create();
         techniques.createPipelines(&RP, shadows.renderPass());
+		imgui.createPipelines(&RP);	// (its pipeline is re-created here after a swap-chain re-creation)
 		renderer.pipelinesAndDescriptorSetsInit();
 		hud.pipelinesAndDescriptorSetsInit();
 		debugLines.pipelinesAndDescriptorSetsInit(&RP);
@@ -234,6 +247,7 @@ class CGProject : public BaseProject {
 		renderer.cleanup();
 		assets.cleanup();
 		hud.localCleanup();
+		imgui.cleanup();
 	}
 
 	/* Records the GPU commands of the frame: shadow map, then scene and text in the main pass.
@@ -248,15 +262,20 @@ class CGProject : public BaseProject {
 		renderer.recordPass(commandBuffer, PASS_MAIN, (int)currentFrame);
 		debugLines.draw(commandBuffer, (int)currentFrame, viewControls->getViewPrj());
 		hud.draw(commandBuffer, (int)currentFrame);
+		imgui.draw(commandBuffer);
         RP.end(commandBuffer);
         gpuTimestamp(commandBuffer, 2);		// section 2: main pass
 	}
 
 	/* Game logic and data of the frame (called every frame, before recordCommandBuffer) */
 	void updateUniformBuffer(uint32_t currentImage) {
+		// First: it decides whether the game or the UI gets the mouse and keyboard in this frame
+		imgui.beginFrame();
+		const bool keyboardFree = !imgui.wantsKeyboard();
+
 		glm::vec3 playerPos = physicsWorld.getPlayerPosition();
         interactions.update(world, playerPos);
-		handleKeys(playerPos);
+		if(keyboardFree) handleKeys(playerPos);
 
 		// when a player walks away from a character he interacted with, it stops the interaction
 		if (lastCharInteracted != nullptr && glm::distance(lastCharInteracted->getPosition(), playerPos) > characterSystem.getMaxDistance()) {
@@ -278,7 +297,8 @@ class CGProject : public BaseProject {
 			startFreeCam.clear();
 		}
 		if(playerDebug.autoWalk()) playerSystem.handleInput(autoInput, deltaT);
-		else playerSystem.handleKeyActions(window, deltaT);
+		else if(keyboardFree) playerSystem.handleKeyActions(window, deltaT);
+		else playerSystem.handleInput(PlayerInput{}, deltaT);	// typing in the UI: the player stands still
 
         // ----- FRAME UNIFORMS -----
         const float time = static_cast<float>(appTime());
@@ -293,7 +313,7 @@ class CGProject : public BaseProject {
         frameUbo.lightDir = glm::vec4(sunLightManager.getDirection(), 0.0f);
         frameUbo.lightColor = sunLightManager.getColor();
         frameUbo.eyePos = glm::vec4(viewControls->getCameraPos(), 1.0f);
-        frameUbo.debug = debugLightView;
+        frameUbo.debug = glm::vec4((float)debugPanel.settings.lightingView, 0.0f, 0.0f, 0.0f);
         frameUbo.params = glm::vec4(time, 0.0f, 0.0f, 0.0f);
         frameUbo.shadowFocus = glm::vec4(shadowFocus, SunLightManager::SHADOW_DISTANCE);
         frameUbo.iparams.x = sunLightManager.getIndex();
@@ -312,10 +332,11 @@ class CGProject : public BaseProject {
 
 		// ----- DEBUG LINES: what the culling uses, seen from the free camera or after freezing it -----
 		debugLines.clear();
-		if(showFrustumLines && (viewControls->isFreeCamera() || viewControls->isCullingFrozen())) {
+		const DebugSettings &dbg = debugPanel.settings;
+		if(dbg.showFrustumLines && (viewControls->isFreeCamera() || viewControls->isCullingFrozen())) {
 			const glm::vec3 cullColor = viewControls->isCullingFrozen() ? glm::vec3(1.0f, 0.15f, 0.1f) : glm::vec3(1.0f, 0.9f, 0.1f);
 			const glm::vec3 shadowColor(0.1f, 0.9f, 1.0f);
-			if(showFrustumFaces) {
+			if(dbg.showFrustumFaces) {
 				// Translucent faces: the inside stays visible; they stop where they enter the scene
 				debugLines.addFrustumFaces(viewControls->getCullViewPrj(), cullColor, 0.12f);
 				debugLines.addFrustumFaces(lightVP, shadowColor, 0.06f);
@@ -333,13 +354,16 @@ class CGProject : public BaseProject {
 		auto nearestCharacter = characterSystem.getNearestCharacter(physicsWorld.getPlayerPosition());	// (position after the move)
 		std::string nearName = nearestCharacter ? nearestCharacter->getName() : "";
 		std::string interactionLabel = interactions.nearLabel(world);
-		hud.update(deltaT, viewControls->getViewModeStr(),
+		hud.update(viewControls->getViewModeStr(),
 				   nearestCharacter ? &nearName : nullptr,
-				   interactions.isNearInteractable() ? &interactionLabel : nullptr,
-				   physicsWorld.getPlayerPosition());
+				   interactions.isNearInteractable() ? &interactionLabel : nullptr);
+
+		// ----- DEBUG UI (last: it shows the state of this frame) -----
+		debugPanel.draw();
+		imgui.endFrame();
     }
 
-	/* Command keys (debounced: one action per key press) */
+	/* Command keys (debounced: one action per key press). The debug tools are in the DebugPanel (F1) */
 	void handleKeys(const glm::vec3 &playerPos) {
 		static bool debounce = false;
 		static int curDebounce = 0;
@@ -347,37 +371,12 @@ class CGProject : public BaseProject {
 		handleKeyToggle(window, GLFW_KEY_0, debounce, curDebounce, [&]() {
 			nextSunLight();
 		});
-		handleKeyToggle(window, GLFW_KEY_1, debounce, curDebounce, [&]() {
-			debugLightView.x = static_cast<int>(debugLightView.x + 1) % 3;
-		});
 		handleKeyToggle(window, GLFW_KEY_2, debounce, curDebounce, [&]() {
 			viewControls->nextViewMode();
 		});
-
-		// Debug tools (see the members' comment)
+		// Debug panel (every debug tool is there)
 		handleKeyToggle(window, GLFW_KEY_F1, debounce, curDebounce, [&]() {
-			flyMode = !flyMode;
-			physicsWorld.setFlyMode(flyMode);
-			viewControls->setFlying(flyMode);
-		});
-		handleKeyToggle(window, GLFW_KEY_F2, debounce, curDebounce, [&]() {
-			viewControls->setFreeCamera(!viewControls->isFreeCamera());
-		});
-		handleKeyToggle(window, GLFW_KEY_F3, debounce, curDebounce, [&]() {
-			viewControls->setCullingFrozen(!viewControls->isCullingFrozen());
-		});
-		handleKeyToggle(window, GLFW_KEY_F4, debounce, curDebounce, [&]() {
-			showFrustumLines = !showFrustumLines;
-		});
-		handleKeyToggle(window, GLFW_KEY_F5, debounce, curDebounce, [&]() {
-			showFrustumFaces = !showFrustumFaces;
-		});
-
-		static int curAnim = 0;
-		handleKeyToggle(window, GLFW_KEY_9, debounce, curDebounce, [&]() {
-			curAnim = (curAnim + 1) % 5;
-			playerSystem.getCharacter()->getAnimBlender()->Start(curAnim, 0.5);
-			std::cout << "Playing anim: " << curAnim << "\n";
+			debugPanel.toggleVisible();
 		});
 
 		// Handle the E key for Character interaction

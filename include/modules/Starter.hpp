@@ -493,6 +493,7 @@ class BaseProject {
 	friend class DescriptorSetLayout;
 	friend class Scene;
 	friend struct TextMaker;
+	friend class ImGuiLayer;
 
 public:
 	virtual void setWindowParameters() = 0;
@@ -701,6 +702,10 @@ protected:
 	void RebuildPipeline();
 	
 	// Control Wrapper
+	/* Set by the application when its UI (Dear ImGui) is using the mouse or the keyboard: getSixAxis()
+	 * then ignores them, so that dragging a slider does not rotate the camera */
+	bool uiWantsMouse = false;
+	bool uiWantsKeyboard = false;
 	void handleGamePad(int id,  glm::vec3 &m, glm::vec3 &r, bool &fire);
 	void getSixAxis(float &deltaT,
 				glm::vec3 &m,
@@ -773,6 +778,12 @@ protected:
 	std::vector<double> gpuSectionMs[MAX_GPU_TIMESTAMPS];
 	enum CpuPhase {PH_WAIT_FENCE, PH_ACQUIRE, PH_UPDATE, PH_RECORD, PH_SUBMIT, PH_PRESENT, PH_COUNT};
 	std::vector<double> cpuPhaseMs[PH_COUNT];
+	/* The latest measures, always taken (also without CG_PROFILE), for the debug UI: CPU time of each
+	 * phase of the last frame, and GPU time of each section of the last completed frame (index 0 = total;
+	 * gpuLastSections = number of valid entries, 0 if the device has no timestamps) */
+	double cpuLastMs[PH_COUNT] = {};
+	double gpuLastMs[MAX_GPU_TIMESTAMPS] = {};
+	int gpuLastSections = 0;
 	void gpuTimestamp(VkCommandBuffer commandBuffer, int slot);
 };
 
@@ -1923,7 +1934,8 @@ void BaseProject::createSyncObjects() {
 		VK_CHECK(vkCreateFence(device, &fenceInfo, nullptr, &inFlightFences[i]), "failed to create synchronization objects for a frame!!");
 	}
 
-	if(profile && deviceProperties.limits.timestampComputeAndGraphics) {
+	// Always created (a few timestamps per frame cost nothing): the debug UI shows the GPU times
+	if(deviceProperties.limits.timestampComputeAndGraphics) {
 		VkQueryPoolCreateInfo qi{
 			.sType      = VK_STRUCTURE_TYPE_QUERY_POOL_CREATE_INFO,
 			.queryType  = VK_QUERY_TYPE_TIMESTAMP,
@@ -1990,10 +2002,16 @@ void BaseProject::gpuTimestamp(VkCommandBuffer commandBuffer, int slot) {
 void BaseProject::drawFrame() {
 	using clk = std::chrono::high_resolution_clock;
 	auto msSince = [](clk::time_point t) { return std::chrono::duration<double, std::milli>(clk::now() - t).count(); };
+	/* Time of a CPU phase: always kept as the latest value (debug UI), accumulated only with CG_PROFILE */
+	auto phaseDone = [&](CpuPhase ph, clk::time_point &t) {
+		cpuLastMs[ph] = msSince(t);
+		if(profile) cpuPhaseMs[ph].push_back(cpuLastMs[ph]);
+		t = clk::now();
+	};
 	auto t0 = clk::now();
 	vkWaitForFences(device, 1, &inFlightFences[currentFrame], VK_TRUE, UINT64_MAX);
-	if(profile) {
-		cpuPhaseMs[PH_WAIT_FENCE].push_back(msSince(t0));
+	phaseDone(PH_WAIT_FENCE, t0);
+	{
 		// GPU times of the previous use of this frame's slots (its fence has just been waited)
 		int n = usedTimestamps[currentFrame];
 		if(n > 1) {
@@ -2001,9 +2019,12 @@ void BaseProject::drawFrame() {
 			if(vkGetQueryPoolResults(device, timestampPool, (uint32_t)(currentFrame * MAX_GPU_TIMESTAMPS), n,
 									 sizeof(ts), ts, sizeof(uint64_t), VK_QUERY_RESULT_64_BIT) == VK_SUCCESS) {
 				for(int k = 1; k < n; k++) {
-					gpuSectionMs[k].push_back((ts[k] - ts[k-1]) * timestampPeriodNs * 1e-6);
+					gpuLastMs[k] = (ts[k] - ts[k-1]) * timestampPeriodNs * 1e-6;
+					if(profile) gpuSectionMs[k].push_back(gpuLastMs[k]);
 				}
-				gpuSectionMs[0].push_back((ts[n-1] - ts[0]) * timestampPeriodNs * 1e-6);
+				gpuLastMs[0] = (ts[n-1] - ts[0]) * timestampPeriodNs * 1e-6;
+				if(profile) gpuSectionMs[0].push_back(gpuLastMs[0]);
+				gpuLastSections = n;
 			}
 		}
 		t0 = clk::now();
@@ -2025,11 +2046,11 @@ void BaseProject::drawFrame() {
 	 * writing into image imageIndex waits imageAvailableSemaphores[currentFrame], signaled only after
 	 * the presentation engine released the image, i.e. after the previous rendering into it ended. */
 
-	if(profile) { cpuPhaseMs[PH_ACQUIRE].push_back(msSince(t0)); t0 = clk::now(); }
+	phaseDone(PH_ACQUIRE, t0);
 
 	// From here on, the GPU is no longer using the resources of frame "currentFrame"
 	updateUniformBuffer(imageIndex);
-	if(profile) { cpuPhaseMs[PH_UPDATE].push_back(msSince(t0)); t0 = clk::now(); }
+	phaseDone(PH_UPDATE, t0);
 
 	VkCommandBuffer cb = frameCommandBuffers[currentFrame];
 	vkResetCommandBuffer(cb, 0);
@@ -2044,7 +2065,7 @@ void BaseProject::drawFrame() {
 	}
 	recordCommandBuffer(cb, imageIndex);
 	VK_CHECK(vkEndCommandBuffer(cb), "failed to record command buffer!");
-	if(profile) { cpuPhaseMs[PH_RECORD].push_back(msSince(t0)); t0 = clk::now(); }
+	phaseDone(PH_RECORD, t0);
 
 	VkSemaphore waitSemaphores[] = {imageAvailableSemaphores[currentFrame]};
 	VkPipelineStageFlags waitStages[] = {VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT};
@@ -2064,7 +2085,7 @@ void BaseProject::drawFrame() {
 
 	VK_CHECK(vkQueueSubmit(graphicsQueue, 1, &submitInfo, inFlightFences[currentFrame]), "failed to submit draw command buffer!");
 
-	if(profile) { cpuPhaseMs[PH_SUBMIT].push_back(msSince(t0)); t0 = clk::now(); }
+	phaseDone(PH_SUBMIT, t0);
 
 	if(frameCounter == benchShotFrame && !benchShot.empty()) {
 		vkDeviceWaitIdle(device);
@@ -2083,7 +2104,7 @@ void BaseProject::drawFrame() {
 	};
 
 	result = vkQueuePresentKHR(presentQueue, &presentInfo);
-	if(profile) { cpuPhaseMs[PH_PRESENT].push_back(msSince(t0)); }
+	phaseDone(PH_PRESENT, t0);
 
 	if (result == VK_ERROR_OUT_OF_DATE_KHR || result == VK_SUBOPTIMAL_KHR || framebufferResized) {
 		framebufferResized = false;
@@ -2244,9 +2265,13 @@ void BaseProject::getSixAxis(float &deltaT, glm::vec3 &m, glm::vec3 &r, bool &fi
 	old_xpos = xpos; old_ypos = ypos;
 
 	const float MOUSE_RES = 10.0f;				
-	if(glfwGetMouseButton(window, GLFW_MOUSE_BUTTON_LEFT) == GLFW_PRESS) {
+	if(!uiWantsMouse && glfwGetMouseButton(window, GLFW_MOUSE_BUTTON_LEFT) == GLFW_PRESS) {
 		r.y = -m_dx / MOUSE_RES;
 		r.x = -m_dy / MOUSE_RES;
+	}
+	if(uiWantsKeyboard) {
+		fire = false;
+		return;
 	}
 
 	if(glfwGetKey(window, GLFW_KEY_LEFT))

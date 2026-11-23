@@ -105,6 +105,9 @@ public:
 
     // Utils
     std::shared_ptr<Character> getCharacter() const { return playerCharacter; }
+    /** Visual smoothing of steps (on by default; CG_NOSTEPSMOOTH=1 starts with it off) */
+    bool getStepSmoothing() const { return stepSmoothing; }
+    void setStepSmoothing(bool on) { stepSmoothing = on; }
     Entity getEntity() const { return entity; }
 
 };

@@ -5,7 +5,8 @@
 #include "modules/TextMaker.hpp"
 
 /**
- * Head-up display: all the text drawn on screen (FPS counter, view mode, interaction prompts, dialogues).
+ * Head-up display: the game's text on screen (view mode, interaction prompts, dialogues).
+ * (The debug information, e.g. FPS and coordinates, is in the Dear ImGui debug panel: ui/DebugPanel.hpp)
  * It wraps the TextMaker, whose text is drawn inside the main render pass.
  *
  * Usage:
@@ -24,26 +25,25 @@ public:
 
 	/**
 	 * Updates the per-frame text.
-	 * @param deltaT              duration of the last frame (for the FPS counter)
 	 * @param viewMode            name of the current view mode
 	 * @param nearCharacterName   name of the idle character the player can talk to (nullptr if none)
 	 * @param interactionLabel    label of the interaction point the player can use (nullptr if none)
-	 * @param playerCoords        position of the player, shown in a corner
 	 */
-	void update(float deltaT, const std::string &viewMode,
-				const std::string *nearCharacterName, const std::string *interactionLabel,
-				glm::vec3 playerCoords);
+	void update(const std::string &viewMode,
+				const std::string *nearCharacterName, const std::string *interactionLabel);
 	/** Shows / hides the dialogue line of a character */
 	void showDialogue(const std::string &text);
 	void hideDialogue();
 
 	void draw(VkCommandBuffer commandBuffer, int frameIndex);
+	/** Hidden, nothing is drawn (clean screenshots); update() keeps working */
+	void setVisible(bool v) { visible = v; }
+	bool isVisible() const { return visible; }
 
 private:
 	// Identifiers of the text blocks: printing with an id replaces the text that had it
-	enum TextId {TXT_FPS = 1, TXT_TALK_PROMPT, TXT_DIALOGUE, TXT_INTERACT_PROMPT, TXT_VIEW_MODE, TXT_COORDS};
+	enum TextId {TXT_TALK_PROMPT = 1, TXT_DIALOGUE, TXT_INTERACT_PROMPT, TXT_VIEW_MODE};
 
 	TextMaker txt;
-	float elapsedT = 0.0f;
-	int countedFrames = 0;
+	bool visible = true;
 };

@@ -88,6 +88,14 @@ public:
     bool hidesPlayer() const { return viewMode == ViewMode::FIRST_PERSON && !freeCam; }
 	const std::string getViewModeStr();
 	const ViewMode getViewMode() { return viewMode; }
+	/** Selects a view mode directly (nextViewMode() cycles through them) */
+	void setViewMode(ViewMode mode);
+	/** Display name of a view mode */
+	static const char *viewModeName(ViewMode mode);
+	/** Pose of the free camera: position and angles in degrees, as setFreeCameraPose() takes them */
+	glm::vec3 getFreeCameraPos() const { return freePos; }
+	float getFreeCameraYawDeg() const { return glm::degrees(freeYaw); }
+	float getFreeCameraPitchDeg() const { return glm::degrees(freePitch); }
 
 private:
 	/**

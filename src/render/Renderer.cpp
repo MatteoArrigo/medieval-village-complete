@@ -328,6 +328,7 @@ void Renderer::update(int frameIndex, const void *frameUBO, const glm::mat4 view
 
 	uint32_t nVisible = 0;
 	for(int p = 0; p < RENDER_PASSES; p++) {
+		const uint32_t passStart = nVisible;
 		glm::vec4 planes[6];
 		extractFrustumPlanes(viewProj[p], planes);
 		drawLists[p].clear();
@@ -370,6 +371,7 @@ void Renderer::update(int frameIndex, const void *frameUBO, const glm::mat4 view
 										   R.pool, R.indexCount, 1, R.firstIndex, R.vertexOffset, nVisible});
 			nVisible++;
 		}
+		visibleCounts[p] = (int)(nVisible - passStart);
 	}
 	memcpy(f.visible.mapped, visibleList.data(), sizeof(uint32_t) * nVisible);
 }

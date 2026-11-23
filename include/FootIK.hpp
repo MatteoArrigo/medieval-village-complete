@@ -26,6 +26,8 @@ public:
 	bool init(SkeletalAnimation &ska);
 	bool enabled() const { return ok && active; }
 	void setActive(bool a) { active = a; }
+	bool isActive() const { return active; }
+	bool available() const { return ok; }
 
 	/**
 	 * Applies the IK to the sampled pose of `ska`.

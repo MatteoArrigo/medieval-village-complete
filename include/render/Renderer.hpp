@@ -92,6 +92,8 @@ public:
 
 	int objectCount() const { return (int)objects.size(); }
 	int drawCallsCount(int passId) const { return (int)drawLists[passId].size(); }
+	/** Objects that passed the frustum culling of a pass in the last update() */
+	int visibleCount(int passId) const { return visibleCounts[passId]; }
 
 private:
 	struct MeshPool {
@@ -171,6 +173,7 @@ private:
 	int skinnedCount = 0;
 	std::vector<uint32_t> visibleList;
 	std::vector<std::vector<DrawCmd>> drawLists;	// [pass]
+	int visibleCounts[RENDER_PASSES] = {};
 
 	void buildMeshPools();
 	void buildBatches();

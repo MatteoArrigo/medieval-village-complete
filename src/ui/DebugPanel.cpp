@@ -1,0 +1,283 @@
+#include "ui/DebugPanel.hpp"
+
+#include <algorithm>
+#include <cstdarg>
+#include <cstdio>
+#include <imgui.h>
+
+#include "ViewControls.hpp"
+#include "PhysicsWorld.hpp"
+#include "SunLight.hpp"
+#include "FootIK.hpp"
+#include "Hud.hpp"
+#include "Character.hpp"
+#include "systems/PlayerSystem.hpp"
+#include "render/TechniqueLibrary.hpp"
+#include "render/Renderer.hpp"
+
+namespace {
+const float PANEL_WIDTH = 380.0f;
+const float SMOOTHING = 0.05f;		// weight of the new value in the moving averages of the numbers
+
+/** Small "(?)" marker with a tooltip */
+void helpMarker(const char *text) {
+	ImGui::SameLine();
+	ImGui::TextDisabled("(?)");
+	if(ImGui::BeginItemTooltip()) {
+		ImGui::PushTextWrapPos(ImGui::GetFontSize() * 25.0f);
+		ImGui::TextUnformatted(text);
+		ImGui::PopTextWrapPos();
+		ImGui::EndTooltip();
+	}
+}
+
+/** One row of a two-column table: label, then a formatted value */
+void row(const char *label, const char *fmt, ...) {
+	ImGui::TableNextRow();
+	ImGui::TableNextColumn();
+	ImGui::TextUnformatted(label);
+	ImGui::TableNextColumn();
+	va_list args;
+	va_start(args, fmt);
+	ImGui::TextV(fmt, args);
+	va_end(args);
+}
+}
+
+void DebugPanel::init(const Context &context, bool startVisible) {
+	ctx = context;
+	visible = startVisible;
+}
+
+void DebugPanel::setFlyMode(bool fly) {
+	settings.flyMode = fly;
+	ctx.physics->setFlyMode(fly);
+	ctx.view->setFlying(fly);
+}
+
+void DebugPanel::updateMeasures() {
+	// Wall-clock frame time (ImGui measures it with glfwGetTime): real also in benchmark mode,
+	// where the simulation advances by a fixed 1/60 s per frame
+	const float ms = ImGui::GetIO().DeltaTime * 1000.0f;
+	frameMs[historyPos] = ms;
+	historyPos = (historyPos + 1) % HISTORY;
+	frameMsSmooth = frameMsSmooth == 0.0f ? ms : frameMsSmooth + SMOOTHING * (ms - frameMsSmooth);
+	fpsSmooth = frameMsSmooth > 0.0f ? 1000.0f / frameMsSmooth : 0.0f;
+
+	for(int i = 0; i < BaseProject::PH_COUNT; i++) cpuSmooth[i] += SMOOTHING * (ctx.app->cpuLastMs[i] - cpuSmooth[i]);
+	for(int i = 0; i < ctx.app->gpuLastSections; i++) gpuSmooth[i] += SMOOTHING * (ctx.app->gpuLastMs[i] - gpuSmooth[i]);
+}
+
+void DebugPanel::draw() {
+	updateMeasures();	// also while hidden, so the numbers are already settled when it is shown
+	if(!visible) return;
+
+	const ImGuiViewport *vp = ImGui::GetMainViewport();
+	ImGui::SetNextWindowPos(ImVec2(vp->WorkPos.x + vp->WorkSize.x - PANEL_WIDTH - 10.0f, vp->WorkPos.y + 10.0f), ImGuiCond_FirstUseEver);
+	ImGui::SetNextWindowSize(ImVec2(PANEL_WIDTH, vp->WorkSize.y * 0.85f), ImGuiCond_FirstUseEver);
+	if(!ImGui::Begin("Debug tools  (F1)", &visible)) {
+		ImGui::End();
+		return;
+	}
+	ImGui::PushItemWidth(-ImGui::GetFontSize() * 9.0f);	// room for the labels on the right
+	performanceSection();
+	lightingSection();
+	cameraSection();
+	playerSection();
+	displaySection();
+	controlsSection();
+	ImGui::PopItemWidth();
+	ImGui::End();
+}
+
+void DebugPanel::performanceSection() {
+	if(!ImGui::CollapsingHeader("Performance", ImGuiTreeNodeFlags_DefaultOpen)) return;
+
+	ImGui::Text("%.0f FPS   %.2f ms", fpsSmooth, frameMsSmooth);
+	// Graph of the last HISTORY frames, oldest on the left; the scale grows with the worst frame
+	float maxMs = 1.0f;
+	for(float v : frameMs) maxMs = std::max(maxMs, v);
+	char overlay[32];
+	snprintf(overlay, sizeof(overlay), "max %.1f ms", maxMs);
+	ImGui::PlotLines("##frametime", frameMs, HISTORY, historyPos, overlay, 0.0f, maxMs * 1.1f,
+					 ImVec2(-FLT_MIN, ImGui::GetFontSize() * 4.0f));
+
+	if(ImGui::BeginTable("cpu", 2, ImGuiTableFlags_SizingStretchProp)) {
+		static const char *names[BaseProject::PH_COUNT] = {"wait for GPU", "acquire image", "update (game)", "record commands", "submit", "present"};
+		static const char *tips[BaseProject::PH_COUNT] = {
+			"Waiting for the frame in flight's fence: the GPU, or v-sync, is the bottleneck when this is high",
+			"vkAcquireNextImageKHR",
+			"updateUniformBuffer: game logic, physics, animation, culling, this panel",
+			"recordCommandBuffer",
+			"vkQueueSubmit",
+			"vkQueuePresentKHR (on WSL it includes a copy of the image, ~4.5 ms)"};
+		ImGui::TableNextRow();
+		ImGui::TableNextColumn(); ImGui::TextDisabled("CPU");
+		for(int i = 0; i < BaseProject::PH_COUNT; i++) {
+			row(names[i], "%.2f ms", cpuSmooth[i]);
+			if(ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tips[i]);
+		}
+		ImGui::TableNextRow();
+		ImGui::TableNextColumn(); ImGui::TextDisabled("GPU");
+		if(ctx.app->gpuLastSections > 1) {
+			// Sections marked with gpuTimestamp() in recordCommandBuffer
+			row("shadow pass", "%.2f ms", gpuSmooth[1]);
+			if(ctx.app->gpuLastSections > 2) row("main pass", "%.2f ms", gpuSmooth[2]);
+			row("total", "%.2f ms", gpuSmooth[0]);
+		} else {
+			row("(no timestamps on this device)", "");
+		}
+		ImGui::EndTable();
+	}
+
+	if(ImGui::BeginTable("renderer", 3, ImGuiTableFlags_SizingStretchProp | ImGuiTableFlags_BordersInnerH)) {
+		ImGui::TableSetupColumn("");
+		ImGui::TableSetupColumn("visible objects");
+		ImGui::TableSetupColumn("draw calls");
+		ImGui::TableHeadersRow();
+		const char *passNames[RENDER_PASSES] = {"shadow", "main"};
+		for(int p = 0; p < RENDER_PASSES; p++) {
+			ImGui::TableNextRow();
+			ImGui::TableNextColumn(); ImGui::TextUnformatted(passNames[p]);
+			ImGui::TableNextColumn(); ImGui::Text("%d / %d", ctx.renderer->visibleCount(p), ctx.renderer->objectCount());
+			ImGui::TableNextColumn(); ImGui::Text("%d", ctx.renderer->drawCallsCount(p));
+		}
+		ImGui::EndTable();
+	}
+}
+
+void DebugPanel::lightingSection() {
+	if(!ImGui::CollapsingHeader("Lighting", ImGuiTreeNodeFlags_DefaultOpen)) return;
+
+	int sun = ctx.sun->getIndex();
+	if(ImGui::BeginCombo("Sun", SunLightManager::lightName(sun))) {
+		for(int i = 0; i < ctx.sun->getNumLights(); i++) {
+			if(ImGui::Selectable(SunLightManager::lightName(i), i == sun)) ctx.setSun(i);
+		}
+		ImGui::EndCombo();
+	}
+	helpMarker("Also key 0 (next sun). The torches switch on at night.");
+
+	ImGui::TextUnformatted("Debug view");
+	ImGui::RadioButton("off", &settings.lightingView, 0);
+	ImGui::SameLine();
+	ImGui::RadioButton("sun shadow", &settings.lightingView, 1);
+	ImGui::SameLine();
+	ImGui::RadioButton("torch range", &settings.lightingView, 2);
+	helpMarker("sun shadow: white where the sun lights the surface, black in shadow.\n"
+			   "torch range: white within 4 units of a point light.\n"
+			   "Applies to buildings, props, characters and terrain.");
+}
+
+void DebugPanel::cameraSection() {
+	if(!ImGui::CollapsingHeader("Camera & culling", ImGuiTreeNodeFlags_DefaultOpen)) return;
+	ViewControls &view = *ctx.view;
+
+	int mode = (int)view.getViewMode();
+	if(ImGui::BeginCombo("View mode", ViewControls::viewModeName(view.getViewMode()))) {
+		for(int i = 0; i < (int)ViewMode::COUNT; i++) {
+			if(ImGui::Selectable(ViewControls::viewModeName((ViewMode)i), i == mode)) view.setViewMode((ViewMode)i);
+		}
+		ImGui::EndCombo();
+	}
+	helpMarker("Also key 2 (next view mode).");
+
+	bool freeCam = view.isFreeCamera();
+	if(ImGui::Checkbox("Free camera", &freeCam)) view.setFreeCamera(freeCam);
+	helpMarker("A camera detached from the player, who stands still: W/A/S/D move, R/F up and down, "
+			   "mouse or arrows look, Shift 4x faster.\nThe scene is drawn from it but still CULLED with the "
+			   "player's camera, so you can see what the culling removes.");
+	if(freeCam) {
+		const glm::vec3 p = view.getFreeCameraPos();
+		ImGui::Text("pos (%.2f, %.2f, %.2f)  yaw %.1f  pitch %.1f", p.x, p.y, p.z,
+					view.getFreeCameraYawDeg(), view.getFreeCameraPitchDeg());
+		if(ImGui::Button("Copy pose as CG_FREECAM")) {
+			char buf[128];
+			snprintf(buf, sizeof(buf), "CG_FREECAM=%.2f,%.2f,%.2f,%.1f,%.1f", p.x, p.y, p.z,
+					 view.getFreeCameraYawDeg(), view.getFreeCameraPitchDeg());
+			ImGui::SetClipboardText(buf);
+		}
+		helpMarker("Copies the pose in the format of the CG_FREECAM environment variable, to take the same "
+				   "screenshot again (with CG_BENCH_FRAMES, CG_SHOT and CG_SHOT_FRAME).");
+	}
+
+	bool frozen = view.isCullingFrozen();
+	if(ImGui::Checkbox("Freeze culling", &frozen)) view.setCullingFrozen(frozen);
+	helpMarker("The culling camera stops and keeps the visible set of this moment.");
+
+	ImGui::Checkbox("Frustum volumes", &settings.showFrustumLines);
+	helpMarker("Shown with the free camera or the frozen culling: culling frustum (yellow, red when frozen), "
+			   "its footprint on the ground (magenta), the shadow-map box (cyan).");
+	ImGui::BeginDisabled(!settings.showFrustumLines);
+	ImGui::SameLine();
+	ImGui::Checkbox("filled", &settings.showFrustumFaces);
+	ImGui::EndDisabled();
+}
+
+void DebugPanel::playerSection() {
+	if(!ImGui::CollapsingHeader("Player")) return;
+
+	const glm::vec3 p = ctx.physics->getPlayerPosition();
+	ImGui::Text("position (%.2f, %.2f, %.2f)", p.x, p.y, p.z);
+
+	bool fly = settings.flyMode;
+	if(ImGui::Checkbox("Fly mode", &fly)) setFlyMode(fly);
+	helpMarker("No gravity nor inertia, R / F move up and down; the player still collides.");
+
+	FootIK &ik = *ctx.footIK;
+	ImGui::BeginDisabled(!ik.available());
+	bool ikOn = ik.isActive();
+	if(ImGui::Checkbox("Foot IK", &ikOn)) ik.setActive(ikOn);
+	ImGui::EndDisabled();
+	helpMarker("Two-bone IK placing the feet on the ground (CG_NOIK=1 starts with it off).");
+	if(ik.enabled()) {
+		ImGui::SameLine();
+		ImGui::TextDisabled("L %+.2f  R %+.2f  pelvis %+.2f", ik.getFootCorrection(0), ik.getFootCorrection(1), ik.getPelvisCorrection());
+	}
+
+	bool smoothing = ctx.player->getStepSmoothing();
+	if(ImGui::Checkbox("Step smoothing", &smoothing)) ctx.player->setStepSmoothing(smoothing);
+	helpMarker("Smooths the visual jump of the model when the capsule climbs a step (CG_NOSTEPSMOOTH=1 starts with it off).");
+
+	// Animation clips of the player (the game's own logic switches them again when the player moves)
+	Character &character = *ctx.player->getCharacter();
+	const std::vector<std::string> clips = character.getStateNames();
+	if(!clips.empty()) {
+		animClip = std::min(animClip, (int)clips.size() - 1);
+		if(ImGui::BeginCombo("##clip", clips[animClip].c_str())) {
+			for(int i = 0; i < (int)clips.size(); i++) {
+				if(ImGui::Selectable(clips[i].c_str(), i == animClip)) animClip = i;
+			}
+			ImGui::EndCombo();
+		}
+		ImGui::SameLine();
+		if(ImGui::Button("Play clip")) character.getAnimBlender()->Start(animClip, 0.5);
+		helpMarker("Plays an animation clip of the player, to check it. Moving switches back to the game's animations.");
+	}
+}
+
+void DebugPanel::displaySection() {
+	if(!ImGui::CollapsingHeader("Display")) return;
+	bool hud = ctx.hud->isVisible();
+	if(ImGui::Checkbox("HUD text", &hud)) ctx.hud->setVisible(hud);
+	helpMarker("The game's text: view mode, interaction prompts, dialogues.");
+}
+
+void DebugPanel::controlsSection() {
+	if(!ImGui::CollapsingHeader("Controls")) return;
+	if(ImGui::BeginTable("keys", 2, ImGuiTableFlags_SizingStretchProp | ImGuiTableFlags_RowBg)) {
+		const char *keys[][2] = {
+			{"W A S D", "move (the camera's direction is forward)"},
+			{"Shift (held)", "run"},
+			{"Space", "jump"},
+			{"Mouse drag, arrows", "rotate the camera"},
+			{"E", "talk to the nearest character / continue"},
+			{"Z", "use the nearest interactive object"},
+			{"2", "next camera mode"},
+			{"0", "next sun"},
+			{"F1", "show / hide this panel"},
+		};
+		for(auto &k : keys) row(k[0], "%s", k[1]);
+		ImGui::EndTable();
+	}
+}

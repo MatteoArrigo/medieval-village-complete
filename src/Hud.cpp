@@ -1,6 +1,4 @@
 #include "Hud.hpp"
-#include <sstream>
-#include <iomanip>
 
 /* ---- Look and placement of every text on screen ----
  * Sizes are em sizes in pixels; offsets are in pixels from the anchor (x right, y down), so the margins
@@ -14,8 +12,6 @@ const glm::vec4 WHITE = {1.0f, 1.0f, 1.0f, 1.0f};
 const glm::vec4 BLACK = {0.0f, 0.0f, 0.0f, 1.0f};
 const glm::vec4 DARK_RED = {0.5f, 0.0f, 0.0f, 1.0f};
 
-// Debug information in the corners: red with a yellow outline
-const TextStyle STYLE_DEBUG = {FONT_MONO, 28.0f, TextAlign::RIGHT, {1.0f, 0.0f, 0.0f, 1.0f}, {0.8f, 0.8f, 0.0f, 1.0f}};
 const TextStyle STYLE_VIEW_MODE = {FONT_SANS, 28.0f, TextAlign::LEFT, WHITE, BLACK, {0.5f, 0.5f, 0.5f, 0.2f}};
 const TextStyle STYLE_TALK_PROMPT = {FONT_MONO_BOLD, 34.0f, TextAlign::CENTER, WHITE, DARK_RED, {0.5f, 0.0f, 0.0f, 0.5f}};
 const TextStyle STYLE_INTERACT_PROMPT = {FONT_SANS, 34.0f, TextAlign::RIGHT, WHITE, DARK_RED, {0.5f, 0.0f, 0.0f, 0.5f}};
@@ -43,27 +39,8 @@ void Hud::resize(int width, int height) {
 	txt.resizeScreen(width, height);
 }
 
-void Hud::update(float deltaT, const std::string &viewMode,
-				 const std::string *nearCharacterName, const std::string *interactionLabel, glm::vec3 playerCoords) {
-	// ---- FPS, updated once per second ----
-	countedFrames++;
-	elapsedT += deltaT;
-	if(elapsedT > 1.0f) {
-		std::ostringstream oss;
-		oss << "FPS: " << std::fixed << std::setprecision(0) << (float)countedFrames / elapsedT;
-		txt.print(TXT_FPS, oss.str(), STYLE_DEBUG, TextAnchor::TOP_RIGHT, {-8.0f, 4.0f});
-		elapsedT = 0.0f;
-		countedFrames = 0;
-	}
-
-	// ---- Player's coordinates ----
-	{
-		std::ostringstream oss;
-		oss << std::fixed << std::setprecision(2)
-			<< "Coords: (" << playerCoords.x << ", " << playerCoords.y << ", " << playerCoords.z << ")";
-		txt.print(TXT_COORDS, oss.str(), STYLE_DEBUG, TextAnchor::BOTTOM_RIGHT, {-8.0f, -4.0f});
-	}
-
+void Hud::update(const std::string &viewMode,
+				 const std::string *nearCharacterName, const std::string *interactionLabel) {
 	// ---- Current projection mode ----
 	// (print() is cheap when the text does not change: the text mesh is rebuilt only on changes)
 	txt.print(TXT_VIEW_MODE, "View: " + viewMode, STYLE_VIEW_MODE, TextAnchor::TOP_LEFT, {15.0f, 4.0f});
@@ -94,5 +71,5 @@ void Hud::hideDialogue() {
 }
 
 void Hud::draw(VkCommandBuffer commandBuffer, int frameIndex) {
-	txt.draw(commandBuffer, frameIndex);
+	if(visible) txt.draw(commandBuffer, frameIndex);
 }

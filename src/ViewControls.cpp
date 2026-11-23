@@ -248,18 +248,26 @@ void ViewControls::nextViewMode() {
     viewMode = static_cast<ViewMode>(mode);
 }
 
+void ViewControls::setViewMode(ViewMode mode) {
+    if(mode != ViewMode::COUNT) viewMode = mode;
+}
+
+const char *ViewControls::viewModeName(ViewMode mode) {
+	switch(mode) {
+		case ViewMode::FIRST_PERSON: return "First Person";
+		case ViewMode::THIRD_PERSON: return "Third Person";
+		case ViewMode::ISOMETRIC: return "Isometric";
+		case ViewMode::DIMETRIC: return "Dimetric";
+		case ViewMode::TRIMETRIC: return "Trimetric";
+		case ViewMode::CABINET: return "Cabinet";
+		case ViewMode::SHADOW_CLIP: return "Shadow Clip";
+		default: return "?";
+	}
+}
+
 const std::string ViewControls::getViewModeStr() {
 	std::string s = freeCam ? "Free Camera (player: " : "";
-	switch(viewMode) {
-		case ViewMode::FIRST_PERSON: s += "First Person"; break;
-		case ViewMode::THIRD_PERSON: s += "Third Person"; break;
-		case ViewMode::ISOMETRIC: s += "Isometric"; break;
-		case ViewMode::DIMETRIC: s += "Dimetric"; break;
-		case ViewMode::TRIMETRIC: s += "Trimetric"; break;
-		case ViewMode::CABINET: s += "Cabinet"; break;
-		case ViewMode::SHADOW_CLIP: s += "Shadow Clip"; break;
-		default: break;
-	}
+	s += viewModeName(viewMode);
 	if(freeCam) s += ")";
 	if(isFlying) s += " | Fly";
 	if(cullFrozen) s += " | Culling frozen";
