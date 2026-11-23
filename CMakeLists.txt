@@ -93,6 +93,7 @@ if(WIN32)
 
     file(COPY ${CMAKE_SOURCE_DIR}/assets/textures DESTINATION ${CMAKE_BINARY_DIR}/assets)
     file(COPY ${CMAKE_SOURCE_DIR}/assets/models DESTINATION ${CMAKE_BINARY_DIR}/assets)
+    file(COPY ${CMAKE_SOURCE_DIR}/assets/fonts DESTINATION ${CMAKE_BINARY_DIR}/assets)
     configure_file(${CMAKE_SOURCE_DIR}/assets/scene.json ${CMAKE_BINARY_DIR}/assets/scene.json COPYONLY)
 
 elseif(UNIX AND NOT APPLE)
@@ -171,6 +172,7 @@ elseif(UNIX AND NOT APPLE)
     file(COPY ${CMAKE_SOURCE_DIR}/assets/textures DESTINATION ${CMAKE_BINARY_DIR}/assets)
 
     file(COPY ${CMAKE_SOURCE_DIR}/assets/models DESTINATION ${CMAKE_BINARY_DIR}/assets)
+    file(COPY ${CMAKE_SOURCE_DIR}/assets/fonts DESTINATION ${CMAKE_BINARY_DIR}/assets)
     configure_file(${CMAKE_SOURCE_DIR}/assets/scene.json ${CMAKE_BINARY_DIR}/assets/scene.json COPYONLY)
 else()
     message(FATAL_ERROR "Unsupported platform: ${CMAKE_SYSTEM_NAME}")

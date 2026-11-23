@@ -28,6 +28,7 @@ public:
 	 * @param viewMode            name of the current view mode
 	 * @param nearCharacterName   name of the idle character the player can talk to (nullptr if none)
 	 * @param interactionLabel    label of the interaction point the player can use (nullptr if none)
+	 * @param playerCoords        position of the player, shown in a corner
 	 */
 	void update(float deltaT, const std::string &viewMode,
 				const std::string *nearCharacterName, const std::string *interactionLabel,
@@ -39,8 +40,8 @@ public:
 	void draw(VkCommandBuffer commandBuffer, int frameIndex);
 
 private:
-	// Identifiers of the text blocks
-	enum TextId {TXT_FPS = 1, TXT_TALK_PROMPT = 2, TXT_DIALOGUE = 3, TXT_INTERACT_PROMPT = 4, TXT_VIEW_MODE = 5};
+	// Identifiers of the text blocks: printing with an id replaces the text that had it
+	enum TextId {TXT_FPS = 1, TXT_TALK_PROMPT, TXT_DIALOGUE, TXT_INTERACT_PROMPT, TXT_VIEW_MODE, TXT_COORDS};
 
 	TextMaker txt;
 	float elapsedT = 0.0f;

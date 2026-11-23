@@ -1,8 +1,30 @@
 #include "Hud.hpp"
 #include <sstream>
+#include <iomanip>
+
+/* ---- Look and placement of every text on screen ----
+ * Sizes are em sizes in pixels; offsets are in pixels from the anchor (x right, y down), so the margins
+ * do not change with the window size. Fonts: Liberation Mono / Sans (assets/fonts, SIL Open Font License). */
+namespace {
+const std::string FONT_MONO      = "assets/fonts/LiberationMono-Regular.ttf";
+const std::string FONT_MONO_BOLD = "assets/fonts/LiberationMono-Bold.ttf";
+const std::string FONT_SANS      = "assets/fonts/LiberationSans-Regular.ttf";
+
+const glm::vec4 WHITE = {1.0f, 1.0f, 1.0f, 1.0f};
+const glm::vec4 BLACK = {0.0f, 0.0f, 0.0f, 1.0f};
+const glm::vec4 DARK_RED = {0.5f, 0.0f, 0.0f, 1.0f};
+
+// Debug information in the corners: red with a yellow outline
+const TextStyle STYLE_DEBUG = {FONT_MONO, 28.0f, TextAlign::RIGHT, {1.0f, 0.0f, 0.0f, 1.0f}, {0.8f, 0.8f, 0.0f, 1.0f}};
+const TextStyle STYLE_VIEW_MODE = {FONT_SANS, 28.0f, TextAlign::LEFT, WHITE, BLACK, {0.5f, 0.5f, 0.5f, 0.2f}};
+const TextStyle STYLE_TALK_PROMPT = {FONT_MONO_BOLD, 34.0f, TextAlign::CENTER, WHITE, DARK_RED, {0.5f, 0.0f, 0.0f, 0.5f}};
+const TextStyle STYLE_INTERACT_PROMPT = {FONT_SANS, 34.0f, TextAlign::RIGHT, WHITE, DARK_RED, {0.5f, 0.0f, 0.0f, 0.5f}};
+const TextStyle STYLE_DIALOGUE = {FONT_MONO_BOLD, 50.0f, TextAlign::CENTER, WHITE, BLACK, BLACK};
+}
 
 void Hud::init(BaseProject *bp, int width, int height, RenderPass *mainRP) {
-	txt.init(bp, width, height, mainRP);
+	// Every font used by the styles above: their glyphs are rendered into the text atlas once, here
+	txt.init(bp, width, height, mainRP, {FONT_MONO, FONT_MONO_BOLD, FONT_SANS});
 }
 
 void Hud::pipelinesAndDescriptorSetsInit() {
@@ -27,52 +49,44 @@ void Hud::update(float deltaT, const std::string &viewMode,
 	countedFrames++;
 	elapsedT += deltaT;
 	if(elapsedT > 1.0f) {
-		float Fps = (float)countedFrames / elapsedT;
 		std::ostringstream oss;
-		oss << "FPS: " << Fps << "\n";
-		txt.print(1.0f, -1.0f, oss.str(), TXT_FPS, "CO", false, false, true, TAL_RIGHT, TRH_RIGHT, TRV_TOP,
-				  {1.0f,0.0f,0.0f,1.0f}, {0.8f,0.8f,0.0f,1.0f});
+		oss << "FPS: " << std::fixed << std::setprecision(0) << (float)countedFrames / elapsedT;
+		txt.print(TXT_FPS, oss.str(), STYLE_DEBUG, TextAnchor::TOP_RIGHT, {-8.0f, 4.0f});
 		elapsedT = 0.0f;
 		countedFrames = 0;
 	}
 
-	// player's coordinates
+	// ---- Player's coordinates ----
 	{
 		std::ostringstream oss;
-		oss << "Coords: (" << playerCoords[0] << ", " << playerCoords[1] << ", " << playerCoords[2] << ")\n";
-		txt.print(1.0f, 1.0f, oss.str(), TXT_FPS, "CO", false, false, true, TAL_RIGHT, TRH_RIGHT, TRV_BOTTOM,
-				  {1.0f,0.0f,0.0f,1.0f}, {0.8f,0.8f,0.0f,1.0f});
+		oss << std::fixed << std::setprecision(2)
+			<< "Coords: (" << playerCoords.x << ", " << playerCoords.y << ", " << playerCoords.z << ")";
+		txt.print(TXT_COORDS, oss.str(), STYLE_DEBUG, TextAnchor::BOTTOM_RIGHT, {-8.0f, -4.0f});
 	}
 
 	// ---- Current projection mode ----
 	// (print() is cheap when the text does not change: the text mesh is rebuilt only on changes)
-	txt.print(-0.98f, -0.99f, "View: " + viewMode, TXT_VIEW_MODE, "SS",
-			  false, false, true, TAL_LEFT, TRH_LEFT, TRV_TOP,
-			  {1,1,1,1}, {0,0,0,1}, {0.5f, 0.5f, 0.5f, 0.2f}, 1,1);
+	txt.print(TXT_VIEW_MODE, "View: " + viewMode, STYLE_VIEW_MODE, TextAnchor::TOP_LEFT, {15.0f, 4.0f});
 
-	// ---- Prompt to talk with an idle character nearby ----
+	// ---- Prompt to talk with an idle character nearby: to the right of the player ----
 	if(nearCharacterName != nullptr) {
-		txt.print(0.5f, -0.2f, "Press E to talk\nwith " + *nearCharacterName, TXT_TALK_PROMPT, "CO",
-				  false, true, true, TAL_CENTER, TRH_CENTER, TRV_MIDDLE,
-				  {1,1,1,1}, {0.5,0,0,1}, {0.5,0,0,0.5}, 1.2, 1.2);
+		txt.print(TXT_TALK_PROMPT, "Press E to talk\nwith " + *nearCharacterName, STYLE_TALK_PROMPT,
+				  TextAnchor::CENTER, {375.0f, -100.0f});
 	} else {
 		txt.removeText(TXT_TALK_PROMPT);
 	}
 
 	// ---- Prompt to use an interaction point nearby ----
 	if(interactionLabel != nullptr) {
-		txt.print(0.96f, -0.97f, "Press Z to interact\nwith " + *interactionLabel, TXT_INTERACT_PROMPT, "SS",
-				  false, false, true, TAL_RIGHT, TRH_RIGHT, TRV_TOP,
-				  {1,1,1,1}, {0.5,0,0,1}, {0.5,0,0,0.5}, 1.2, 1.2);
+		txt.print(TXT_INTERACT_PROMPT, "Press Z to interact\nwith " + *interactionLabel, STYLE_INTERACT_PROMPT,
+				  TextAnchor::TOP_RIGHT, {-30.0f, 45.0f});
 	} else {
 		txt.removeText(TXT_INTERACT_PROMPT);
 	}
 }
 
 void Hud::showDialogue(const std::string &text) {
-	txt.print(0.0f, 0.96f, text, TXT_DIALOGUE, "CO",
-			  false, true, true, TAL_CENTER, TRH_CENTER, TRV_BOTTOM,
-			  {1,1,1,1}, {0,0,0,1.0}, {0,0,0,1}, 1.8, 1.8);
+	txt.print(TXT_DIALOGUE, text, STYLE_DIALOGUE, TextAnchor::BOTTOM, {0.0f, -20.0f});
 }
 
 void Hud::hideDialogue() {

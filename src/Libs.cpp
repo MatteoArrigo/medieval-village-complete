@@ -3,6 +3,7 @@
 #define  STARTER_IMPLEMENTATION
 #include "modules/Starter.hpp"
 
+#define  STB_TRUETYPE_IMPLEMENTATION		// stb_truetype is included by TextMaker.hpp
 #define  TEXTMAKER_IMPLEMENTATION
 #include "modules/TextMaker.hpp"
 
