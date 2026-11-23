@@ -140,6 +140,22 @@ void registerStandardComponents(ComponentRegistry &registry, const AssetLibrary 
 		return true;
 	});
 
+	registry.add("animation", [](World &w, Entity e, const json &j) {
+		if(!onlyKeys(j, {"clip", "mode", "speed"}, "animation")) return false;
+		AnimationComponent ac;
+		ac.clip = j.value("clip", "");
+		std::string mode = j.value("mode", "toggle");
+		if(mode == "toggle") ac.mode = AnimationComponent::Mode::Toggle;
+		else if(mode == "loop") ac.mode = AnimationComponent::Mode::Loop;
+		else {
+			std::cout << "  animation: unknown mode \"" << mode << "\" (allowed: toggle loop)\n";
+			return false;
+		}
+		ac.speed = j.value("speed", ac.speed);
+		w.add(e, ac);
+		return true;
+	});
+
 	registry.add("character", [](World &w, Entity e, const json &j) {
 		if(!onlyKeys(j, {"name", "animations", "segments", "states", "baseTrack", "dialogues"}, "character")) return false;
 		CharacterComponent cc;

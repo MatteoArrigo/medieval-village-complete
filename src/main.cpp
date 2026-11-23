@@ -17,6 +17,7 @@
 #include "systems/RotatorSystem.hpp"
 #include "systems/PhysicsSystem.hpp"
 #include "systems/CharacterSystem.hpp"
+#include "systems/AnimationSystem.hpp"
 #include "Character.hpp"
 #include "Hud.hpp"
 #include "PhysicsWorld.hpp"
@@ -49,7 +50,7 @@ const bool SAMPLE_SHADING_VEGETATION = false;
  *  - systems           the code processing each kind of component:
  *                        RenderSystem (render) -> Renderer, LightSystem (light), InteractionSystem
  *                        (interactable), RotatorSystem (rotator), PhysicsSystem (collider),
- *                        CharacterSystem (character), PlayerSystem (player)
+ *                        CharacterSystem (character), PlayerSystem (player), AnimationSystem (animation)
  *  - Renderer          instanced, culled drawing of the render objects; ShadowRenderer for the sun's shadows
  *  - Hud               the game's text on screen
  *  - ImGuiLayer        Dear ImGui on the main render pass
@@ -147,6 +148,7 @@ class CGProject : public BaseProject {
 
         // --------- SYSTEMS (order matters: each one uses the results of the previous ones) ---------
         if(!lights.init(world)) fail("initializing the lights");
+        if(!AnimationSystem::init(world, assets)) fail("initializing the animations");	// poses the parts: before RenderSystem::init
         renderer.init(this, &assets, {
             .globalDSL          = techniques.globalLayout(),
             .frameUBOSize       = sizeof(FrameUBO),
@@ -323,6 +325,8 @@ class CGProject : public BaseProject {
 		characterSystem.updateAnimations(deltaT, world, renderer, viewControls->hidesPlayer() ? playerSystem.getEntity() : NO_ENTITY);
 		playerDebug.measure(deltaT, physicsWorld, world, *playerSystem.getCharacter());
 
+		// ----- ANIMATED PROPS (their parts move or their joints change), then the moved entities to the Renderer -----
+		AnimationSystem::update(world, renderer, deltaT);
 		// ----- RENDERING: moved entities, frame data upload, frustum culling of both passes -----
 		RenderSystem::sync(world, renderer);
 		// The main pass is culled with the player's camera, which differs from viewPrj only with the debug tools

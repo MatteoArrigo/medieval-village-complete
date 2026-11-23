@@ -8,6 +8,7 @@
 #include "ColliderShape.hpp"
 
 class Character;
+struct AnimationRig;
 
 /*
  * COMPONENTS: the data attached to the entities, one struct per component key of scene.json.
@@ -19,6 +20,7 @@ class Character;
  *   "light"        LightComponent          LightSystem       point light (on when the entity is active)
  *   "interactable" InteractableComponent   InteractionSystem the player can use it (key Z)
  *   "rotator"      RotatorComponent        RotatorSystem     spins while the entity is active
+ *   "animation"    AnimationComponent      AnimationSystem   plays a glTF animation clip of its models
  *   "character"    CharacterComponent      CharacterSystem   animated character, states and dialogues
  *   "player"       PlayerComponent         PlayerSystem      the entity controlled by the user (exactly one)
  *
@@ -33,6 +35,9 @@ struct RenderPart {
 	int model = -1;
 	const Material *material = nullptr;
 	int object = -1;		// render object created by the RenderSystem
+	/* Placement of the part inside the entity: world matrix of the part = entity transform * local.
+	 * Identity, except for the parts moved by an animation (AnimationSystem: the part's glTF node) */
+	glm::mat4 local = glm::mat4(1.0f);
 };
 
 /* "render": {"model": id, "material": id}  or  [{"model": ...}, ...]  ("material" defaults to the model's) */
@@ -77,6 +82,22 @@ struct InteractableComponent {
 struct RotatorComponent {
 	glm::vec3 axis = glm::vec3(0.0f, 1.0f, 0.0f);
 	float speed = 30.0f;
+};
+
+/* "animation": {"clip": name, "mode": "toggle" | "loop", "speed": factor}
+ * Plays an animation clip of the glTF file the entity's models come from (see AnimationSystem): the
+ * render parts follow their glTF nodes; skinned parts (VDchar models) follow their skeleton.
+ *  "toggle"  plays forward to the end while the entity is active, backward to the start while inactive
+ *            (a chest opened and closed with an interactable's toggle action)
+ *  "loop"    loops while the entity is active, pauses while inactive (a bellows pumping)
+ * "clip" defaults to the first clip of the file. */
+struct AnimationComponent {
+	enum class Mode { Toggle, Loop };
+	std::string clip;
+	Mode mode = Mode::Toggle;
+	float speed = 1.0f;
+	float time = 0.0f;					// current time in the clip (s)
+	std::shared_ptr<AnimationRig> rig;	// built by the AnimationSystem
 };
 
 /* "character": {"name", "animations": [asset ids], "segments": [[start, end], ...], "states": [names],

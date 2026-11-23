@@ -16,6 +16,8 @@ bool PhysicsSystem::init(World &world, const AssetLibrary &assets, PhysicsWorld 
 		// does for rendered entities (meshes exported from Blender keep their object transform in the node)
 		glm::mat4 transform = world.transform(e);
 		if(rc == nullptr && !world.hasExplicitTransform(e)) transform = assets.model(model)->Wm;
+		// Built from the first render part: placed as that part (its local transform: an animated asset's node)
+		if(cc.model < 0) transform = transform * rc->parts[0].local;
 
 		if(!physics.addStaticCollider(assets.model(model), cc.shape, transform)) {
 			std::cout << "Collider of '" << world.id(e) << "' could not be built\n";

@@ -73,6 +73,8 @@ public:
 	/** Changes the world transform; systems that mirror it (rendering) see it as "dirty" */
 	void setTransform(Entity e, const glm::mat4 &m) { transforms[e] = m; dirty[e] = 1; }
 	bool isDirty(Entity e) const { return dirty[e] != 0; }
+	/** Something else of the entity's placement changed (e.g. the local transforms of its render parts) */
+	void markDirty(Entity e) { dirty[e] = 1; }
 	void clearDirty(Entity e) { dirty[e] = 0; }
 
 	/** False if the entity has no transform keys in scene.json: then the transform of its model's node is used

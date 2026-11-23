@@ -40,6 +40,8 @@ public:
 	Model *model(int i) const { return models[i]; }
 	const std::string &modelId(int i) const { return modelIds[i]; }
 	const Material *modelMaterial(int i) const { return modelMaterials[i]; }	// default material (may be null)
+	AssetFile *modelAssetFile(int i) const { return modelAssets[i]; }		// asset file of an ASSET model (else null)
+	const std::string &modelNode(int i) const { return modelNodes[i]; }		// its "node" ("" if none)
 
 	// Textures
 	int textureIndex(const std::string &id) const;			// -1 if unknown
@@ -59,6 +61,8 @@ private:
 	std::vector<Model *> models;
 	std::vector<std::string> modelIds;
 	std::vector<const Material *> modelMaterials;
+	std::vector<AssetFile *> modelAssets;
+	std::vector<std::string> modelNodes;
 	std::unordered_map<std::string, int> modelIndices;
 	std::vector<Texture *> textures;
 	std::unordered_map<std::string, int> textureIds;

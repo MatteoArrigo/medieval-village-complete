@@ -9,7 +9,7 @@ void RenderSystem::init(World &world, const AssetLibrary &assets, Renderer &rend
 		}
 		LightComponent *light = world.get<LightComponent>(e);
 		for(RenderPart &part : rc.parts) {
-			part.object = renderer.addObject(part.model, part.material, world.transform(e));
+			part.object = renderer.addObject(part.model, part.material, world.transform(e) * part.local);
 			// Meshes of an entity with a light receive the light's index (e.g. the torch flame shader
 			// reads the color of its own light)
 			if(light != nullptr) renderer.setUserInt(part.object, light->index);
@@ -20,7 +20,7 @@ void RenderSystem::init(World &world, const AssetLibrary &assets, Renderer &rend
 void RenderSystem::sync(World &world, Renderer &renderer) {
 	world.each<RenderComponent>([&](Entity e, RenderComponent &rc) {
 		if(!world.isDirty(e)) return;
-		for(const RenderPart &part : rc.parts) renderer.setTransform(part.object, world.transform(e));
+		for(const RenderPart &part : rc.parts) renderer.setTransform(part.object, world.transform(e) * part.local);
 		world.clearDirty(e);
 	});
 }

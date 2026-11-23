@@ -123,8 +123,9 @@ int AssetLibrary::load(BaseProject *bp, const nlohmann::json &js, const Techniqu
 		}
 		auto *M = new Model();
 		M->createGPUBuffers = false;
+		AssetFile *A = nullptr;
 		if(fmt[0] == 'A') {
-			AssetFile *A = assetFile(m["asset"]);
+			A = assetFile(m["asset"]);
 			if(A == nullptr) {
 				std::cout << "Model " << id << ": unknown asset file " << m["asset"] << "\n";
 				return 1;
@@ -145,6 +146,8 @@ int AssetLibrary::load(BaseProject *bp, const nlohmann::json &js, const Techniqu
 		models.push_back(M);
 		modelIds.push_back(id);
 		modelMaterials.push_back(mat);
+		modelAssets.push_back(A);
+		modelNodes.push_back(m.value("node", ""));
 	}
 	std::cout << "Models: " << models.size() << "\n";
 	return 0;
