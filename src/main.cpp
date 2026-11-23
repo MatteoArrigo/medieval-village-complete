@@ -32,6 +32,9 @@
 #include "ui/DebugPanel.hpp"
 
 const std::string SCENE_FILEPATH = "assets/scene.json";
+/** Optional, not in the repository: the part of the scene made of assets whose license forbids publishing them
+ *  (assets/models/local/, see script/assets). Its sections are appended to scene.json's when the file exists */
+const std::string LOCAL_SCENE_FILEPATH = "assets/scene.local.json";
 
 /** Sample-rate shading (fragment shader executed for every MSAA sample instead of once per pixel)
  * for the alpha-tested vegetation. It was enabled for every pipeline before, multiplying by 4 the
@@ -140,6 +143,18 @@ class CGProject : public BaseProject {
         	std::ifstream ifs(SCENE_FILEPATH);
         	if(!ifs.is_open()) fail("scene file " + SCENE_FILEPATH + " not found");
         	ifs >> sceneJson;
+        }
+        {
+        	std::ifstream lfs(LOCAL_SCENE_FILEPATH);
+        	if(lfs.is_open()) {
+        		nlohmann::json local;
+        		lfs >> local;
+        		for(const char *section : {"textures", "materials", "assetfiles", "models", "entities"}) {
+        			if(!local.contains(section)) continue;
+        			for(const auto &item : local[section]) sceneJson[section].push_back(item);
+        		}
+        		std::cout << "Local scene " << LOCAL_SCENE_FILEPATH << ": " << local.value("entities", nlohmann::json::array()).size() << " entities added\n";
+        	}
         }
         if(assets.load(this, sceneJson, techniques) != 0) fail("loading the assets");
         ComponentRegistry registry;
