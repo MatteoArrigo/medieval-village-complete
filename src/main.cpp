@@ -218,6 +218,7 @@ class CGProject : public BaseProject {
 		playerDebug.init();
 		if(getenv("CG_FREECAM")) startFreeCam = getenv("CG_FREECAM");
 		if(getenv("CG_FREEZE") && getenv("CG_FREEZE")[0] == '1') viewControls->setCullingFrozen(true);
+		if(getenv("CG_FREECAM_CULL") && getenv("CG_FREECAM_CULL")[0] == '1') viewControls->setCullingWithFreeCamera(true);
 	}
 
 	/* Selects a sun light; the "nightAuto" lights (torches) follow the transitions between day and night */
@@ -352,7 +353,9 @@ class CGProject : public BaseProject {
 		// ----- DEBUG LINES: what the culling uses, seen from the free camera or after freezing it -----
 		debugLines.clear();
 		const DebugSettings &dbg = debugPanel.settings;
-		if(dbg.showFrustumLines && (viewControls->isFreeCamera() || viewControls->isCullingFrozen())) {
+		// (Not while the free camera culls with itself: the culling frustum would be the view, covering the image)
+		const bool cullIsView = viewControls->isFreeCamera() && viewControls->isCullingWithFreeCamera() && !viewControls->isCullingFrozen();
+		if(dbg.showFrustumLines && !cullIsView && (viewControls->isFreeCamera() || viewControls->isCullingFrozen())) {
 			const glm::vec3 cullColor = viewControls->isCullingFrozen() ? glm::vec3(1.0f, 0.15f, 0.1f) : glm::vec3(1.0f, 0.9f, 0.1f);
 			const glm::vec3 shadowColor(0.1f, 0.9f, 1.0f);
 			if(dbg.showFrustumFaces) {

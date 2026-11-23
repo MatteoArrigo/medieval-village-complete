@@ -199,6 +199,10 @@ void DebugPanel::cameraSection() {
 		}
 		helpMarker("Copies the pose in the format of the CG_FREECAM environment variable, to take the same "
 				   "screenshot again (with CG_BENCH_FRAMES, CG_SHOT and CG_SHOT_FRAME).");
+		bool cullFree = view.isCullingWithFreeCamera();
+		if(ImGui::Checkbox("Cull with the free camera", &cullFree)) view.setCullingWithFreeCamera(cullFree);
+		helpMarker("Culling and shadows follow the free camera instead of the player's camera, to look at places "
+				   "far from the player (CG_FREECAM_CULL=1 at start-up).");
 	}
 
 	bool frozen = view.isCullingFrozen();

@@ -84,6 +84,10 @@ public:
     }
     bool isCullingFrozen() const { return cullFrozen; }
     void setCullingFrozen(bool frozen) { cullFrozen = frozen; }
+    /** With the free camera: cull with the free camera itself instead of the player's camera (for screenshots
+     *  of places far from the player; CG_FREECAM_CULL=1 at start-up). The shadows then follow it too */
+    bool isCullingWithFreeCamera() const { return cullWithFreeCam; }
+    void setCullingWithFreeCamera(bool on) { cullWithFreeCam = on; }
     /** The player's meshes must be hidden: first-person view, seen from the player's own eyes */
     bool hidesPlayer() const { return viewMode == ViewMode::FIRST_PERSON && !freeCam; }
 	const std::string getViewModeStr();
@@ -166,11 +170,13 @@ private:
     const float freeSpeed = 10.0f;			// units per second (x4 with the run key)
     const float freeFarPlane = 2000.0f;		// far enough to see the whole culling frustum (far plane 500)
     bool cullFrozen = false;
+    bool cullWithFreeCam = false;
     bool cullValid = false;		// cullViewPrj has been computed at least once (frozen before the first frame)
     void updateCullViewPrj() {
         if(!cullFrozen || !cullValid) {
-            cullViewPrj = ViewPrj;
-            shadowFocus = viewMode == ViewMode::SHADOW_CLIP ? playerPos : cameraPos;
+            const bool fromFree = freeCam && cullWithFreeCam;
+            cullViewPrj = fromFree ? renderViewPrj : ViewPrj;
+            shadowFocus = fromFree ? renderCameraPos : (viewMode == ViewMode::SHADOW_CLIP ? playerPos : cameraPos);
             cullValid = true;
         }
     }
