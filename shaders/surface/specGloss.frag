@@ -64,6 +64,10 @@ void main() {
     vec4 specGloss = texture(specGlossMap, fragUV);
     Surface s;
     s.N = normalize(tangentFrame() * decodeNormal(texture(normalMap, fragUV)));
+    // Two-sided materials (PropsTwoSided: leaves, cloth): the back face is lit with the normal facing it.
+    // (With back-face culling the back faces are never drawn, so this changes nothing for the other techniques)
+    if (!gl_FrontFacing)
+        s.N = -s.N;
     s.V = normalize(frame.eyePos.xyz - fragPos);
     s.diffuse = albedo.rgb * DIFFUSE_FACTOR;
     s.specular = specGloss.rgb * SPECULAR_FACTOR;

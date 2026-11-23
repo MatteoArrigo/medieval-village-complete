@@ -142,12 +142,18 @@ void TechniqueLibrary::init(BaseProject *bp, int nSunLights, bool sampleShadingV
 	PshadowMap->setCompareOp(VK_COMPARE_OP_LESS_OR_EQUAL);
 	Pipeline *PshadowMapSkinned = addPipeline(PASS_SHADOW, VDchar, "shaders/shadow/skinned.vert.spv", "shaders/shadow/alphaTest.frag.spv", {DSLglobal, DSLmatShadow});
 	PshadowMapSkinned->setCompareOp(VK_COMPARE_OP_LESS_OR_EQUAL);
+	// Thin surfaces seen from both sides (leaves, cloth, cards): no back-face culling, in the shadow pass too
+	Pipeline *PshadowMapTwoSided = addPipeline(PASS_SHADOW, VDtan, "shaders/shadow/rigid.vert.spv", "shaders/shadow/alphaTest.frag.spv", {DSLglobal, DSLmatShadow});
+	PshadowMapTwoSided->setCompareOp(VK_COMPARE_OP_LESS_OR_EQUAL);
+	PshadowMapTwoSided->setCullMode(VK_CULL_MODE_NONE);
 
 	Pipeline *Pskybox = addPipeline(PASS_MAIN, VDpos, "shaders/environment/sky.vert.spv", "shaders/environment/sky.frag.spv", {DSLglobal, DSLmatSkybox});
 	Pskybox->setCompareOp(VK_COMPARE_OP_LESS_OR_EQUAL);	// the sky is at depth 1.0, the clear value
 	// The same fragment shader for rigid and skinned meshes: surface/rigid.vert and surface/skinned.vert have the same outputs
 	Pipeline *PspecGloss = addPipeline(PASS_MAIN, VDtan, "shaders/surface/rigid.vert.spv", "shaders/surface/specGloss.frag.spv", {DSLglobal, DSLmatSpecGloss});
 	Pipeline *PspecGlossSkinned = addPipeline(PASS_MAIN, VDchar, "shaders/surface/skinned.vert.spv", "shaders/surface/specGloss.frag.spv", {DSLglobal, DSLmatSpecGloss});
+	Pipeline *PspecGlossTwoSided = addPipeline(PASS_MAIN, VDtan, "shaders/surface/rigid.vert.spv", "shaders/surface/specGloss.frag.spv", {DSLglobal, DSLmatSpecGloss});
+	PspecGlossTwoSided->setCullMode(VK_CULL_MODE_NONE);
 	Pipeline *Pterrain = addPipeline(PASS_MAIN, VDtan, "shaders/surface/rigid.vert.spv", "shaders/surface/terrain.frag.spv", {DSLglobal, DSLmatTerrain});
 	Pipeline *Ptorches = addPipeline(PASS_MAIN, VDtan, "shaders/surface/rigid.vert.spv", "shaders/surface/torchFlame.frag.spv", {DSLglobal, DSLmatTorches});
 	Pipeline *Pgrass = addPipeline(PASS_MAIN, VDtan, "shaders/surface/grass.vert.spv", "shaders/surface/grass.frag.spv", {DSLglobal, DSLmatGrass});
@@ -158,7 +164,7 @@ void TechniqueLibrary::init(BaseProject *bp, int nSunLights, bool sampleShadingV
 	// --------- TECHNIQUES (the registry used by the materials) ---------
 	// Specular-glossiness techniques (surface/specGloss.frag): same textures and parameters, packed as in the shader:
 	//   p[0] = (diffuseFactor.rgb, glossinessFactor), p[1] = (specularFactor.rgb, aoFactor)
-	auto addSpecGloss = [&](const std::string &name, bool skinned) {
+	auto addSpecGloss = [&](const std::string &name, bool skinned, bool twoSided = false) {
 		TechniqueDef &T = add(name, RenderQueue::Opaque, skinned ? VDchar : VDtan);
 		T.textureSlots = {"albedo", "normal", "specGloss", "ao"};
 		T.params = {
@@ -167,8 +173,9 @@ void TechniqueLibrary::init(BaseProject *bp, int nSunLights, bool sampleShadingV
 			{"specularFactor", 4, 3, {1.0f, 1.0f, 1.0f}},
 			{"aoFactor", 7, 1, {0.5f}},
 		};
-		T.passes[PASS_SHADOW] = {skinned ? PshadowMapSkinned : PshadowMap, {"albedo"}};
-		T.passes[PASS_MAIN] = {skinned ? PspecGlossSkinned : PspecGloss, {"albedo", "normal", "specGloss", "ao", IMAGE_SHADOW_MAP}};
+		T.passes[PASS_SHADOW] = {skinned ? PshadowMapSkinned : (twoSided ? PshadowMapTwoSided : PshadowMap), {"albedo"}};
+		T.passes[PASS_MAIN] = {skinned ? PspecGlossSkinned : (twoSided ? PspecGlossTwoSided : PspecGloss),
+							   {"albedo", "normal", "specGloss", "ao", IMAGE_SHADOW_MAP}};
 		T.skinned = skinned;
 		T.cullable = !skinned;		// the extent of a skinned mesh depends on the animation
 	};
@@ -212,6 +219,7 @@ void TechniqueLibrary::init(BaseProject *bp, int nSunLights, bool sampleShadingV
 	}
 	addSpecGloss("Buildings", false);
 	addSpecGloss("Props", false);
+	addSpecGloss("PropsTwoSided", false, true);	// leaves, cloth, cards: both faces drawn (and lit)
 	{
 		TechniqueDef &T = add("Torches", RenderQueue::Opaque, VDtan);
 		T.textureSlots = {"flame"};
