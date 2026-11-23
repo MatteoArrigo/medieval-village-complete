@@ -335,7 +335,8 @@ class CGProject : public BaseProject {
 		std::string interactionLabel = interactions.nearLabel(world);
 		hud.update(deltaT, viewControls->getViewModeStr(),
 				   nearestCharacter ? &nearName : nullptr,
-				   interactions.isNearInteractable() ? &interactionLabel : nullptr);
+				   interactions.isNearInteractable() ? &interactionLabel : nullptr,
+				   physicsWorld.getPlayerPosition());
     }
 
 	/* Command keys (debounced: one action per key press) */

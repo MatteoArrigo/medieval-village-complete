@@ -22,7 +22,7 @@ void Hud::resize(int width, int height) {
 }
 
 void Hud::update(float deltaT, const std::string &viewMode,
-				 const std::string *nearCharacterName, const std::string *interactionLabel) {
+				 const std::string *nearCharacterName, const std::string *interactionLabel, glm::vec3 playerCoords) {
 	// ---- FPS, updated once per second ----
 	countedFrames++;
 	elapsedT += deltaT;
@@ -30,10 +30,18 @@ void Hud::update(float deltaT, const std::string &viewMode,
 		float Fps = (float)countedFrames / elapsedT;
 		std::ostringstream oss;
 		oss << "FPS: " << Fps << "\n";
-		txt.print(1.0f, 1.0f, oss.str(), TXT_FPS, "CO", false, false, true, TAL_RIGHT, TRH_RIGHT, TRV_BOTTOM,
+		txt.print(1.0f, -1.0f, oss.str(), TXT_FPS, "CO", false, false, true, TAL_RIGHT, TRH_RIGHT, TRV_TOP,
 				  {1.0f,0.0f,0.0f,1.0f}, {0.8f,0.8f,0.0f,1.0f});
 		elapsedT = 0.0f;
 		countedFrames = 0;
+	}
+
+	// player's coordinates
+	{
+		std::ostringstream oss;
+		oss << "Coords: (" << playerCoords[0] << ", " << playerCoords[1] << ", " << playerCoords[2] << ")\n";
+		txt.print(1.0f, 1.0f, oss.str(), TXT_FPS, "CO", false, false, true, TAL_RIGHT, TRH_RIGHT, TRV_BOTTOM,
+				  {1.0f,0.0f,0.0f,1.0f}, {0.8f,0.8f,0.0f,1.0f});
 	}
 
 	// ---- Current projection mode ----

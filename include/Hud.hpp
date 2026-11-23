@@ -30,7 +30,8 @@ public:
 	 * @param interactionLabel    label of the interaction point the player can use (nullptr if none)
 	 */
 	void update(float deltaT, const std::string &viewMode,
-				const std::string *nearCharacterName, const std::string *interactionLabel);
+				const std::string *nearCharacterName, const std::string *interactionLabel,
+				glm::vec3 playerCoords);
 	/** Shows / hides the dialogue line of a character */
 	void showDialogue(const std::string &text);
 	void hideDialogue();
