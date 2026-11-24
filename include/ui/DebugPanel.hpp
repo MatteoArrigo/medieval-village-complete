@@ -48,6 +48,7 @@ public:
 		const Renderer *renderer;
 		Hud *hud;
 		std::function<void(int)> setSun;	// selects the i-th sun (see SunLightManager::lightName)
+		bool *placementVisible;				// the placement tool's window (PlacementTool::visible)
 	};
 
 	void init(const Context &context, bool startVisible);

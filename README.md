@@ -126,8 +126,10 @@ Every debug tool is in a Dear ImGui window, shown and hidden with **F1**. It is 
 | **Lighting** | Sun (day, sunset, night with moonlight, dark night; the torches switch on at night). Debug view: **sun shadow** (white lit, black in shadow) or **torch range** (white within 4 units of a point light), on buildings, props, characters and terrain |
 | **Camera & culling** | View mode. **Free camera**, detached from the player (who stands still): **W/A/S/D** move, **R / F** up / down, mouse or arrows look, **Shift** 4× faster; the scene is drawn from it but still **culled** with the player's camera, so you can see what culling removes. Its pose is shown and **copied as a `CG_FREECAM=...` value** with one click, to take the same screenshot again; **cull with the free camera** to look at places far from the player. **Freeze culling**: the culling camera keeps the visible set of that moment. **Frustum volumes** (with the free camera or frozen culling): culling frustum (yellow, red when frozen), its footprint on the ground (magenta), shadow-map box (cyan), optionally filled |
 | **Player** | Position. **Fly mode**: no gravity nor inertia, **R / F** move up and down; the player still collides. **Foot IK** and **step smoothing** on / off. Play any animation clip of the player |
-| **Display** | HUD text on / off |
+| **Display** | HUD text on / off; the **placement tool** window (below) |
 | **Controls** | The keys of the game |
+
+**Placement tool** (Display → Placement tool, or `CG_PLACEMENT=1`): **right-click** an object in the scene to select it (or "Nearest to the player", or filter by id). Entities with exactly the same transform move together (the village's objects are one entity per mesh part). Edit position, rotation (scene.json's Y-X-Z `eulerAngles`) and scale with a live preview, snap to the ground, revert. **Save edits to scene** rewrites the edited entities' lines (`translate`, `eulerAngles`, `scale`) in `../assets/scene.json` (or `CG_SCENE_SOURCE`) and in the build's copy, and in `scene.local.json` for its entities. Colliders keep their old place until a restart.
 
 ### Environment variables (`CG_...`)
 

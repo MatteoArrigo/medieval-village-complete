@@ -30,6 +30,7 @@
 #include "render/DebugLines.hpp"
 #include "ui/ImGuiLayer.hpp"
 #include "ui/DebugPanel.hpp"
+#include "ui/PlacementTool.hpp"
 
 const std::string SCENE_FILEPATH = "assets/scene.json";
 /** Optional, not in the repository: the part of the scene made of assets whose license forbids publishing them
@@ -78,6 +79,7 @@ class CGProject : public BaseProject {
 	DebugLines debugLines;			// frustum lines of the debug tools
 	ImGuiLayer imgui;				// Dear ImGui (drawn last in the main pass)
 	DebugPanel debugPanel;			// the debug window: its settings are read every frame
+	PlacementTool placementTool;	// moves entities live and saves them into scene.json (opened from the debug panel)
     FrameUBO frameUbo{};			// data of the frame, shared by all the shaders
 
 	// --- SYSTEMS AND GAME LOGIC ---
@@ -208,8 +210,11 @@ class CGProject : public BaseProject {
 			.sun      = &sunLightManager,
 			.renderer = &renderer,
 			.hud      = &hud,
-			.setSun   = [this](int i) { setSunLight(i); }
+			.setSun   = [this](int i) { setSunLight(i); },
+			.placementVisible = &placementTool.visible
 		}, showUi);
+		placementTool.init({.world = &world, .renderer = &renderer, .physics = &physicsWorld, .view = viewControls});
+		placementTool.visible = getenv("CG_PLACEMENT") && getenv("CG_PLACEMENT")[0] == '1';
 		debugPanel.settings.flyMode = flyMode;
 
         // Optional start-up configuration (useful for benchmarks and screenshots)
@@ -370,6 +375,7 @@ class CGProject : public BaseProject {
 			debugLines.addFrustumSlice(viewControls->getCullViewPrj(), footprintHeight, glm::vec3(1.0f, 0.2f, 1.0f));
 			debugLines.addFrustum(lightVP, shadowColor);
 		}
+		placementTool.drawMarker(debugLines);
 		debugLines.upload((int)currentFrame);
 
 		// ----- TEXT ON SCREEN -----
@@ -382,6 +388,7 @@ class CGProject : public BaseProject {
 
 		// ----- DEBUG UI (last: it shows the state of this frame) -----
 		debugPanel.draw();
+		placementTool.draw();
 		imgui.endFrame();
     }
 

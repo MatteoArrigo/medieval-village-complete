@@ -92,6 +92,8 @@ public:
 
 	int objectCount() const { return (int)objects.size(); }
 	int drawCallsCount(int passId) const { return (int)drawLists[passId].size(); }
+	/** World bounding sphere of an object (xyz center, w radius), kept up to date when it moves */
+	glm::vec4 objectBounds(int object) const { return spheres[object]; }
 	/** Objects that passed the frustum culling of a pass in the last update() */
 	int visibleCount(int passId) const { return visibleCounts[passId]; }
 

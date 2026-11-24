@@ -265,6 +265,10 @@ void DebugPanel::displaySection() {
 	bool hud = ctx.hud->isVisible();
 	if(ImGui::Checkbox("HUD text", &hud)) ctx.hud->setVisible(hud);
 	helpMarker("The game's text: view mode, interaction prompts, dialogues.");
+	if(ctx.placementVisible) {
+		ImGui::Checkbox("Placement tool", ctx.placementVisible);
+		helpMarker("Move objects live (right-click to select) and save their positions into scene.json.");
+	}
 }
 
 void DebugPanel::controlsSection() {
