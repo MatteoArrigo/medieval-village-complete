@@ -8,7 +8,7 @@
 
 #include "modules/Starter.hpp"
 
-#define MAX_POINT_LIGHTS 20
+#define MAX_POINT_LIGHTS 64
 #define MAX_JOINTS 100
 
 ///////////////////////////////////////////////

@@ -21,7 +21,7 @@
 #ifndef COMMON_GLSL
 #define COMMON_GLSL
 
-#define MAX_POINT_LIGHTS 20
+#define MAX_POINT_LIGHTS 64
 #define N_SUNLIGHTS 4
 
 layout(set = 0, binding = 0) uniform FrameUBO {
