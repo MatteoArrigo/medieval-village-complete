@@ -4,17 +4,20 @@
 #include <string>
 #include <vector>
 #include "scene/World.hpp"
+#include "scene/Components.hpp"
 
 class Renderer;
 class PhysicsWorld;
 class ViewControls;
 class DebugLines;
+class AssetLibrary;
 
 /**
  * Placement tool (Dear ImGui window): moves the entities of the scene live and writes the result back into the
  * scene file, instead of editing coordinates in scene.json and restarting.
  *
- *  Select   right-click on an object in the scene, "Nearest to the player", or the id filter + list.
+ *  Select   right-click on an object in the scene (the nearest triangle under the mouse: small objects too, also
+ *           in front of or inside bigger ones), "Nearest to the player", or the id filter + list.
  *           The selection is a GROUP: the entities of the same object (same id without the "-NN" mesh-part number,
  *           e.g. build_bighouse_01-00.00#1 and build_bighouse_01-01.00#1) with exactly the same transform.
  *           Entities placed by their glTF node (no transform keys in scene.json: many village meshes were exported
@@ -37,6 +40,7 @@ public:
 		Renderer *renderer;
 		PhysicsWorld *physics;
 		ViewControls *view;
+		const AssetLibrary *assets;		// meshes for the exact (triangle) picking
 	};
 	void init(const Context &context) { ctx = context; }
 
@@ -65,8 +69,12 @@ private:
 	glm::vec3 center() const;					// center of the group's bounding spheres
 	void apply();								// writes position / euler / scale into the group's transforms
 	Entity pick(float mouseX, float mouseY) const;
+	/** Distance along the ray (origin, unit dir) of the nearest triangle of a render part; < 0 if missed */
+	float rayMesh(const RenderPart &part, const glm::vec3 &origin, const glm::vec3 &dir) const;
 	Entity nearestToPlayer() const;
 	void snapToGround();
 	std::string transformJson() const;
-	int saveToScene();							// returns the number of entity lines written (-1 on errors)
+	/** Writes the edited entities into the scene files; returns false on write errors.
+	 *  entities: how many edited entities were found, files: how many files were changed */
+	bool saveToScene(int &entities, int &files);
 };

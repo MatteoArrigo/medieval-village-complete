@@ -213,7 +213,7 @@ class CGProject : public BaseProject {
 			.setSun   = [this](int i) { setSunLight(i); },
 			.placementVisible = &placementTool.visible
 		}, showUi);
-		placementTool.init({.world = &world, .renderer = &renderer, .physics = &physicsWorld, .view = viewControls});
+		placementTool.init({.world = &world, .renderer = &renderer, .physics = &physicsWorld, .view = viewControls, .assets = &assets});
 		placementTool.visible = getenv("CG_PLACEMENT") && getenv("CG_PLACEMENT")[0] == '1';
 		debugPanel.settings.flyMode = flyMode;
 

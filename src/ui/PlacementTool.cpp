@@ -3,6 +3,7 @@
 #include <cmath>
 #include <cstdio>
 #include <fstream>
+#include <set>
 #include <sstream>
 #include <imgui.h>
 #include <json.hpp>
@@ -13,6 +14,8 @@
 #include "scene/Components.hpp"
 #include "render/Renderer.hpp"
 #include "render/DebugLines.hpp"
+#include "scene/Assets.hpp"
+#include <cstring>
 
 namespace {
 const float HUGE_RADIUS = 40.0f;		// bigger objects (terrain, water, far hills) are never picked
@@ -133,21 +136,55 @@ Entity PlacementTool::pick(float mouseX, float mouseY) const {
 	glm::vec4 a = inv * glm::vec4(ndc, 0.0f, 1.0f), b = inv * glm::vec4(ndc, 1.0f, 1.0f);
 	const glm::vec3 origin = glm::vec3(a) / a.w, dir = glm::normalize(glm::vec3(b) / b.w - origin);
 
-	// The hit sphere whose center is closest along the ray: a small object in front of a building wins
-	// over the building, whose sphere contains it but whose center is farther
+	// The object with the nearest triangle under the mouse. The bounding spheres only select the candidates: the
+	// nearest sphere center is not the nearest object (a small dandelion lies inside the spheres of the stall
+	// or the logs behind it, whose centers can be nearer along the ray). Animated characters are tested by their
+	// sphere: their CPU mesh is the bind pose, not what is drawn
 	Entity best = NO_ENTITY;
 	float bestT = 1e30f;
 	ctx.world->each<RenderComponent>([&](Entity e, RenderComponent &rc) {
 		if(ctx.world->get<PlayerComponent>(e) != nullptr) return;
+		const bool posed = ctx.world->get<CharacterComponent>(e) != nullptr || ctx.world->get<AnimationComponent>(e) != nullptr;
 		for(const RenderPart &p : rc.parts) {
 			const glm::vec4 s = ctx.renderer->objectBounds(p.object);
 			if(s.w <= 0.0f || s.w > HUGE_RADIUS) continue;
 			const glm::vec3 oc = glm::vec3(s) - origin;
 			const float tca = glm::dot(oc, dir);
-			if(tca < 0.0f || glm::dot(oc, oc) - tca * tca > s.w * s.w) continue;
-			if(tca < bestT) { bestT = tca; best = e; }
+			if(glm::dot(oc, oc) - tca * tca > s.w * s.w || tca + s.w < 0.0f) continue;
+			float t = posed ? tca : rayMesh(p, origin, dir);
+			if(t >= 0.0f && t < bestT) { bestT = t; best = e; }
 		}
 	});
+	return best;
+}
+
+float PlacementTool::rayMesh(const RenderPart &part, const glm::vec3 &origin, const glm::vec3 &dir) const {
+	const Model *m = ctx.assets != nullptr ? ctx.assets->model(part.model) : nullptr;
+	if(m == nullptr || m->indices.size() < 3 || m->vertices.empty()) return -1.0f;
+	// In the model's space: the same t along the ray (the direction is transformed, not normalized)
+	const glm::mat4 inv = glm::inverse(ctx.renderer->objectModel(part.object));
+	const glm::vec3 o = glm::vec3(inv * glm::vec4(origin, 1.0f)), d = glm::vec3(inv * glm::vec4(dir, 0.0f));
+	const uint32_t stride = m->VD->Bindings[0].stride, offset = m->VD->Position.offset;
+	auto position = [&](uint32_t i) {
+		glm::vec3 v;
+		memcpy(&v, &m->vertices[(size_t)i * stride + offset], sizeof(glm::vec3));
+		return v;
+	};
+	float best = -1.0f;
+	for(size_t i = 0; i + 2 < m->indices.size(); i += 3) {		// Moller-Trumbore, both faces
+		const glm::vec3 a = position(m->indices[i]), e1 = position(m->indices[i + 1]) - a, e2 = position(m->indices[i + 2]) - a;
+		const glm::vec3 pv = glm::cross(d, e2);
+		const float det = glm::dot(e1, pv);
+		if(std::fabs(det) < 1e-12f) continue;
+		const glm::vec3 tv = o - a;
+		const float u = glm::dot(tv, pv) / det;
+		if(u < 0.0f || u > 1.0f) continue;
+		const glm::vec3 qv = glm::cross(tv, e1);
+		const float v = glm::dot(d, qv) / det;
+		if(v < 0.0f || u + v > 1.0f) continue;
+		const float t = glm::dot(e2, qv) / det;
+		if(t > 0.0f && (best < 0.0f || t < best)) best = t;
+	}
 	return best;
 }
 
@@ -192,17 +229,18 @@ std::string PlacementTool::transformJson() const {
 	return buf;
 }
 
-int PlacementTool::saveToScene() {
-	if(edited.empty()) return 0;
+bool PlacementTool::saveToScene(int &entities, int &files) {
+	entities = files = 0;
+	if(edited.empty()) return true;
 	const char *src = getenv("CG_SCENE_SOURCE");
 	const std::string source = src ? src : "../assets/scene.json";
 	auto localOf = [](const std::string &f) { return f.substr(0, f.size() - 5) + ".local.json"; };
-	const std::vector<std::string> files = {source, localOf(source), "assets/scene.json", "assets/scene.local.json"};
+	const std::vector<std::string> paths = {source, localOf(source), "assets/scene.json", "assets/scene.local.json"};
 
 	std::map<std::string, Entity> byId;
 	for(const auto &[e, _] : edited) byId[ctx.world->id(e)] = e;
-	int written = 0;
-	for(const std::string &file : files) {
+	std::set<std::string> found;
+	for(const std::string &file : paths) {
 		std::ifstream in(file);
 		if(!in.is_open()) continue;
 		std::vector<std::string> lines;
@@ -239,15 +277,17 @@ int PlacementTool::saveToScene() {
 			}
 			l = l.substr(0, start) + toLine(out) + (comma ? "," : "");
 			changed = true;
-			written++;
+			found.insert(it->first);
 		}
 		if(changed) {
 			std::ofstream o(file);
-			if(!o.is_open()) return -1;
+			if(!o.is_open()) return false;
 			for(const std::string &l : lines) o << l << "\n";
+			files++;
 		}
 	}
-	return written;
+	entities = (int)found.size();
+	return true;
 }
 
 void PlacementTool::draw() {
@@ -334,8 +374,10 @@ void PlacementTool::draw() {
 	ImGui::Text("Edited entities: %d", (int)edited.size());
 	ImGui::BeginDisabled(edited.empty());
 	if(ImGui::Button("Save edits to scene")) {
-		const int n = saveToScene();
-		status = n < 0 ? "ERROR: cannot write the scene file" : (std::to_string(n) + " entity lines written");
+		int entities, files;
+		if(!saveToScene(entities, files)) status = "ERROR: cannot write a scene file";
+		else status = std::to_string(entities) + (entities == 1 ? " entity" : " entities") + " saved (" +
+					  std::to_string(files) + (files == 1 ? " file" : " files: the source scene and the build's copy") + ")";
 	}
 	ImGui::EndDisabled();
 	if(ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled)) {
