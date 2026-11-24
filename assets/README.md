@@ -54,9 +54,11 @@ Big binaries (`.png`, `.jpg`, `.bin`, `.hdr`) are stored with Git LFS (see `.git
 | Dry River Pebbles | Poly Haven | CC0 | https://polyhaven.com/a/dry_river_pebbles |
 | Folding Wooden Stool | Poly Haven | CC0 | https://polyhaven.com/a/folding_wooden_stool |
 | Forrest Ground 01 | Poly Haven | CC0 | https://polyhaven.com/a/forrest_ground_01 |
+| Hanging wall chains | Karyu (https://sketchfab.com/karyu.lucca) | CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/) | https://sketchfab.com/3d-models/hanging-wall-chains-97bc5d1699c94b619d0666f6eab79ea0 |
 | Hay bales | Zbrojmistrz (https://sketchfab.com/zbrojmistrz) | CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/) | https://sketchfab.com/3d-models/hay-bales-d6e087f9a2a9416c94918f0503943c17 |
 | Kite Shield | Poly Haven | CC0 | https://polyhaven.com/a/kite_shield |
 | Leafy Grass | Poly Haven | CC0 | https://polyhaven.com/a/leafy_grass |
+| Lily Pads | kirbinator505_ (https://sketchfab.com/kirbinator505_) | CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/) | https://sketchfab.com/3d-models/lily-pads-a732c7e7de0d43b8bf498b53fc163831 |
 | Long bow, quiver and target | Gnossiennes (https://sketchfab.com/Gnossiennes) | CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/) | https://sketchfab.com/3d-models/long-bow-quiver-and-target-de07921a88cb445b8459645b031cc29d |
 | Marble Cliff 03 | Poly Haven | CC0 | https://polyhaven.com/a/marble_cliff_03 |
 | Medieval Blacksmith Bellows | TomasKiniulis (https://sketchfab.com/TomasKiniulis) | CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/) | https://sketchfab.com/3d-models/medieval-blacksmith-bellows-b9eaf7057b194e36b73da1f49cf49886 |
@@ -77,6 +79,7 @@ Big binaries (`.png`, `.jpg`, `.bin`, `.hdr`) are stored with Git LFS (see `.git
 | Stone Fire Pit | Poly Haven | CC0 | https://polyhaven.com/a/stone_fire_pit |
 | Sweet Potato | Poly Haven | CC0 | https://polyhaven.com/a/sweet_potato |
 | Viking Lantern | RafaelB (https://sketchfab.com/RafaelB) | CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/) | https://sketchfab.com/3d-models/viking-lantern-66bc526659434ad891b61167feb4d5a4 |
+| Water Lily Flower on Green Lily Pad | emaanrazarizvi (https://sketchfab.com/emaanrazarizvi) | CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/) | https://sketchfab.com/3d-models/water-lily-flower-on-green-lily-pad-88d29ec7bbd34e6f9e9288ab5b4e514f |
 | Wicker Basket 01 | Poly Haven | CC0 | https://polyhaven.com/a/wicker_basket_01 |
 | Wicker Basket 02 | Poly Haven | CC0 | https://polyhaven.com/a/wicker_basket_02 |
 | Wine Barrel 01 | Poly Haven | CC0 | https://polyhaven.com/a/wine_barrel_01 |
@@ -106,3 +109,4 @@ Their license (Sketchfab Standard) does not allow redistributing them. Download 
 | Medieval Civilian 3 | Leonardo Carvalho (https://sketchfab.com/livrosparacriancas) | SKETCHFAB Standard (https://sketchfab.com/licenses) | https://sketchfab.com/3d-models/medieval-civilian-3-d99ca22f06134e8dab28fdfa75d87f31 |
 | Historic Miscellaneous Drum Mixed Old 05 | Quixel Megascans | Fab Standard License | https://www.fab.com (Megascans) |
 | Ground Cover Foliage Showcase | (see the Fab listing) | Fab Standard License | https://www.fab.com |
+| Peasant Girl | Adobe Mixamo | Mixamo (royalty-free use, no redistribution of the raw asset) | https://www.mixamo.com |

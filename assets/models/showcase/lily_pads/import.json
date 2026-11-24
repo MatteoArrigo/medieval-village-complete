@@ -1,0 +1,72 @@
+{
+ "id": "lily_pads",
+ "kind": "static",
+ "credit": {
+  "title": "Lily Pads",
+  "source": "https://sketchfab.com/3d-models/lily-pads-a732c7e7de0d43b8bf498b53fc163831",
+  "author": "kirbinator505_ (https://sketchfab.com/kirbinator505_)",
+  "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)"
+ },
+ "local": false,
+ "objects": [
+  {
+   "name": "lily_pads",
+   "offset": [
+    0.1397,
+    -0.3682,
+    -0.0074
+   ],
+   "size": [
+    1.717,
+    0.377,
+    0.497
+   ],
+   "models": [
+    "sc_lily_pads_lily_pads-00"
+   ],
+   "triangles": 12920
+  }
+ ],
+ "assetfile": {
+  "id": "sc_lily_pads",
+  "file": "assets/models/showcase/lily_pads/lily_pads.gltf",
+  "format": "GLTF"
+ },
+ "textures": [
+  {
+   "id": "sc_lily_pads_lambert2sg_albedo",
+   "texture": "assets/models/showcase/lily_pads/textures/sc_lily_pads_lambert2sg_albedo.jpg",
+   "format": "C"
+  },
+  {
+   "id": "sc_lily_pads_lambert2sg_specGloss",
+   "texture": "assets/models/showcase/lily_pads/textures/sc_lily_pads_lambert2sg_specgloss.png",
+   "format": "D"
+  }
+ ],
+ "materials": [
+  {
+   "id": "Props:sc_lily_pads_lambert2sg",
+   "technique": "Props",
+   "textures": {
+    "albedo": "sc_lily_pads_lambert2sg_albedo",
+    "specGloss": "sc_lily_pads_lambert2sg_specGloss"
+   },
+   "params": {
+    "aoFactor": 0.5
+   }
+  }
+ ],
+ "models": [
+  {
+   "id": "sc_lily_pads_lily_pads-00",
+   "VD": "VDtan",
+   "model": "lily_pads",
+   "node": "lily_pads",
+   "meshId": 0,
+   "asset": "sc_lily_pads",
+   "format": "ASSET",
+   "material": "Props:sc_lily_pads_lambert2sg"
+  }
+ ]
+}

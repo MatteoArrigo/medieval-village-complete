@@ -1,0 +1,72 @@
+{
+ "id": "bell_chain",
+ "kind": "static",
+ "credit": {
+  "title": "Hanging wall chains",
+  "source": "https://sketchfab.com/3d-models/hanging-wall-chains-97bc5d1699c94b619d0666f6eab79ea0",
+  "author": "Karyu (https://sketchfab.com/karyu.lucca)",
+  "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)"
+ },
+ "local": false,
+ "objects": [
+  {
+   "name": "bell_chain",
+   "offset": [
+    0.0122,
+    0.9332,
+    0.3931
+   ],
+   "size": [
+    0.093,
+    0.517,
+    0.093
+   ],
+   "models": [
+    "sc_bell_chain_bell_chain-00"
+   ],
+   "triangles": 480
+  }
+ ],
+ "assetfile": {
+  "id": "sc_bell_chain",
+  "file": "assets/models/showcase/bell_chain/bell_chain.gltf",
+  "format": "GLTF"
+ },
+ "textures": [
+  {
+   "id": "sc_bell_chain_correntesferro_albedo",
+   "texture": "assets/models/showcase/bell_chain/textures/sc_bell_chain_correntesferro_albedo.jpg",
+   "format": "C"
+  },
+  {
+   "id": "sc_bell_chain_correntesferro_specGloss",
+   "texture": "assets/models/showcase/bell_chain/textures/sc_bell_chain_correntesferro_specgloss.png",
+   "format": "D"
+  }
+ ],
+ "materials": [
+  {
+   "id": "Props:sc_bell_chain_correntesferro",
+   "technique": "Props",
+   "textures": {
+    "albedo": "sc_bell_chain_correntesferro_albedo",
+    "specGloss": "sc_bell_chain_correntesferro_specGloss"
+   },
+   "params": {
+    "aoFactor": 0.5
+   }
+  }
+ ],
+ "models": [
+  {
+   "id": "sc_bell_chain_bell_chain-00",
+   "VD": "VDtan",
+   "model": "bell_chain",
+   "node": "bell_chain",
+   "meshId": 0,
+   "asset": "sc_bell_chain",
+   "format": "ASSET",
+   "material": "Props:sc_bell_chain_correntesferro"
+  }
+ ]
+}
