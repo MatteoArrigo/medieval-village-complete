@@ -13,18 +13,18 @@
    "name": "cauldron",
    "offset": [
     0.01,
-    -0.0953,
-    -0.0175
+    -0.2708,
+    0.2885
    ],
    "size": [
     0.768,
-    0.767,
-    0.576
+    0.576,
+    0.767
    ],
    "models": [
     "sc_cauldron_cauldron-00"
    ],
-   "triangles": 39998
+   "triangles": 40000
   }
  ],
  "assetfile": {

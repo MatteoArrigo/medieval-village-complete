@@ -13,30 +13,30 @@
     {
       "type": "SCALAR",
       "componentType": 5123,
-      "count": 119994,
+      "count": 120000,
       "bufferView": 0,
       "byteOffset": 0
     },
     {
       "type": "VEC3",
       "componentType": 5126,
-      "count": 22017,
+      "count": 22063,
       "bufferView": 1,
       "byteOffset": 0
     },
     {
       "type": "VEC3",
       "componentType": 5126,
-      "count": 22017,
+      "count": 22063,
       "max": [
-        0.3838407099246979,
-        0.7673255801200867,
-        0.2882171869277954
+        0.3837173879146576,
+        0.5762591361999512,
+        0.383611798286438
       ],
       "min": [
-        -0.38380560278892517,
-        0.0000686943531036377,
-        -0.2881854176521301
+        -0.3838679790496826,
+        0.00009450316429138184,
+        -0.38364508748054504
       ],
       "bufferView": 1,
       "byteOffset": 12
@@ -44,14 +44,14 @@
     {
       "type": "VEC2",
       "componentType": 5126,
-      "count": 22017,
+      "count": 22063,
       "bufferView": 1,
       "byteOffset": 24
     },
     {
       "type": "VEC4",
       "componentType": 5126,
-      "count": 22017,
+      "count": 22063,
       "bufferView": 1,
       "byteOffset": 32
     }
@@ -60,13 +60,13 @@
     {
       "buffer": 0,
       "byteOffset": 0,
-      "byteLength": 239988,
+      "byteLength": 240000,
       "target": 34963
     },
     {
       "buffer": 0,
-      "byteOffset": 239988,
-      "byteLength": 1056816,
+      "byteOffset": 240000,
+      "byteLength": 1059024,
       "byteStride": 48,
       "target": 34962
     }
@@ -74,7 +74,7 @@
   "buffers": [
     {
       "uri": "cauldron.bin",
-      "byteLength": 1296804
+      "byteLength": 1299024
     }
   ],
   "materials": [
