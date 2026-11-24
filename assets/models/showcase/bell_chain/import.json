@@ -42,6 +42,11 @@
    "id": "sc_bell_chain_correntesferro_specGloss",
    "texture": "assets/models/showcase/bell_chain/textures/sc_bell_chain_correntesferro_specgloss.png",
    "format": "D"
+  },
+  {
+   "id": "sc_bell_chain_correntesferro_normal",
+   "texture": "assets/models/showcase/bell_chain/textures/sc_bell_chain_correntesferro_normal.jpg",
+   "format": "D"
   }
  ],
  "materials": [
@@ -50,7 +55,8 @@
    "technique": "Props",
    "textures": {
     "albedo": "sc_bell_chain_correntesferro_albedo",
-    "specGloss": "sc_bell_chain_correntesferro_specGloss"
+    "specGloss": "sc_bell_chain_correntesferro_specGloss",
+    "normal": "sc_bell_chain_correntesferro_normal"
    },
    "params": {
     "aoFactor": 0.5

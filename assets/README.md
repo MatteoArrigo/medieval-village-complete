@@ -74,6 +74,7 @@ Big binaries (`.png`, `.jpg`, `.bin`, `.hdr`) are stored with Git LFS (see `.git
 | Pine Tree | evolveduk (https://sketchfab.com/evolveduk) | CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/) | https://sketchfab.com/3d-models/pine-tree-d45218a3fab349e5b1de040f29e7b6f9 |
 | Realistic Blacksmith Anvil | olahamieholahamieholahamieh (https://sketchfab.com/olahamieholahamieholahamieh) | CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/) | https://sketchfab.com/3d-models/realistic-blacksmith-anvil-9cc130d3ac6f43809d119ceb6b1227c0 |
 | Rough Linen | Poly Haven | CC0 | https://polyhaven.com/a/rough_linen |
+| Rusty Metal 02 | Poly Haven | CC0 | https://polyhaven.com/a/rusty_metal_02 |
 | Rusty Stylized Lute, Free 3D Model \| AI Textured | le7marshall (https://sketchfab.com/le7marshall) | CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/) | https://sketchfab.com/3d-models/rusty-stylized-lute-free-3d-model-ai-textured-853d81bc0757435784350ea1b24b1521 |
 | Spinning Wheel 01 | Poly Haven | CC0 | https://polyhaven.com/a/spinning_wheel_01 |
 | Stone Fire Pit | Poly Haven | CC0 | https://polyhaven.com/a/stone_fire_pit |
