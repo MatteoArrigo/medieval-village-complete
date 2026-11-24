@@ -1,0 +1,78 @@
+{
+ "id": "boulder",
+ "kind": "static",
+ "credit": {
+  "title": "Boulder 01",
+  "source": "https://polyhaven.com/a/boulder_01",
+  "author": "Poly Haven",
+  "license": "CC0"
+ },
+ "local": false,
+ "objects": [
+  {
+   "name": "boulder",
+   "offset": [
+    -0.1121,
+    -0.0736,
+    -0.0333
+   ],
+   "size": [
+    1.272,
+    1.004,
+    1.83
+   ],
+   "models": [
+    "sc_boulder_boulder-00"
+   ],
+   "triangles": 56534
+  }
+ ],
+ "assetfile": {
+  "id": "sc_boulder",
+  "file": "assets/models/showcase/boulder/boulder.gltf",
+  "format": "GLTF"
+ },
+ "textures": [
+  {
+   "id": "sc_boulder_boulder_01_albedo",
+   "texture": "assets/models/showcase/boulder/textures/sc_boulder_boulder_01_albedo.jpg",
+   "format": "C"
+  },
+  {
+   "id": "sc_boulder_boulder_01_specGloss",
+   "texture": "assets/models/showcase/boulder/textures/sc_boulder_boulder_01_specgloss.png",
+   "format": "D"
+  },
+  {
+   "id": "sc_boulder_boulder_01_normal",
+   "texture": "assets/models/showcase/boulder/textures/sc_boulder_boulder_01_normal.jpg",
+   "format": "D"
+  }
+ ],
+ "materials": [
+  {
+   "id": "Props:sc_boulder_boulder_01",
+   "technique": "Props",
+   "textures": {
+    "albedo": "sc_boulder_boulder_01_albedo",
+    "specGloss": "sc_boulder_boulder_01_specGloss",
+    "normal": "sc_boulder_boulder_01_normal"
+   },
+   "params": {
+    "aoFactor": 0.5
+   }
+  }
+ ],
+ "models": [
+  {
+   "id": "sc_boulder_boulder-00",
+   "VD": "VDtan",
+   "model": "boulder",
+   "node": "boulder",
+   "meshId": 0,
+   "asset": "sc_boulder",
+   "format": "ASSET",
+   "material": "Props:sc_boulder_boulder_01"
+  }
+ ]
+}

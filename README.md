@@ -25,6 +25,8 @@ make
 
 ## 📚 Documentation
 
+- **[Assets](assets/README.md)**: what is in `assets/`, how the showcase assets (the festival yard north of the village) were converted, and the credits of their authors and licenses.
+
 The whole scene (models, textures, materials, and every object placed in the village) is described in [`assets/scene.json`](assets/scene.json): the code defines *how* things behave, the file defines *what* exists and where.
 
 - **[Scene file reference](docs/scene-reference.md)**: the exact syntax of every entity and component (`render`, `collider`, `light`, `interactable`, `rotator`, `character`, `player`), with defaults and the rules checked at start-up.
@@ -122,7 +124,7 @@ Every debug tool is in a Dear ImGui window, shown and hidden with **F1**. It is 
 |---|---|
 | **Performance** | FPS, frame-time graph of the last 240 frames, CPU time of each phase of the frame (wait for the GPU, acquire, game update, command recording, submit, present), GPU time of the shadow and main passes, visible objects and draw calls per pass |
 | **Lighting** | Sun (day, sunset, night with moonlight, dark night; the torches switch on at night). Debug view: **sun shadow** (white lit, black in shadow) or **torch range** (white within 4 units of a point light), on buildings, props, characters and terrain |
-| **Camera & culling** | View mode. **Free camera**, detached from the player (who stands still): **W/A/S/D** move, **R / F** up / down, mouse or arrows look, **Shift** 4× faster; the scene is drawn from it but still **culled** with the player's camera, so you can see what culling removes. Its pose is shown and **copied as a `CG_FREECAM=...` value** with one click, to take the same screenshot again. **Freeze culling**: the culling camera keeps the visible set of that moment. **Frustum volumes** (with the free camera or frozen culling): culling frustum (yellow, red when frozen), its footprint on the ground (magenta), shadow-map box (cyan), optionally filled |
+| **Camera & culling** | View mode. **Free camera**, detached from the player (who stands still): **W/A/S/D** move, **R / F** up / down, mouse or arrows look, **Shift** 4× faster; the scene is drawn from it but still **culled** with the player's camera, so you can see what culling removes. Its pose is shown and **copied as a `CG_FREECAM=...` value** with one click, to take the same screenshot again; **cull with the free camera** to look at places far from the player. **Freeze culling**: the culling camera keeps the visible set of that moment. **Frustum volumes** (with the free camera or frozen culling): culling frustum (yellow, red when frozen), its footprint on the ground (magenta), shadow-map box (cyan), optionally filled |
 | **Player** | Position. **Fly mode**: no gravity nor inertia, **R / F** move up and down; the player still collides. **Foot IK** and **step smoothing** on / off. Play any animation clip of the player |
 | **Display** | HUD text on / off |
 | **Controls** | The keys of the game |
@@ -140,6 +142,7 @@ Set them on the command line, e.g. `CG_SUN=2 CG_VIEW=1 ./CGProject`. Flags are e
 | `CG_FLY=1` | Start in fly mode |
 | `CG_FREECAM=1` | Start with the free camera at the player's camera; `CG_FREECAM=x,y,z,yawDeg,pitchDeg` places it at that pose |
 | `CG_FREEZE=1` | Start with the culling frozen |
+| `CG_FREECAM_CULL=1` | With the free camera: cull (and center the shadows) with the free camera instead of the player's camera, to screenshot places far from the player |
 | `CG_UI=0` / `CG_UI=1` | Start with the debug panel hidden / shown (default: shown, hidden in benchmark mode) |
 | `CG_SIDECAM=d` | Third-person debug camera: looks at the player's feet from its left side, at distance `d`, without damping |
 

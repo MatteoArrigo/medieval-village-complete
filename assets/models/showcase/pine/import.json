@@ -1,0 +1,116 @@
+{
+ "id": "pine",
+ "kind": "static",
+ "credit": {
+  "title": "Pine Tree",
+  "source": "https://sketchfab.com/3d-models/pine-tree-d45218a3fab349e5b1de040f29e7b6f9",
+  "author": "evolveduk (https://sketchfab.com/evolveduk)",
+  "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)"
+ },
+ "local": false,
+ "objects": [
+  {
+   "name": "pine",
+   "offset": [
+    0.0147,
+    0,
+    0.0322
+   ],
+   "size": [
+    2.183,
+    5.315,
+    2.167
+   ],
+   "models": [
+    "sc_pine_pine-00",
+    "sc_pine_pine-01"
+   ],
+   "triangles": 5627
+  }
+ ],
+ "assetfile": {
+  "id": "sc_pine",
+  "file": "assets/models/showcase/pine/pine.gltf",
+  "format": "GLTF"
+ },
+ "textures": [
+  {
+   "id": "sc_pine_tree_0mat_albedo",
+   "texture": "assets/models/showcase/pine/textures/sc_pine_tree_0mat_albedo.jpg",
+   "format": "C"
+  },
+  {
+   "id": "sc_pine_tree_0mat_specGloss",
+   "texture": "assets/models/showcase/pine/textures/sc_pine_tree_0mat_specgloss.png",
+   "format": "D"
+  },
+  {
+   "id": "sc_pine_tree_0mat_normal",
+   "texture": "assets/models/showcase/pine/textures/sc_pine_tree_0mat_normal.jpg",
+   "format": "D"
+  },
+  {
+   "id": "sc_pine_tree_1mat_albedo",
+   "texture": "assets/models/showcase/pine/textures/sc_pine_tree_1mat_albedo.png",
+   "format": "C"
+  },
+  {
+   "id": "sc_pine_tree_1mat_specGloss",
+   "texture": "assets/models/showcase/pine/textures/sc_pine_tree_1mat_specgloss.png",
+   "format": "D"
+  },
+  {
+   "id": "sc_pine_tree_1mat_normal",
+   "texture": "assets/models/showcase/pine/textures/sc_pine_tree_1mat_normal.jpg",
+   "format": "D"
+  }
+ ],
+ "materials": [
+  {
+   "id": "Props:sc_pine_tree_0mat",
+   "technique": "Props",
+   "textures": {
+    "albedo": "sc_pine_tree_0mat_albedo",
+    "specGloss": "sc_pine_tree_0mat_specGloss",
+    "normal": "sc_pine_tree_0mat_normal"
+   },
+   "params": {
+    "aoFactor": 0.5
+   }
+  },
+  {
+   "id": "PropsTwoSided:sc_pine_tree_1mat",
+   "technique": "PropsTwoSided",
+   "textures": {
+    "albedo": "sc_pine_tree_1mat_albedo",
+    "specGloss": "sc_pine_tree_1mat_specGloss",
+    "normal": "sc_pine_tree_1mat_normal"
+   },
+   "params": {
+    "aoFactor": 0.5
+   }
+  }
+ ],
+ "models": [
+  {
+   "id": "sc_pine_pine-00",
+   "VD": "VDtan",
+   "model": "pine",
+   "node": "pine",
+   "meshId": 0,
+   "asset": "sc_pine",
+   "format": "ASSET",
+   "material": "Props:sc_pine_tree_0mat"
+  },
+  {
+   "id": "sc_pine_pine-01",
+   "VD": "VDtan",
+   "model": "pine",
+   "node": "pine",
+   "meshId": 1,
+   "asset": "sc_pine",
+   "format": "ASSET",
+   "material": "PropsTwoSided:sc_pine_tree_1mat"
+  }
+ ]
+}

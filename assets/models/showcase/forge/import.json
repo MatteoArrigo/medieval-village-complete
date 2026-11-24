@@ -1,0 +1,384 @@
+{
+ "id": "forge",
+ "kind": "static",
+ "credit": {
+  "title": "Blacksmithing tools",
+  "source": "https://sketchfab.com/3d-models/blacksmithing-tools-386d175c18f04f2a823c859b9020e164",
+  "author": "Chenchanchong (https://sketchfab.com/Chenchanchong)",
+  "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)"
+ },
+ "local": false,
+ "objects": [
+  {
+   "name": "workbench",
+   "offset": [
+    -0.4783,
+    0,
+    -0.5443
+   ],
+   "size": [
+    2.196,
+    0.916,
+    1.192
+   ],
+   "models": [
+    "sc_forge_workbench-00"
+   ],
+   "triangles": 1632
+  },
+  {
+   "name": "axe_box",
+   "offset": [
+    -0.874,
+    -0.0252,
+    -0.3602
+   ],
+   "size": [
+    3.561,
+    1.176,
+    1.105
+   ],
+   "models": [
+    "sc_forge_axe_box-00"
+   ],
+   "triangles": 1956
+  },
+  {
+   "name": "barrel_desk",
+   "offset": [
+    -2.1172,
+    -0.0073,
+    0.1383
+   ],
+   "size": [
+    1.024,
+    0.643,
+    1.606
+   ],
+   "models": [
+    "sc_forge_barrel_desk-00"
+   ],
+   "triangles": 1440
+  },
+  {
+   "name": "chain_mail",
+   "offset": [
+    1.4383,
+    0.0087,
+    -0.2772
+   ],
+   "size": [
+    1.036,
+    1.432,
+    1.348
+   ],
+   "models": [
+    "sc_forge_chain_mail-00"
+   ],
+   "triangles": 372
+  },
+  {
+   "name": "forge",
+   "offset": [
+    0.5331,
+    0,
+    -0.4568
+   ],
+   "size": [
+    1.619,
+    1.01,
+    1.377
+   ],
+   "models": [
+    "sc_forge_forge-00"
+   ],
+   "triangles": 794
+  },
+  {
+   "name": "tools",
+   "offset": [
+    -0.5552,
+    -0.0183,
+    -0.0022
+   ],
+   "size": [
+    3.24,
+    0.932,
+    1.94
+   ],
+   "models": [
+    "sc_forge_tools-00"
+   ],
+   "triangles": 2278
+  }
+ ],
+ "assetfile": {
+  "id": "sc_forge",
+  "file": "assets/models/showcase/forge/forge.gltf",
+  "format": "GLTF"
+ },
+ "textures": [
+  {
+   "id": "sc_forge_workbench_albedo",
+   "texture": "assets/models/showcase/forge/textures/sc_forge_workbench_albedo.jpg",
+   "format": "C"
+  },
+  {
+   "id": "sc_forge_workbench_specGloss",
+   "texture": "assets/models/showcase/forge/textures/sc_forge_workbench_specgloss.png",
+   "format": "D"
+  },
+  {
+   "id": "sc_forge_workbench_normal",
+   "texture": "assets/models/showcase/forge/textures/sc_forge_workbench_normal.jpg",
+   "format": "D"
+  },
+  {
+   "id": "sc_forge_workbench_ao",
+   "texture": "assets/models/showcase/forge/textures/sc_forge_workbench_ao.jpg",
+   "format": "D"
+  },
+  {
+   "id": "sc_forge_axe_box_and_falchion_albedo",
+   "texture": "assets/models/showcase/forge/textures/sc_forge_axe_box_and_falchion_albedo.jpg",
+   "format": "C"
+  },
+  {
+   "id": "sc_forge_axe_box_and_falchion_specGloss",
+   "texture": "assets/models/showcase/forge/textures/sc_forge_axe_box_and_falchion_specgloss.png",
+   "format": "D"
+  },
+  {
+   "id": "sc_forge_axe_box_and_falchion_normal",
+   "texture": "assets/models/showcase/forge/textures/sc_forge_axe_box_and_falchion_normal.jpg",
+   "format": "D"
+  },
+  {
+   "id": "sc_forge_axe_box_and_falchion_ao",
+   "texture": "assets/models/showcase/forge/textures/sc_forge_axe_box_and_falchion_ao.jpg",
+   "format": "D"
+  },
+  {
+   "id": "sc_forge_barrel_and_desk_albedo",
+   "texture": "assets/models/showcase/forge/textures/sc_forge_barrel_and_desk_albedo.png",
+   "format": "C"
+  },
+  {
+   "id": "sc_forge_barrel_and_desk_specGloss",
+   "texture": "assets/models/showcase/forge/textures/sc_forge_barrel_and_desk_specgloss.png",
+   "format": "D"
+  },
+  {
+   "id": "sc_forge_barrel_and_desk_normal",
+   "texture": "assets/models/showcase/forge/textures/sc_forge_barrel_and_desk_normal.jpg",
+   "format": "D"
+  },
+  {
+   "id": "sc_forge_barrel_and_desk_ao",
+   "texture": "assets/models/showcase/forge/textures/sc_forge_barrel_and_desk_ao.jpg",
+   "format": "D"
+  },
+  {
+   "id": "sc_forge_chain_mail_albedo",
+   "texture": "assets/models/showcase/forge/textures/sc_forge_chain_mail_albedo.png",
+   "format": "C"
+  },
+  {
+   "id": "sc_forge_chain_mail_specGloss",
+   "texture": "assets/models/showcase/forge/textures/sc_forge_chain_mail_specgloss.png",
+   "format": "D"
+  },
+  {
+   "id": "sc_forge_chain_mail_normal",
+   "texture": "assets/models/showcase/forge/textures/sc_forge_chain_mail_normal.jpg",
+   "format": "D"
+  },
+  {
+   "id": "sc_forge_chain_mail_ao",
+   "texture": "assets/models/showcase/forge/textures/sc_forge_chain_mail_ao.jpg",
+   "format": "D"
+  },
+  {
+   "id": "sc_forge_forge_and_bellows_albedo",
+   "texture": "assets/models/showcase/forge/textures/sc_forge_forge_and_bellows_albedo.jpg",
+   "format": "C"
+  },
+  {
+   "id": "sc_forge_forge_and_bellows_specGloss",
+   "texture": "assets/models/showcase/forge/textures/sc_forge_forge_and_bellows_specgloss.png",
+   "format": "D"
+  },
+  {
+   "id": "sc_forge_forge_and_bellows_normal",
+   "texture": "assets/models/showcase/forge/textures/sc_forge_forge_and_bellows_normal.jpg",
+   "format": "D"
+  },
+  {
+   "id": "sc_forge_forge_and_bellows_ao",
+   "texture": "assets/models/showcase/forge/textures/sc_forge_forge_and_bellows_ao.jpg",
+   "format": "D"
+  },
+  {
+   "id": "sc_forge_tools_albedo",
+   "texture": "assets/models/showcase/forge/textures/sc_forge_tools_albedo.png",
+   "format": "C"
+  },
+  {
+   "id": "sc_forge_tools_specGloss",
+   "texture": "assets/models/showcase/forge/textures/sc_forge_tools_specgloss.png",
+   "format": "D"
+  },
+  {
+   "id": "sc_forge_tools_normal",
+   "texture": "assets/models/showcase/forge/textures/sc_forge_tools_normal.jpg",
+   "format": "D"
+  },
+  {
+   "id": "sc_forge_tools_ao",
+   "texture": "assets/models/showcase/forge/textures/sc_forge_tools_ao.jpg",
+   "format": "D"
+  }
+ ],
+ "materials": [
+  {
+   "id": "Props:sc_forge_workbench",
+   "technique": "Props",
+   "textures": {
+    "albedo": "sc_forge_workbench_albedo",
+    "specGloss": "sc_forge_workbench_specGloss",
+    "normal": "sc_forge_workbench_normal",
+    "ao": "sc_forge_workbench_ao"
+   },
+   "params": {
+    "aoFactor": 0.5
+   }
+  },
+  {
+   "id": "Props:sc_forge_axe_box_and_falchion",
+   "technique": "Props",
+   "textures": {
+    "albedo": "sc_forge_axe_box_and_falchion_albedo",
+    "specGloss": "sc_forge_axe_box_and_falchion_specGloss",
+    "normal": "sc_forge_axe_box_and_falchion_normal",
+    "ao": "sc_forge_axe_box_and_falchion_ao"
+   },
+   "params": {
+    "aoFactor": 0.5
+   }
+  },
+  {
+   "id": "PropsTwoSided:sc_forge_barrel_and_desk",
+   "technique": "PropsTwoSided",
+   "textures": {
+    "albedo": "sc_forge_barrel_and_desk_albedo",
+    "specGloss": "sc_forge_barrel_and_desk_specGloss",
+    "normal": "sc_forge_barrel_and_desk_normal",
+    "ao": "sc_forge_barrel_and_desk_ao"
+   },
+   "params": {
+    "aoFactor": 0.5
+   }
+  },
+  {
+   "id": "PropsTwoSided:sc_forge_chain_mail",
+   "technique": "PropsTwoSided",
+   "textures": {
+    "albedo": "sc_forge_chain_mail_albedo",
+    "specGloss": "sc_forge_chain_mail_specGloss",
+    "normal": "sc_forge_chain_mail_normal",
+    "ao": "sc_forge_chain_mail_ao"
+   },
+   "params": {
+    "aoFactor": 0.5
+   }
+  },
+  {
+   "id": "Props:sc_forge_forge_and_bellows",
+   "technique": "Props",
+   "textures": {
+    "albedo": "sc_forge_forge_and_bellows_albedo",
+    "specGloss": "sc_forge_forge_and_bellows_specGloss",
+    "normal": "sc_forge_forge_and_bellows_normal",
+    "ao": "sc_forge_forge_and_bellows_ao"
+   },
+   "params": {
+    "aoFactor": 0.5
+   }
+  },
+  {
+   "id": "PropsTwoSided:sc_forge_tools",
+   "technique": "PropsTwoSided",
+   "textures": {
+    "albedo": "sc_forge_tools_albedo",
+    "specGloss": "sc_forge_tools_specGloss",
+    "normal": "sc_forge_tools_normal",
+    "ao": "sc_forge_tools_ao"
+   },
+   "params": {
+    "aoFactor": 0.5
+   }
+  }
+ ],
+ "models": [
+  {
+   "id": "sc_forge_workbench-00",
+   "VD": "VDtan",
+   "model": "workbench",
+   "node": "workbench",
+   "meshId": 0,
+   "asset": "sc_forge",
+   "format": "ASSET",
+   "material": "Props:sc_forge_workbench"
+  },
+  {
+   "id": "sc_forge_axe_box-00",
+   "VD": "VDtan",
+   "model": "axe_box",
+   "node": "axe_box",
+   "meshId": 0,
+   "asset": "sc_forge",
+   "format": "ASSET",
+   "material": "Props:sc_forge_axe_box_and_falchion"
+  },
+  {
+   "id": "sc_forge_barrel_desk-00",
+   "VD": "VDtan",
+   "model": "barrel_desk",
+   "node": "barrel_desk",
+   "meshId": 0,
+   "asset": "sc_forge",
+   "format": "ASSET",
+   "material": "PropsTwoSided:sc_forge_barrel_and_desk"
+  },
+  {
+   "id": "sc_forge_chain_mail-00",
+   "VD": "VDtan",
+   "model": "chain_mail",
+   "node": "chain_mail",
+   "meshId": 0,
+   "asset": "sc_forge",
+   "format": "ASSET",
+   "material": "PropsTwoSided:sc_forge_chain_mail"
+  },
+  {
+   "id": "sc_forge_forge-00",
+   "VD": "VDtan",
+   "model": "forge",
+   "node": "forge",
+   "meshId": 0,
+   "asset": "sc_forge",
+   "format": "ASSET",
+   "material": "Props:sc_forge_forge_and_bellows"
+  },
+  {
+   "id": "sc_forge_tools-00",
+   "VD": "VDtan",
+   "model": "tools",
+   "node": "tools",
+   "meshId": 0,
+   "asset": "sc_forge",
+   "format": "ASSET",
+   "material": "PropsTwoSided:sc_forge_tools"
+  }
+ ]
+}

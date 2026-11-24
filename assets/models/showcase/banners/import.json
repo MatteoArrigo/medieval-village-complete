@@ -1,0 +1,275 @@
+{
+ "id": "banners",
+ "kind": "static",
+ "credit": {
+  "title": "Banners",
+  "source": "https://sketchfab.com/3d-models/banners-623f8ff6a77a4c81aab168fbdea1be6e",
+  "author": "MrPhyshy (https://sketchfab.com/mrphyshy)",
+  "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+  "note": "cloth texture: our own designs on Poly Haven rough_linen (CC0)"
+ },
+ "local": false,
+ "objects": [
+  {
+   "name": "banner_1",
+   "offset": [
+    1.5,
+    0,
+    0
+   ],
+   "size": [
+    0.64,
+    2.432,
+    0.06
+   ],
+   "models": [
+    "sc_banners_banner_1-00",
+    "sc_banners_banner_1-01"
+   ],
+   "triangles": 623
+  },
+  {
+   "name": "banner_2",
+   "offset": [
+    0.75,
+    0,
+    0
+   ],
+   "size": [
+    0.64,
+    2.432,
+    0.06
+   ],
+   "models": [
+    "sc_banners_banner_2-00",
+    "sc_banners_banner_2-01"
+   ],
+   "triangles": 628
+  },
+  {
+   "name": "banner_3",
+   "offset": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    0.64,
+    2.432,
+    0.06
+   ],
+   "models": [
+    "sc_banners_banner_3-00",
+    "sc_banners_banner_3-01"
+   ],
+   "triangles": 620
+  },
+  {
+   "name": "banner_4",
+   "offset": [
+    -0.75,
+    0,
+    0
+   ],
+   "size": [
+    0.64,
+    2.432,
+    0.06
+   ],
+   "models": [
+    "sc_banners_banner_4-00",
+    "sc_banners_banner_4-01"
+   ],
+   "triangles": 616
+  },
+  {
+   "name": "banner_5",
+   "offset": [
+    -1.5,
+    0,
+    0
+   ],
+   "size": [
+    0.64,
+    2.432,
+    0.06
+   ],
+   "models": [
+    "sc_banners_banner_5-00",
+    "sc_banners_banner_5-01"
+   ],
+   "triangles": 728
+  }
+ ],
+ "assetfile": {
+  "id": "sc_banners",
+  "file": "assets/models/showcase/banners/banners.gltf",
+  "format": "GLTF"
+ },
+ "textures": [
+  {
+   "id": "sc_banners_holderrail_albedo",
+   "texture": "assets/models/showcase/banners/textures/sc_banners_holderrail_albedo.jpg",
+   "format": "C"
+  },
+  {
+   "id": "sc_banners_holderrail_specGloss",
+   "texture": "assets/models/showcase/banners/textures/sc_banners_holderrail_specgloss.png",
+   "format": "D"
+  },
+  {
+   "id": "sc_banners_holderrail_normal",
+   "texture": "assets/models/showcase/banners/textures/sc_banners_holderrail_normal.jpg",
+   "format": "D"
+  },
+  {
+   "id": "sc_banners_holderrail_ao",
+   "texture": "assets/models/showcase/banners/textures/sc_banners_holderrail_ao.jpg",
+   "format": "D"
+  },
+  {
+   "id": "sc_banners_banner_albedo",
+   "texture": "assets/models/showcase/banners/textures/sc_banners_banner_albedo.jpg",
+   "format": "C"
+  },
+  {
+   "id": "sc_banners_banner_normal",
+   "texture": "assets/models/showcase/banners/textures/sc_banners_banner_normal.jpg",
+   "format": "D"
+  },
+  {
+   "id": "sc_banners_banner_specGloss",
+   "texture": "assets/models/showcase/banners/textures/sc_banners_banner_specgloss.png",
+   "format": "D"
+  }
+ ],
+ "materials": [
+  {
+   "id": "PropsTwoSided:sc_banners_banner",
+   "technique": "PropsTwoSided",
+   "textures": {
+    "albedo": "sc_banners_banner_albedo",
+    "normal": "sc_banners_banner_normal",
+    "specGloss": "sc_banners_banner_specGloss"
+   },
+   "params": {
+    "aoFactor": 0.5
+   }
+  },
+  {
+   "id": "Props:sc_banners_holderrail",
+   "technique": "Props",
+   "textures": {
+    "albedo": "sc_banners_holderrail_albedo",
+    "specGloss": "sc_banners_holderrail_specGloss",
+    "normal": "sc_banners_holderrail_normal",
+    "ao": "sc_banners_holderrail_ao"
+   },
+   "params": {
+    "aoFactor": 0.5
+   }
+  }
+ ],
+ "models": [
+  {
+   "id": "sc_banners_banner_1-00",
+   "VD": "VDtan",
+   "model": "banner_1",
+   "node": "banner_1",
+   "meshId": 0,
+   "asset": "sc_banners",
+   "format": "ASSET",
+   "material": "PropsTwoSided:sc_banners_banner"
+  },
+  {
+   "id": "sc_banners_banner_1-01",
+   "VD": "VDtan",
+   "model": "banner_1",
+   "node": "banner_1",
+   "meshId": 1,
+   "asset": "sc_banners",
+   "format": "ASSET",
+   "material": "Props:sc_banners_holderrail"
+  },
+  {
+   "id": "sc_banners_banner_2-00",
+   "VD": "VDtan",
+   "model": "banner_2",
+   "node": "banner_2",
+   "meshId": 0,
+   "asset": "sc_banners",
+   "format": "ASSET",
+   "material": "PropsTwoSided:sc_banners_banner"
+  },
+  {
+   "id": "sc_banners_banner_2-01",
+   "VD": "VDtan",
+   "model": "banner_2",
+   "node": "banner_2",
+   "meshId": 1,
+   "asset": "sc_banners",
+   "format": "ASSET",
+   "material": "Props:sc_banners_holderrail"
+  },
+  {
+   "id": "sc_banners_banner_3-00",
+   "VD": "VDtan",
+   "model": "banner_3",
+   "node": "banner_3",
+   "meshId": 0,
+   "asset": "sc_banners",
+   "format": "ASSET",
+   "material": "PropsTwoSided:sc_banners_banner"
+  },
+  {
+   "id": "sc_banners_banner_3-01",
+   "VD": "VDtan",
+   "model": "banner_3",
+   "node": "banner_3",
+   "meshId": 1,
+   "asset": "sc_banners",
+   "format": "ASSET",
+   "material": "Props:sc_banners_holderrail"
+  },
+  {
+   "id": "sc_banners_banner_4-00",
+   "VD": "VDtan",
+   "model": "banner_4",
+   "node": "banner_4",
+   "meshId": 0,
+   "asset": "sc_banners",
+   "format": "ASSET",
+   "material": "PropsTwoSided:sc_banners_banner"
+  },
+  {
+   "id": "sc_banners_banner_4-01",
+   "VD": "VDtan",
+   "model": "banner_4",
+   "node": "banner_4",
+   "meshId": 1,
+   "asset": "sc_banners",
+   "format": "ASSET",
+   "material": "Props:sc_banners_holderrail"
+  },
+  {
+   "id": "sc_banners_banner_5-00",
+   "VD": "VDtan",
+   "model": "banner_5",
+   "node": "banner_5",
+   "meshId": 0,
+   "asset": "sc_banners",
+   "format": "ASSET",
+   "material": "PropsTwoSided:sc_banners_banner"
+  },
+  {
+   "id": "sc_banners_banner_5-01",
+   "VD": "VDtan",
+   "model": "banner_5",
+   "node": "banner_5",
+   "meshId": 1,
+   "asset": "sc_banners",
+   "format": "ASSET",
+   "material": "Props:sc_banners_holderrail"
+  }
+ ]
+}

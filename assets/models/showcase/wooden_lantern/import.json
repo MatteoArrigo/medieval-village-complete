@@ -1,0 +1,116 @@
+{
+ "id": "wooden_lantern",
+ "kind": "static",
+ "credit": {
+  "title": "Wooden Lantern 01",
+  "source": "https://polyhaven.com/a/wooden_lantern_01",
+  "author": "Poly Haven",
+  "license": "CC0"
+ },
+ "local": false,
+ "objects": [
+  {
+   "name": "wooden_lantern",
+   "offset": [
+    0,
+    -0.0114,
+    0.0068
+   ],
+   "size": [
+    0.221,
+    0.53,
+    0.235
+   ],
+   "models": [
+    "sc_wooden_lantern_wooden_lantern-00",
+    "sc_wooden_lantern_wooden_lantern-01"
+   ],
+   "triangles": 8321
+  }
+ ],
+ "assetfile": {
+  "id": "sc_wooden_lantern",
+  "file": "assets/models/showcase/wooden_lantern/wooden_lantern.gltf",
+  "format": "GLTF"
+ },
+ "textures": [
+  {
+   "id": "sc_wooden_lantern_wooden_lantern_01_albedo",
+   "texture": "assets/models/showcase/wooden_lantern/textures/sc_wooden_lantern_wooden_lantern_01_albedo.jpg",
+   "format": "C"
+  },
+  {
+   "id": "sc_wooden_lantern_wooden_lantern_01_specGloss",
+   "texture": "assets/models/showcase/wooden_lantern/textures/sc_wooden_lantern_wooden_lantern_01_specgloss.png",
+   "format": "D"
+  },
+  {
+   "id": "sc_wooden_lantern_wooden_lantern_01_normal",
+   "texture": "assets/models/showcase/wooden_lantern/textures/sc_wooden_lantern_wooden_lantern_01_normal.jpg",
+   "format": "D"
+  },
+  {
+   "id": "sc_wooden_lantern_wooden_lantern_01_glass_albedo",
+   "texture": "assets/models/showcase/wooden_lantern/textures/sc_wooden_lantern_wooden_lantern_01_glass_albedo.png",
+   "format": "C"
+  },
+  {
+   "id": "sc_wooden_lantern_wooden_lantern_01_glass_specGloss",
+   "texture": "assets/models/showcase/wooden_lantern/textures/sc_wooden_lantern_wooden_lantern_01_glass_specgloss.png",
+   "format": "D"
+  },
+  {
+   "id": "sc_wooden_lantern_wooden_lantern_01_glass_normal",
+   "texture": "assets/models/showcase/wooden_lantern/textures/sc_wooden_lantern_wooden_lantern_01_glass_normal.jpg",
+   "format": "D"
+  }
+ ],
+ "materials": [
+  {
+   "id": "Props:sc_wooden_lantern_wooden_lantern_01",
+   "technique": "Props",
+   "textures": {
+    "albedo": "sc_wooden_lantern_wooden_lantern_01_albedo",
+    "specGloss": "sc_wooden_lantern_wooden_lantern_01_specGloss",
+    "normal": "sc_wooden_lantern_wooden_lantern_01_normal"
+   },
+   "params": {
+    "aoFactor": 0.5
+   }
+  },
+  {
+   "id": "PropsTwoSided:sc_wooden_lantern_wooden_lantern_01_glass",
+   "technique": "PropsTwoSided",
+   "textures": {
+    "albedo": "sc_wooden_lantern_wooden_lantern_01_glass_albedo",
+    "specGloss": "sc_wooden_lantern_wooden_lantern_01_glass_specGloss",
+    "normal": "sc_wooden_lantern_wooden_lantern_01_glass_normal"
+   },
+   "params": {
+    "aoFactor": 0.5
+   }
+  }
+ ],
+ "models": [
+  {
+   "id": "sc_wooden_lantern_wooden_lantern-00",
+   "VD": "VDtan",
+   "model": "wooden_lantern",
+   "node": "wooden_lantern",
+   "meshId": 0,
+   "asset": "sc_wooden_lantern",
+   "format": "ASSET",
+   "material": "Props:sc_wooden_lantern_wooden_lantern_01"
+  },
+  {
+   "id": "sc_wooden_lantern_wooden_lantern-01",
+   "VD": "VDtan",
+   "model": "wooden_lantern",
+   "node": "wooden_lantern",
+   "meshId": 1,
+   "asset": "sc_wooden_lantern",
+   "format": "ASSET",
+   "material": "PropsTwoSided:sc_wooden_lantern_wooden_lantern_01_glass"
+  }
+ ]
+}

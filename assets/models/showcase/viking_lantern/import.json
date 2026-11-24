@@ -1,0 +1,78 @@
+{
+ "id": "viking_lantern",
+ "kind": "static",
+ "credit": {
+  "title": "Viking Lantern",
+  "source": "https://sketchfab.com/3d-models/viking-lantern-66bc526659434ad891b61167feb4d5a4",
+  "author": "RafaelB (https://sketchfab.com/RafaelB)",
+  "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)"
+ },
+ "local": false,
+ "objects": [
+  {
+   "name": "viking_lantern",
+   "offset": [
+    0,
+    -0.0008,
+    -0.0024
+   ],
+   "size": [
+    0.173,
+    0.498,
+    0.161
+   ],
+   "models": [
+    "sc_viking_lantern_viking_lantern-00"
+   ],
+   "triangles": 5862
+  }
+ ],
+ "assetfile": {
+  "id": "sc_viking_lantern",
+  "file": "assets/models/showcase/viking_lantern/viking_lantern.gltf",
+  "format": "GLTF"
+ },
+ "textures": [
+  {
+   "id": "sc_viking_lantern_leggo_albedo",
+   "texture": "assets/models/showcase/viking_lantern/textures/sc_viking_lantern_leggo_albedo.png",
+   "format": "C"
+  },
+  {
+   "id": "sc_viking_lantern_leggo_specGloss",
+   "texture": "assets/models/showcase/viking_lantern/textures/sc_viking_lantern_leggo_specgloss.png",
+   "format": "D"
+  },
+  {
+   "id": "sc_viking_lantern_leggo_ao",
+   "texture": "assets/models/showcase/viking_lantern/textures/sc_viking_lantern_leggo_ao.jpg",
+   "format": "D"
+  }
+ ],
+ "materials": [
+  {
+   "id": "PropsTwoSided:sc_viking_lantern_leggo",
+   "technique": "PropsTwoSided",
+   "textures": {
+    "albedo": "sc_viking_lantern_leggo_albedo",
+    "specGloss": "sc_viking_lantern_leggo_specGloss",
+    "ao": "sc_viking_lantern_leggo_ao"
+   },
+   "params": {
+    "aoFactor": 0.5
+   }
+  }
+ ],
+ "models": [
+  {
+   "id": "sc_viking_lantern_viking_lantern-00",
+   "VD": "VDtan",
+   "model": "viking_lantern",
+   "node": "viking_lantern",
+   "meshId": 0,
+   "asset": "sc_viking_lantern",
+   "format": "ASSET",
+   "material": "PropsTwoSided:sc_viking_lantern_leggo"
+  }
+ ]
+}

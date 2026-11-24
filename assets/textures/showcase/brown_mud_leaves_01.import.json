@@ -1,0 +1,32 @@
+{
+ "id": "brown_mud_leaves_01",
+ "kind": "textureSet",
+ "credit": {
+  "title": "Brown Mud Leaves 01",
+  "source": "https://polyhaven.com/a/brown_mud_leaves_01",
+  "author": "Poly Haven",
+  "license": "CC0"
+ },
+ "textures": [
+  {
+   "id": "sc_brown_mud_leaves_01_albedo",
+   "texture": "assets/textures/showcase/brown_mud_leaves_01_albedo.jpg",
+   "format": "C"
+  },
+  {
+   "id": "sc_brown_mud_leaves_01_normal",
+   "texture": "assets/textures/showcase/brown_mud_leaves_01_normal.jpg",
+   "format": "D"
+  },
+  {
+   "id": "sc_brown_mud_leaves_01_specGloss",
+   "texture": "assets/textures/showcase/brown_mud_leaves_01_specgloss.png",
+   "format": "D"
+  },
+  {
+   "id": "sc_brown_mud_leaves_01_ao",
+   "texture": "assets/textures/showcase/brown_mud_leaves_01_ao.jpg",
+   "format": "D"
+  }
+ ]
+}

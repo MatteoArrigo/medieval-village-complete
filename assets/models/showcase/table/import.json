@@ -1,0 +1,144 @@
+{
+ "id": "table",
+ "kind": "static",
+ "credit": {
+  "title": "Medieval table and bench",
+  "source": "https://sketchfab.com/3d-models/medieval-table-and-bench-b188727bc9b34fe4b1a799ca340f5ee9",
+  "author": "ASHISH (https://sketchfab.com/3dmodelsmith)",
+  "license": "CC-BY-SA-4.0 (http://creativecommons.org/licenses/by-sa/4.0/)"
+ },
+ "local": false,
+ "objects": [
+  {
+   "name": "bench",
+   "offset": [
+    -0.1659,
+    0.0077,
+    -0.9779
+   ],
+   "size": [
+    3.546,
+    0.57,
+    0.765
+   ],
+   "models": [
+    "sc_table_bench-00"
+   ],
+   "triangles": 3140
+  },
+  {
+   "name": "table",
+   "offset": [
+    0,
+    0.0112,
+    0.1451
+   ],
+   "size": [
+    6.365,
+    0.895,
+    1.291
+   ],
+   "models": [
+    "sc_table_table-00"
+   ],
+   "triangles": 12264
+  }
+ ],
+ "assetfile": {
+  "id": "sc_table",
+  "file": "assets/models/showcase/table/table.gltf",
+  "format": "GLTF"
+ },
+ "textures": [
+  {
+   "id": "sc_table_bench_albedo",
+   "texture": "assets/models/showcase/table/textures/sc_table_bench_albedo.jpg",
+   "format": "C"
+  },
+  {
+   "id": "sc_table_bench_specGloss",
+   "texture": "assets/models/showcase/table/textures/sc_table_bench_specgloss.png",
+   "format": "D"
+  },
+  {
+   "id": "sc_table_bench_normal",
+   "texture": "assets/models/showcase/table/textures/sc_table_bench_normal.jpg",
+   "format": "D"
+  },
+  {
+   "id": "sc_table_bench_ao",
+   "texture": "assets/models/showcase/table/textures/sc_table_bench_ao.jpg",
+   "format": "D"
+  },
+  {
+   "id": "sc_table_bigtable_albedo",
+   "texture": "assets/models/showcase/table/textures/sc_table_bigtable_albedo.jpg",
+   "format": "C"
+  },
+  {
+   "id": "sc_table_bigtable_specGloss",
+   "texture": "assets/models/showcase/table/textures/sc_table_bigtable_specgloss.png",
+   "format": "D"
+  },
+  {
+   "id": "sc_table_bigtable_normal",
+   "texture": "assets/models/showcase/table/textures/sc_table_bigtable_normal.jpg",
+   "format": "D"
+  },
+  {
+   "id": "sc_table_bigtable_ao",
+   "texture": "assets/models/showcase/table/textures/sc_table_bigtable_ao.jpg",
+   "format": "D"
+  }
+ ],
+ "materials": [
+  {
+   "id": "Props:sc_table_bench",
+   "technique": "Props",
+   "textures": {
+    "albedo": "sc_table_bench_albedo",
+    "specGloss": "sc_table_bench_specGloss",
+    "normal": "sc_table_bench_normal",
+    "ao": "sc_table_bench_ao"
+   },
+   "params": {
+    "aoFactor": 0.5
+   }
+  },
+  {
+   "id": "Props:sc_table_bigtable",
+   "technique": "Props",
+   "textures": {
+    "albedo": "sc_table_bigtable_albedo",
+    "specGloss": "sc_table_bigtable_specGloss",
+    "normal": "sc_table_bigtable_normal",
+    "ao": "sc_table_bigtable_ao"
+   },
+   "params": {
+    "aoFactor": 0.5
+   }
+  }
+ ],
+ "models": [
+  {
+   "id": "sc_table_bench-00",
+   "VD": "VDtan",
+   "model": "bench",
+   "node": "bench",
+   "meshId": 0,
+   "asset": "sc_table",
+   "format": "ASSET",
+   "material": "Props:sc_table_bench"
+  },
+  {
+   "id": "sc_table_table-00",
+   "VD": "VDtan",
+   "model": "table",
+   "node": "table",
+   "meshId": 0,
+   "asset": "sc_table",
+   "format": "ASSET",
+   "material": "Props:sc_table_bigtable"
+  }
+ ]
+}

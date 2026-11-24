@@ -1,0 +1,116 @@
+{
+ "id": "birch",
+ "kind": "static",
+ "credit": {
+  "title": "Birch tree",
+  "source": "https://sketchfab.com/3d-models/birch-tree-aa842dffd9654d33b8b91170ce83c172",
+  "author": "evolveduk (https://sketchfab.com/evolveduk)",
+  "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)"
+ },
+ "local": false,
+ "objects": [
+  {
+   "name": "birch",
+   "offset": [
+    0.0613,
+    -0.0002,
+    -0.0484
+   ],
+   "size": [
+    5.46,
+    8.157,
+    4.35
+   ],
+   "models": [
+    "sc_birch_birch-00",
+    "sc_birch_birch-01"
+   ],
+   "triangles": 7413
+  }
+ ],
+ "assetfile": {
+  "id": "sc_birch",
+  "file": "assets/models/showcase/birch/birch.gltf",
+  "format": "GLTF"
+ },
+ "textures": [
+  {
+   "id": "sc_birch_bark11_0mat_albedo",
+   "texture": "assets/models/showcase/birch/textures/sc_birch_bark11_0mat_albedo.jpg",
+   "format": "C"
+  },
+  {
+   "id": "sc_birch_bark11_0mat_specGloss",
+   "texture": "assets/models/showcase/birch/textures/sc_birch_bark11_0mat_specgloss.png",
+   "format": "D"
+  },
+  {
+   "id": "sc_birch_bark11_0mat_normal",
+   "texture": "assets/models/showcase/birch/textures/sc_birch_bark11_0mat_normal.jpg",
+   "format": "D"
+  },
+  {
+   "id": "sc_birch_birch_leaf_1mat_albedo",
+   "texture": "assets/models/showcase/birch/textures/sc_birch_birch_leaf_1mat_albedo.png",
+   "format": "C"
+  },
+  {
+   "id": "sc_birch_birch_leaf_1mat_specGloss",
+   "texture": "assets/models/showcase/birch/textures/sc_birch_birch_leaf_1mat_specgloss.png",
+   "format": "D"
+  },
+  {
+   "id": "sc_birch_birch_leaf_1mat_normal",
+   "texture": "assets/models/showcase/birch/textures/sc_birch_birch_leaf_1mat_normal.jpg",
+   "format": "D"
+  }
+ ],
+ "materials": [
+  {
+   "id": "Props:sc_birch_bark11_0mat",
+   "technique": "Props",
+   "textures": {
+    "albedo": "sc_birch_bark11_0mat_albedo",
+    "specGloss": "sc_birch_bark11_0mat_specGloss",
+    "normal": "sc_birch_bark11_0mat_normal"
+   },
+   "params": {
+    "aoFactor": 0.5
+   }
+  },
+  {
+   "id": "PropsTwoSided:sc_birch_birch_leaf_1mat",
+   "technique": "PropsTwoSided",
+   "textures": {
+    "albedo": "sc_birch_birch_leaf_1mat_albedo",
+    "specGloss": "sc_birch_birch_leaf_1mat_specGloss",
+    "normal": "sc_birch_birch_leaf_1mat_normal"
+   },
+   "params": {
+    "aoFactor": 0.5
+   }
+  }
+ ],
+ "models": [
+  {
+   "id": "sc_birch_birch-00",
+   "VD": "VDtan",
+   "model": "birch",
+   "node": "birch",
+   "meshId": 0,
+   "asset": "sc_birch",
+   "format": "ASSET",
+   "material": "Props:sc_birch_bark11_0mat"
+  },
+  {
+   "id": "sc_birch_birch-01",
+   "VD": "VDtan",
+   "model": "birch",
+   "node": "birch",
+   "meshId": 1,
+   "asset": "sc_birch",
+   "format": "ASSET",
+   "material": "PropsTwoSided:sc_birch_birch_leaf_1mat"
+  }
+ ]
+}

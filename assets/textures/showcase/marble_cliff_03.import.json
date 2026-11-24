@@ -1,0 +1,32 @@
+{
+ "id": "marble_cliff_03",
+ "kind": "textureSet",
+ "credit": {
+  "title": "Marble Cliff 03",
+  "source": "https://polyhaven.com/a/marble_cliff_03",
+  "author": "Poly Haven",
+  "license": "CC0"
+ },
+ "textures": [
+  {
+   "id": "sc_marble_cliff_03_albedo",
+   "texture": "assets/textures/showcase/marble_cliff_03_albedo.jpg",
+   "format": "C"
+  },
+  {
+   "id": "sc_marble_cliff_03_normal",
+   "texture": "assets/textures/showcase/marble_cliff_03_normal.jpg",
+   "format": "D"
+  },
+  {
+   "id": "sc_marble_cliff_03_specGloss",
+   "texture": "assets/textures/showcase/marble_cliff_03_specgloss.png",
+   "format": "D"
+  },
+  {
+   "id": "sc_marble_cliff_03_ao",
+   "texture": "assets/textures/showcase/marble_cliff_03_ao.jpg",
+   "format": "D"
+  }
+ ]
+}

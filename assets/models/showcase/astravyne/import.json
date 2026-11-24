@@ -1,0 +1,78 @@
+{
+ "id": "astravyne",
+ "kind": "static",
+ "credit": {
+  "title": "ASTRAVYNE // The Ivory Bloodlancer",
+  "source": "https://sketchfab.com/3d-models/astravyne-the-ivory-bloodlancer-863f8e92d32f423d9d5e0c66fbce3dc8",
+  "author": "6 (https://sketchfab.com/Atahan3D)",
+  "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)"
+ },
+ "local": false,
+ "objects": [
+  {
+   "name": "statue",
+   "offset": [
+    -0.0138,
+    -1.2861,
+    0.0073
+   ],
+   "size": [
+    0.972,
+    2.571,
+    0.986
+   ],
+   "models": [
+    "sc_astravyne_statue-00"
+   ],
+   "triangles": 238088
+  }
+ ],
+ "assetfile": {
+  "id": "sc_astravyne",
+  "file": "assets/models/showcase/astravyne/astravyne.gltf",
+  "format": "GLTF"
+ },
+ "textures": [
+  {
+   "id": "sc_astravyne_material_0_albedo",
+   "texture": "assets/models/showcase/astravyne/textures/sc_astravyne_material_0_albedo.jpg",
+   "format": "C"
+  },
+  {
+   "id": "sc_astravyne_material_0_specGloss",
+   "texture": "assets/models/showcase/astravyne/textures/sc_astravyne_material_0_specgloss.png",
+   "format": "D"
+  },
+  {
+   "id": "sc_astravyne_material_0_normal",
+   "texture": "assets/models/showcase/astravyne/textures/sc_astravyne_material_0_normal.jpg",
+   "format": "D"
+  }
+ ],
+ "materials": [
+  {
+   "id": "Props:sc_astravyne_material_0",
+   "technique": "Props",
+   "textures": {
+    "albedo": "sc_astravyne_material_0_albedo",
+    "specGloss": "sc_astravyne_material_0_specGloss",
+    "normal": "sc_astravyne_material_0_normal"
+   },
+   "params": {
+    "aoFactor": 0.55
+   }
+  }
+ ],
+ "models": [
+  {
+   "id": "sc_astravyne_statue-00",
+   "VD": "VDtan",
+   "model": "statue",
+   "node": "statue",
+   "meshId": 0,
+   "asset": "sc_astravyne",
+   "format": "ASSET",
+   "material": "Props:sc_astravyne_material_0"
+  }
+ ]
+}

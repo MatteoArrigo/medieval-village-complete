@@ -1,0 +1,142 @@
+{
+ "id": "chest",
+ "kind": "animated",
+ "credit": {
+  "title": "Medieval Chest",
+  "source": "https://sketchfab.com/3d-models/medieval-chest-e84b6208cbb148ab9a32d6c52897dad1",
+  "author": "Nillusion (https://sketchfab.com/Nillusion)",
+  "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)"
+ },
+ "local": false,
+ "objects": [
+  {
+   "name": "chest",
+   "offset": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    0.899,
+    0.472,
+    0.513
+   ],
+   "models": [
+    "sc_chest_torus_002_wood_0-00",
+    "sc_chest_cube_wood_0-00",
+    "sc_chest_plate_wood_0-00",
+    "sc_chest_hinge_03_wood_0-00",
+    "sc_chest_metal_case_lp_001_wood_0-00",
+    "sc_chest_metal_case_lp_wood_0-00"
+   ],
+   "triangles": 2241
+  }
+ ],
+ "clips": [
+  "Scene"
+ ],
+ "assetfile": {
+  "id": "sc_chest",
+  "file": "assets/models/showcase/chest/chest.gltf",
+  "format": "GLTF"
+ },
+ "textures": [
+  {
+   "id": "sc_chest_wood_albedo",
+   "texture": "assets/models/showcase/chest/textures/sc_chest_wood_albedo.jpg",
+   "format": "C"
+  },
+  {
+   "id": "sc_chest_wood_specGloss",
+   "texture": "assets/models/showcase/chest/textures/sc_chest_wood_specgloss.png",
+   "format": "D"
+  },
+  {
+   "id": "sc_chest_wood_normal",
+   "texture": "assets/models/showcase/chest/textures/sc_chest_wood_normal.jpg",
+   "format": "D"
+  },
+  {
+   "id": "sc_chest_wood_ao",
+   "texture": "assets/models/showcase/chest/textures/sc_chest_wood_ao.jpg",
+   "format": "D"
+  }
+ ],
+ "materials": [
+  {
+   "id": "Props:sc_chest_wood",
+   "technique": "Props",
+   "textures": {
+    "albedo": "sc_chest_wood_albedo",
+    "specGloss": "sc_chest_wood_specGloss",
+    "normal": "sc_chest_wood_normal",
+    "ao": "sc_chest_wood_ao"
+   },
+   "params": {
+    "aoFactor": 0.5
+   }
+  }
+ ],
+ "models": [
+  {
+   "id": "sc_chest_torus_002_wood_0-00",
+   "VD": "VDtan",
+   "model": "torus_002_wood_0",
+   "node": "torus_002_wood_0",
+   "meshId": 0,
+   "asset": "sc_chest",
+   "format": "ASSET",
+   "material": "Props:sc_chest_wood"
+  },
+  {
+   "id": "sc_chest_cube_wood_0-00",
+   "VD": "VDtan",
+   "model": "cube_wood_0",
+   "node": "cube_wood_0",
+   "meshId": 0,
+   "asset": "sc_chest",
+   "format": "ASSET",
+   "material": "Props:sc_chest_wood"
+  },
+  {
+   "id": "sc_chest_plate_wood_0-00",
+   "VD": "VDtan",
+   "model": "plate_wood_0",
+   "node": "plate_wood_0",
+   "meshId": 0,
+   "asset": "sc_chest",
+   "format": "ASSET",
+   "material": "Props:sc_chest_wood"
+  },
+  {
+   "id": "sc_chest_hinge_03_wood_0-00",
+   "VD": "VDtan",
+   "model": "hinge_03_wood_0",
+   "node": "hinge_03_wood_0",
+   "meshId": 0,
+   "asset": "sc_chest",
+   "format": "ASSET",
+   "material": "Props:sc_chest_wood"
+  },
+  {
+   "id": "sc_chest_metal_case_lp_001_wood_0-00",
+   "VD": "VDtan",
+   "model": "metal_case_lp_001_wood_0",
+   "node": "metal_case_lp_001_wood_0",
+   "meshId": 0,
+   "asset": "sc_chest",
+   "format": "ASSET",
+   "material": "Props:sc_chest_wood"
+  },
+  {
+   "id": "sc_chest_metal_case_lp_wood_0-00",
+   "VD": "VDtan",
+   "model": "metal_case_lp_wood_0",
+   "node": "metal_case_lp_wood_0",
+   "meshId": 0,
+   "asset": "sc_chest",
+   "format": "ASSET",
+   "material": "Props:sc_chest_wood"
+  }
+ ]
+}

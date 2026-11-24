@@ -1,0 +1,78 @@
+{
+ "id": "fire_pit",
+ "kind": "static",
+ "credit": {
+  "title": "Stone Fire Pit",
+  "source": "https://polyhaven.com/a/stone_fire_pit",
+  "author": "Poly Haven",
+  "license": "CC0"
+ },
+ "local": false,
+ "objects": [
+  {
+   "name": "fire_pit",
+   "offset": [
+    -0.0121,
+    -0.1934,
+    0.0017
+   ],
+   "size": [
+    1.448,
+    0.388,
+    1.433
+   ],
+   "models": [
+    "sc_fire_pit_fire_pit-00"
+   ],
+   "triangles": 3887
+  }
+ ],
+ "assetfile": {
+  "id": "sc_fire_pit",
+  "file": "assets/models/showcase/fire_pit/fire_pit.gltf",
+  "format": "GLTF"
+ },
+ "textures": [
+  {
+   "id": "sc_fire_pit_stone_fire_pit_albedo",
+   "texture": "assets/models/showcase/fire_pit/textures/sc_fire_pit_stone_fire_pit_albedo.jpg",
+   "format": "C"
+  },
+  {
+   "id": "sc_fire_pit_stone_fire_pit_specGloss",
+   "texture": "assets/models/showcase/fire_pit/textures/sc_fire_pit_stone_fire_pit_specgloss.png",
+   "format": "D"
+  },
+  {
+   "id": "sc_fire_pit_stone_fire_pit_normal",
+   "texture": "assets/models/showcase/fire_pit/textures/sc_fire_pit_stone_fire_pit_normal.jpg",
+   "format": "D"
+  }
+ ],
+ "materials": [
+  {
+   "id": "Props:sc_fire_pit_stone_fire_pit",
+   "technique": "Props",
+   "textures": {
+    "albedo": "sc_fire_pit_stone_fire_pit_albedo",
+    "specGloss": "sc_fire_pit_stone_fire_pit_specGloss",
+    "normal": "sc_fire_pit_stone_fire_pit_normal"
+   },
+   "params": {
+    "aoFactor": 0.5
+   }
+  }
+ ],
+ "models": [
+  {
+   "id": "sc_fire_pit_fire_pit-00",
+   "VD": "VDtan",
+   "model": "fire_pit",
+   "node": "fire_pit",
+   "meshId": 0,
+   "asset": "sc_fire_pit",
+   "format": "ASSET",
+   "material": "Props:sc_fire_pit_stone_fire_pit"
+  }
+ ]
+}

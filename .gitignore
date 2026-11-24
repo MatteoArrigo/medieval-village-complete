@@ -137,3 +137,9 @@ json_sections.txt
 
 docs/*
 to_check/*
+# Showcase assets: raw downloads, local-only assets (Sketchfab Standard license), tooling
+assets_src/
+assets/models/local/
+assets/scene.local.json
+script/assets/node_modules/
+script/assets/*

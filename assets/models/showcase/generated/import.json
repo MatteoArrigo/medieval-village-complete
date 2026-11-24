@@ -1,0 +1,84 @@
+{
+ "id": "generated",
+ "kind": "static",
+ "local": false,
+ "credit": null,
+ "assetfile": {
+  "id": "sc_generated",
+  "file": "assets/models/showcase/generated/generated.gltf",
+  "format": "GLTF"
+ },
+ "textures": [],
+ "materials": [
+  {
+   "id": "Props:sc_generated_stone",
+   "technique": "Props",
+   "textures": {
+    "albedo": "sc_mossy_rock_albedo",
+    "normal": "sc_mossy_rock_normal",
+    "specGloss": "sc_mossy_rock_specGloss"
+   },
+   "params": {
+    "aoFactor": 0.5
+   }
+  }
+ ],
+ "models": [
+  {
+   "id": "sc_generated_plinth-00",
+   "VD": "VDtan",
+   "model": "plinth",
+   "node": "plinth",
+   "meshId": 0,
+   "asset": "sc_generated",
+   "format": "ASSET",
+   "material": "Props:sc_generated_stone"
+  },
+  {
+   "id": "sc_generated_armor_stand-00",
+   "VD": "VDtan",
+   "model": "armor_stand",
+   "node": "armor_stand",
+   "meshId": 0,
+   "asset": "sc_generated",
+   "format": "ASSET",
+   "material": "Props:wood_tiled_02_a"
+  }
+ ],
+ "objects": [
+  {
+   "name": "plinth",
+   "offset": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    1.6,
+    1,
+    1.6
+   ],
+   "models": [
+    "sc_generated_plinth-00"
+   ],
+   "triangles": 24
+  },
+  {
+   "name": "armor_stand",
+   "offset": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    0.56,
+    1.55,
+    0.56
+   ],
+   "models": [
+    "sc_generated_armor_stand-00"
+   ],
+   "triangles": 36
+  }
+ ]
+}

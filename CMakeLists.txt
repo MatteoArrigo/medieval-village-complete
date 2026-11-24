@@ -95,7 +95,7 @@ if(WIN32)
     file(COPY ${CMAKE_SOURCE_DIR}/assets/models DESTINATION ${CMAKE_BINARY_DIR}/assets)
     file(COPY ${CMAKE_SOURCE_DIR}/assets/fonts DESTINATION ${CMAKE_BINARY_DIR}/assets)
     configure_file(${CMAKE_SOURCE_DIR}/assets/scene.json ${CMAKE_BINARY_DIR}/assets/scene.json COPYONLY)
-    # Optional local scene (assets that may not be published, see script/assets): copied when present
+    # Optional local scene (assets that may not be published, see assets/README.md): copied when present
     if(EXISTS ${CMAKE_SOURCE_DIR}/assets/scene.local.json)
         configure_file(${CMAKE_SOURCE_DIR}/assets/scene.local.json ${CMAKE_BINARY_DIR}/assets/scene.local.json COPYONLY)
     endif()
@@ -178,7 +178,7 @@ elseif(UNIX AND NOT APPLE)
     file(COPY ${CMAKE_SOURCE_DIR}/assets/models DESTINATION ${CMAKE_BINARY_DIR}/assets)
     file(COPY ${CMAKE_SOURCE_DIR}/assets/fonts DESTINATION ${CMAKE_BINARY_DIR}/assets)
     configure_file(${CMAKE_SOURCE_DIR}/assets/scene.json ${CMAKE_BINARY_DIR}/assets/scene.json COPYONLY)
-    # Optional local scene (assets that may not be published, see script/assets): copied when present
+    # Optional local scene (assets that may not be published, see assets/README.md): copied when present
     if(EXISTS ${CMAKE_SOURCE_DIR}/assets/scene.local.json)
         configure_file(${CMAKE_SOURCE_DIR}/assets/scene.local.json ${CMAKE_BINARY_DIR}/assets/scene.local.json COPYONLY)
     endif()

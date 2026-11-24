@@ -1,0 +1,78 @@
+{
+ "id": "cauldron",
+ "kind": "static",
+ "credit": {
+  "title": "Cauldron",
+  "source": "https://sketchfab.com/3d-models/cauldron-a66727c1d9a04015968dfec724440b6d",
+  "author": "Virtual Museums of Małopolska (https://sketchfab.com/WirtualneMuzeaMalopolski)",
+  "license": "CC0-1.0 (http://creativecommons.org/publicdomain/zero/1.0/)"
+ },
+ "local": false,
+ "objects": [
+  {
+   "name": "cauldron",
+   "offset": [
+    0.01,
+    -0.0953,
+    -0.0175
+   ],
+   "size": [
+    0.768,
+    0.767,
+    0.576
+   ],
+   "models": [
+    "sc_cauldron_cauldron-00"
+   ],
+   "triangles": 39998
+  }
+ ],
+ "assetfile": {
+  "id": "sc_cauldron",
+  "file": "assets/models/showcase/cauldron/cauldron.gltf",
+  "format": "GLTF"
+ },
+ "textures": [
+  {
+   "id": "sc_cauldron_defaultmat_albedo",
+   "texture": "assets/models/showcase/cauldron/textures/sc_cauldron_defaultmat_albedo.jpg",
+   "format": "C"
+  },
+  {
+   "id": "sc_cauldron_defaultmat_specGloss",
+   "texture": "assets/models/showcase/cauldron/textures/sc_cauldron_defaultmat_specgloss.png",
+   "format": "D"
+  },
+  {
+   "id": "sc_cauldron_defaultmat_normal",
+   "texture": "assets/models/showcase/cauldron/textures/sc_cauldron_defaultmat_normal.jpg",
+   "format": "D"
+  }
+ ],
+ "materials": [
+  {
+   "id": "Props:sc_cauldron_defaultmat",
+   "technique": "Props",
+   "textures": {
+    "albedo": "sc_cauldron_defaultmat_albedo",
+    "specGloss": "sc_cauldron_defaultmat_specGloss",
+    "normal": "sc_cauldron_defaultmat_normal"
+   },
+   "params": {
+    "aoFactor": 0.5
+   }
+  }
+ ],
+ "models": [
+  {
+   "id": "sc_cauldron_cauldron-00",
+   "VD": "VDtan",
+   "model": "cauldron",
+   "node": "cauldron",
+   "meshId": 0,
+   "asset": "sc_cauldron",
+   "format": "ASSET",
+   "material": "Props:sc_cauldron_defaultmat"
+  }
+ ]
+}

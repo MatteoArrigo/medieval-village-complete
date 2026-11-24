@@ -1,0 +1,132 @@
+{
+ "id": "branches",
+ "kind": "static",
+ "credit": {
+  "title": "Dry Branches Medium 01",
+  "source": "https://polyhaven.com/a/dry_branches_medium_01",
+  "author": "Poly Haven",
+  "license": "CC0"
+ },
+ "local": false,
+ "objects": [
+  {
+   "name": "branches_c",
+   "offset": [
+    0.4468,
+    -0.0046,
+    -0.067
+   ],
+   "size": [
+    0.131,
+    0.143,
+    0.777
+   ],
+   "models": [
+    "sc_branches_branches_c-00"
+   ],
+   "triangles": 5616
+  },
+  {
+   "name": "branches_b",
+   "offset": [
+    0.033,
+    -0.0018,
+    0.0022
+   ],
+   "size": [
+    0.151,
+    0.142,
+    1.039
+   ],
+   "models": [
+    "sc_branches_branches_b-00"
+   ],
+   "triangles": 5254
+  },
+  {
+   "name": "branches_a",
+   "offset": [
+    -0.3859,
+    -0.0165,
+    -0.0403
+   ],
+   "size": [
+    0.323,
+    0.341,
+    1.299
+   ],
+   "models": [
+    "sc_branches_branches_a-00"
+   ],
+   "triangles": 5933
+  }
+ ],
+ "assetfile": {
+  "id": "sc_branches",
+  "file": "assets/models/showcase/branches/branches.gltf",
+  "format": "GLTF"
+ },
+ "textures": [
+  {
+   "id": "sc_branches_dry_branches_medium_01_albedo",
+   "texture": "assets/models/showcase/branches/textures/sc_branches_dry_branches_medium_01_albedo.jpg",
+   "format": "C"
+  },
+  {
+   "id": "sc_branches_dry_branches_medium_01_specGloss",
+   "texture": "assets/models/showcase/branches/textures/sc_branches_dry_branches_medium_01_specgloss.png",
+   "format": "D"
+  },
+  {
+   "id": "sc_branches_dry_branches_medium_01_normal",
+   "texture": "assets/models/showcase/branches/textures/sc_branches_dry_branches_medium_01_normal.jpg",
+   "format": "D"
+  }
+ ],
+ "materials": [
+  {
+   "id": "Props:sc_branches_dry_branches_medium_01",
+   "technique": "Props",
+   "textures": {
+    "albedo": "sc_branches_dry_branches_medium_01_albedo",
+    "specGloss": "sc_branches_dry_branches_medium_01_specGloss",
+    "normal": "sc_branches_dry_branches_medium_01_normal"
+   },
+   "params": {
+    "aoFactor": 0.5
+   }
+  }
+ ],
+ "models": [
+  {
+   "id": "sc_branches_branches_c-00",
+   "VD": "VDtan",
+   "model": "branches_c",
+   "node": "branches_c",
+   "meshId": 0,
+   "asset": "sc_branches",
+   "format": "ASSET",
+   "material": "Props:sc_branches_dry_branches_medium_01"
+  },
+  {
+   "id": "sc_branches_branches_b-00",
+   "VD": "VDtan",
+   "model": "branches_b",
+   "node": "branches_b",
+   "meshId": 0,
+   "asset": "sc_branches",
+   "format": "ASSET",
+   "material": "Props:sc_branches_dry_branches_medium_01"
+  },
+  {
+   "id": "sc_branches_branches_a-00",
+   "VD": "VDtan",
+   "model": "branches_a",
+   "node": "branches_a",
+   "meshId": 0,
+   "asset": "sc_branches",
+   "format": "ASSET",
+   "material": "Props:sc_branches_dry_branches_medium_01"
+  }
+ ]
+}

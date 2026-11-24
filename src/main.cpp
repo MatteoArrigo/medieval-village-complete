@@ -33,7 +33,7 @@
 
 const std::string SCENE_FILEPATH = "assets/scene.json";
 /** Optional, not in the repository: the part of the scene made of assets whose license forbids publishing them
- *  (assets/models/local/, see script/assets). Its sections are appended to scene.json's when the file exists */
+ *  (assets/models/local/, see assets/README.md). Its sections are appended to scene.json's when the file exists */
 const std::string LOCAL_SCENE_FILEPATH = "assets/scene.local.json";
 
 /** Sample-rate shading (fragment shader executed for every MSAA sample instead of once per pixel)

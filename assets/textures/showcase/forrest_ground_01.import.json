@@ -1,0 +1,27 @@
+{
+ "id": "forrest_ground_01",
+ "kind": "textureSet",
+ "credit": {
+  "title": "Forrest Ground 01",
+  "source": "https://polyhaven.com/a/forrest_ground_01",
+  "author": "Poly Haven",
+  "license": "CC0"
+ },
+ "textures": [
+  {
+   "id": "sc_forrest_ground_01_albedo",
+   "texture": "assets/textures/showcase/forrest_ground_01_albedo.jpg",
+   "format": "C"
+  },
+  {
+   "id": "sc_forrest_ground_01_normal",
+   "texture": "assets/textures/showcase/forrest_ground_01_normal.jpg",
+   "format": "D"
+  },
+  {
+   "id": "sc_forrest_ground_01_specGloss",
+   "texture": "assets/textures/showcase/forrest_ground_01_specgloss.png",
+   "format": "D"
+  }
+ ]
+}

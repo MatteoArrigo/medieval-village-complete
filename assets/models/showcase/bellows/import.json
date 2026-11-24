@@ -1,0 +1,254 @@
+{
+ "id": "bellows",
+ "kind": "animated",
+ "credit": {
+  "title": "Medieval Blacksmith Bellows",
+  "source": "https://sketchfab.com/3d-models/medieval-blacksmith-bellows-b9eaf7057b194e36b73da1f49cf49886",
+  "author": "TomasKiniulis (https://sketchfab.com/TomasKiniulis)",
+  "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)"
+ },
+ "local": false,
+ "objects": [
+  {
+   "name": "bellows",
+   "offset": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    1.842,
+    1.567,
+    0.761
+   ],
+   "models": [
+    "sc_bellows_chain_low_0-00",
+    "sc_bellows_handle_low_0-00",
+    "sc_bellows_chainend_low_0-00",
+    "sc_bellows_rope_low_0-00",
+    "sc_bellows_bellows_low_0-00",
+    "sc_bellows_rightside_low_0-00",
+    "sc_bellows_leftside_low_0-00",
+    "sc_bellows_handleholder_low_0-00",
+    "sc_bellows_toprow_low_0-00",
+    "sc_bellows_plank1_low_0-00",
+    "sc_bellows_mid_low_0-00",
+    "sc_bellows_plank2_low_0-00"
+   ],
+   "triangles": 4760
+  }
+ ],
+ "clips": [
+  "Take 01"
+ ],
+ "assetfile": {
+  "id": "sc_bellows",
+  "file": "assets/models/showcase/bellows/bellows.gltf",
+  "format": "GLTF"
+ },
+ "textures": [
+  {
+   "id": "sc_bellows_bellowholder_albedo",
+   "texture": "assets/models/showcase/bellows/textures/sc_bellows_bellowholder_albedo.jpg",
+   "format": "C"
+  },
+  {
+   "id": "sc_bellows_bellowholder_specGloss",
+   "texture": "assets/models/showcase/bellows/textures/sc_bellows_bellowholder_specgloss.png",
+   "format": "D"
+  },
+  {
+   "id": "sc_bellows_bellowholder_normal",
+   "texture": "assets/models/showcase/bellows/textures/sc_bellows_bellowholder_normal.jpg",
+   "format": "D"
+  },
+  {
+   "id": "sc_bellows_bellowholder_ao",
+   "texture": "assets/models/showcase/bellows/textures/sc_bellows_bellowholder_ao.jpg",
+   "format": "D"
+  },
+  {
+   "id": "sc_bellows_bellows_albedo",
+   "texture": "assets/models/showcase/bellows/textures/sc_bellows_bellows_albedo.jpg",
+   "format": "C"
+  },
+  {
+   "id": "sc_bellows_bellows_specGloss",
+   "texture": "assets/models/showcase/bellows/textures/sc_bellows_bellows_specgloss.png",
+   "format": "D"
+  },
+  {
+   "id": "sc_bellows_bellows_normal",
+   "texture": "assets/models/showcase/bellows/textures/sc_bellows_bellows_normal.jpg",
+   "format": "D"
+  },
+  {
+   "id": "sc_bellows_bellows_ao",
+   "texture": "assets/models/showcase/bellows/textures/sc_bellows_bellows_ao.jpg",
+   "format": "D"
+  }
+ ],
+ "materials": [
+  {
+   "id": "Props:sc_bellows_bellowholder",
+   "technique": "Props",
+   "textures": {
+    "albedo": "sc_bellows_bellowholder_albedo",
+    "specGloss": "sc_bellows_bellowholder_specGloss",
+    "normal": "sc_bellows_bellowholder_normal",
+    "ao": "sc_bellows_bellowholder_ao"
+   },
+   "params": {
+    "aoFactor": 0.5
+   }
+  },
+  {
+   "id": "CharPBR:sc_bellows_bellowholder",
+   "technique": "CharPBR",
+   "textures": {
+    "albedo": "sc_bellows_bellowholder_albedo",
+    "specGloss": "sc_bellows_bellowholder_specGloss",
+    "normal": "sc_bellows_bellowholder_normal",
+    "ao": "sc_bellows_bellowholder_ao"
+   },
+   "params": {
+    "aoFactor": 0.5
+   }
+  },
+  {
+   "id": "CharPBR:sc_bellows_bellows",
+   "technique": "CharPBR",
+   "textures": {
+    "albedo": "sc_bellows_bellows_albedo",
+    "specGloss": "sc_bellows_bellows_specGloss",
+    "normal": "sc_bellows_bellows_normal",
+    "ao": "sc_bellows_bellows_ao"
+   },
+   "params": {
+    "aoFactor": 0.5
+   }
+  }
+ ],
+ "models": [
+  {
+   "id": "sc_bellows_chain_low_0-00",
+   "VD": "VDtan",
+   "model": "chain_low_0",
+   "node": "chain_low_0",
+   "meshId": 0,
+   "asset": "sc_bellows",
+   "format": "ASSET",
+   "material": "Props:sc_bellows_bellowholder"
+  },
+  {
+   "id": "sc_bellows_handle_low_0-00",
+   "VD": "VDtan",
+   "model": "handle_low_0",
+   "node": "handle_low_0",
+   "meshId": 0,
+   "asset": "sc_bellows",
+   "format": "ASSET",
+   "material": "Props:sc_bellows_bellowholder"
+  },
+  {
+   "id": "sc_bellows_chainend_low_0-00",
+   "VD": "VDchar",
+   "model": "chainend_low_0",
+   "node": "chainend_low_0",
+   "meshId": 0,
+   "asset": "sc_bellows",
+   "format": "ASSET",
+   "material": "CharPBR:sc_bellows_bellowholder"
+  },
+  {
+   "id": "sc_bellows_rope_low_0-00",
+   "VD": "VDchar",
+   "model": "rope_low_0",
+   "node": "rope_low_0",
+   "meshId": 0,
+   "asset": "sc_bellows",
+   "format": "ASSET",
+   "material": "CharPBR:sc_bellows_bellowholder"
+  },
+  {
+   "id": "sc_bellows_bellows_low_0-00",
+   "VD": "VDchar",
+   "model": "bellows_low_0",
+   "node": "bellows_low_0",
+   "meshId": 0,
+   "asset": "sc_bellows",
+   "format": "ASSET",
+   "material": "CharPBR:sc_bellows_bellows"
+  },
+  {
+   "id": "sc_bellows_rightside_low_0-00",
+   "VD": "VDtan",
+   "model": "rightside_low_0",
+   "node": "rightside_low_0",
+   "meshId": 0,
+   "asset": "sc_bellows",
+   "format": "ASSET",
+   "material": "Props:sc_bellows_bellowholder"
+  },
+  {
+   "id": "sc_bellows_leftside_low_0-00",
+   "VD": "VDtan",
+   "model": "leftside_low_0",
+   "node": "leftside_low_0",
+   "meshId": 0,
+   "asset": "sc_bellows",
+   "format": "ASSET",
+   "material": "Props:sc_bellows_bellowholder"
+  },
+  {
+   "id": "sc_bellows_handleholder_low_0-00",
+   "VD": "VDtan",
+   "model": "handleholder_low_0",
+   "node": "handleholder_low_0",
+   "meshId": 0,
+   "asset": "sc_bellows",
+   "format": "ASSET",
+   "material": "Props:sc_bellows_bellowholder"
+  },
+  {
+   "id": "sc_bellows_toprow_low_0-00",
+   "VD": "VDtan",
+   "model": "toprow_low_0",
+   "node": "toprow_low_0",
+   "meshId": 0,
+   "asset": "sc_bellows",
+   "format": "ASSET",
+   "material": "Props:sc_bellows_bellowholder"
+  },
+  {
+   "id": "sc_bellows_plank1_low_0-00",
+   "VD": "VDtan",
+   "model": "plank1_low_0",
+   "node": "plank1_low_0",
+   "meshId": 0,
+   "asset": "sc_bellows",
+   "format": "ASSET",
+   "material": "Props:sc_bellows_bellowholder"
+  },
+  {
+   "id": "sc_bellows_mid_low_0-00",
+   "VD": "VDtan",
+   "model": "mid_low_0",
+   "node": "mid_low_0",
+   "meshId": 0,
+   "asset": "sc_bellows",
+   "format": "ASSET",
+   "material": "Props:sc_bellows_bellowholder"
+  },
+  {
+   "id": "sc_bellows_plank2_low_0-00",
+   "VD": "VDtan",
+   "model": "plank2_low_0",
+   "node": "plank2_low_0",
+   "meshId": 0,
+   "asset": "sc_bellows",
+   "format": "ASSET",
+   "material": "Props:sc_bellows_bellowholder"
+  }
+ ]
+}

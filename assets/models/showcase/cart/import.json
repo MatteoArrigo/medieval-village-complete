@@ -1,0 +1,382 @@
+{
+ "id": "cart",
+ "kind": "static",
+ "credit": {
+  "title": "Medieval Cart",
+  "source": "https://sketchfab.com/3d-models/medieval-cart-5dedd347d77943729475486f0d1d05e8",
+  "author": "Asylum Nox (https://sketchfab.com/peter.pottiez)",
+  "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)"
+ },
+ "local": false,
+ "objects": [
+  {
+   "name": "cart",
+   "offset": [
+    0.4424,
+    -0.0052,
+    0.0195
+   ],
+   "size": [
+    2.945,
+    1.63,
+    1.937
+   ],
+   "models": [
+    "sc_cart_cart-00",
+    "sc_cart_cart-01",
+    "sc_cart_cart-02",
+    "sc_cart_cart-03",
+    "sc_cart_cart-04",
+    "sc_cart_cart-05",
+    "sc_cart_cart-06",
+    "sc_cart_cart-07",
+    "sc_cart_cart-08"
+   ],
+   "triangles": 4165
+  }
+ ],
+ "assetfile": {
+  "id": "sc_cart",
+  "file": "assets/models/showcase/cart/cart.gltf",
+  "format": "GLTF"
+ },
+ "textures": [
+  {
+   "id": "sc_cart_material_006_tx_canvaswrap_01_dds_albedo",
+   "texture": "assets/models/showcase/cart/textures/sc_cart_material_006_tx_canvaswrap_01_dds_albedo.jpg",
+   "format": "C"
+  },
+  {
+   "id": "sc_cart_material_006_tx_canvaswrap_01_dds_specGloss",
+   "texture": "assets/models/showcase/cart/textures/sc_cart_material_006_tx_canvaswrap_01_dds_specgloss.png",
+   "format": "D"
+  },
+  {
+   "id": "sc_cart_material_006_tx_canvaswrap_01_dds_normal",
+   "texture": "assets/models/showcase/cart/textures/sc_cart_material_006_tx_canvaswrap_01_dds_normal.jpg",
+   "format": "D"
+  },
+  {
+   "id": "sc_cart_material_04_tx_rope_heavy_dds_albedo",
+   "texture": "assets/models/showcase/cart/textures/sc_cart_material_04_tx_rope_heavy_dds_albedo.jpg",
+   "format": "C"
+  },
+  {
+   "id": "sc_cart_material_04_tx_rope_heavy_dds_specGloss",
+   "texture": "assets/models/showcase/cart/textures/sc_cart_material_04_tx_rope_heavy_dds_specgloss.png",
+   "format": "D"
+  },
+  {
+   "id": "sc_cart_material_04_tx_rope_heavy_dds_normal",
+   "texture": "assets/models/showcase/cart/textures/sc_cart_material_04_tx_rope_heavy_dds_normal.jpg",
+   "format": "D"
+  },
+  {
+   "id": "sc_cart_material_005_tx_hr_cratewood01_dds_albedo",
+   "texture": "assets/models/showcase/cart/textures/sc_cart_material_005_tx_hr_cratewood01_dds_albedo.jpg",
+   "format": "C"
+  },
+  {
+   "id": "sc_cart_material_005_tx_hr_cratewood01_dds_specGloss",
+   "texture": "assets/models/showcase/cart/textures/sc_cart_material_005_tx_hr_cratewood01_dds_specgloss.png",
+   "format": "D"
+  },
+  {
+   "id": "sc_cart_material_005_tx_hr_cratewood01_dds_normal",
+   "texture": "assets/models/showcase/cart/textures/sc_cart_material_005_tx_hr_cratewood01_dds_normal.jpg",
+   "format": "D"
+  },
+  {
+   "id": "sc_cart_material_004_tx_rope_heavy_01_dds_albedo",
+   "texture": "assets/models/showcase/cart/textures/sc_cart_material_004_tx_rope_heavy_01_dds_albedo.jpg",
+   "format": "C"
+  },
+  {
+   "id": "sc_cart_material_004_tx_rope_heavy_01_dds_specGloss",
+   "texture": "assets/models/showcase/cart/textures/sc_cart_material_004_tx_rope_heavy_01_dds_specgloss.png",
+   "format": "D"
+  },
+  {
+   "id": "sc_cart_material_004_tx_rope_heavy_01_dds_normal",
+   "texture": "assets/models/showcase/cart/textures/sc_cart_material_004_tx_rope_heavy_01_dds_normal.jpg",
+   "format": "D"
+  },
+  {
+   "id": "sc_cart_material_03_tx_hr_cratecanvas_dds_albedo",
+   "texture": "assets/models/showcase/cart/textures/sc_cart_material_03_tx_hr_cratecanvas_dds_albedo.jpg",
+   "format": "C"
+  },
+  {
+   "id": "sc_cart_material_03_tx_hr_cratecanvas_dds_specGloss",
+   "texture": "assets/models/showcase/cart/textures/sc_cart_material_03_tx_hr_cratecanvas_dds_specgloss.png",
+   "format": "D"
+  },
+  {
+   "id": "sc_cart_material_03_tx_hr_cratecanvas_dds_normal",
+   "texture": "assets/models/showcase/cart/textures/sc_cart_material_03_tx_hr_cratecanvas_dds_normal.jpg",
+   "format": "D"
+  },
+  {
+   "id": "sc_cart_material_00_tx_hr_canvassack_01_d_albedo",
+   "texture": "assets/models/showcase/cart/textures/sc_cart_material_00_tx_hr_canvassack_01_d_albedo.jpg",
+   "format": "C"
+  },
+  {
+   "id": "sc_cart_material_00_tx_hr_canvassack_01_d_specGloss",
+   "texture": "assets/models/showcase/cart/textures/sc_cart_material_00_tx_hr_canvassack_01_d_specgloss.png",
+   "format": "D"
+  },
+  {
+   "id": "sc_cart_material_00_tx_hr_canvassack_01_d_normal",
+   "texture": "assets/models/showcase/cart/textures/sc_cart_material_00_tx_hr_canvassack_01_d_normal.jpg",
+   "format": "D"
+  },
+  {
+   "id": "sc_cart_material_01_tx_hr_canvassack_00_d_albedo",
+   "texture": "assets/models/showcase/cart/textures/sc_cart_material_01_tx_hr_canvassack_00_d_albedo.jpg",
+   "format": "C"
+  },
+  {
+   "id": "sc_cart_material_01_tx_hr_canvassack_00_d_specGloss",
+   "texture": "assets/models/showcase/cart/textures/sc_cart_material_01_tx_hr_canvassack_00_d_specgloss.png",
+   "format": "D"
+  },
+  {
+   "id": "sc_cart_material_01_tx_hr_canvassack_00_d_normal",
+   "texture": "assets/models/showcase/cart/textures/sc_cart_material_01_tx_hr_canvassack_00_d_normal.jpg",
+   "format": "D"
+  },
+  {
+   "id": "sc_cart_material_02_tx_hr_canvassack_00_d_albedo",
+   "texture": "assets/models/showcase/cart/textures/sc_cart_material_02_tx_hr_canvassack_00_d_albedo.jpg",
+   "format": "C"
+  },
+  {
+   "id": "sc_cart_material_02_tx_hr_canvassack_00_d_specGloss",
+   "texture": "assets/models/showcase/cart/textures/sc_cart_material_02_tx_hr_canvassack_00_d_specgloss.png",
+   "format": "D"
+  },
+  {
+   "id": "sc_cart_material_02_tx_hr_canvassack_00_d_normal",
+   "texture": "assets/models/showcase/cart/textures/sc_cart_material_02_tx_hr_canvassack_00_d_normal.jpg",
+   "format": "D"
+  },
+  {
+   "id": "sc_cart_material_tx_hr_cart03_dds_albedo",
+   "texture": "assets/models/showcase/cart/textures/sc_cart_material_tx_hr_cart03_dds_albedo.jpg",
+   "format": "C"
+  },
+  {
+   "id": "sc_cart_material_tx_hr_cart03_dds_specGloss",
+   "texture": "assets/models/showcase/cart/textures/sc_cart_material_tx_hr_cart03_dds_specgloss.png",
+   "format": "D"
+  },
+  {
+   "id": "sc_cart_material_tx_hr_cart03_dds_normal",
+   "texture": "assets/models/showcase/cart/textures/sc_cart_material_tx_hr_cart03_dds_normal.jpg",
+   "format": "D"
+  }
+ ],
+ "materials": [
+  {
+   "id": "Props:sc_cart_material_006_tx_canvaswrap_01_dds",
+   "technique": "Props",
+   "textures": {
+    "albedo": "sc_cart_material_006_tx_canvaswrap_01_dds_albedo",
+    "specGloss": "sc_cart_material_006_tx_canvaswrap_01_dds_specGloss",
+    "normal": "sc_cart_material_006_tx_canvaswrap_01_dds_normal"
+   },
+   "params": {
+    "aoFactor": 0.5
+   }
+  },
+  {
+   "id": "Props:sc_cart_material_04_tx_rope_heavy_dds",
+   "technique": "Props",
+   "textures": {
+    "albedo": "sc_cart_material_04_tx_rope_heavy_dds_albedo",
+    "specGloss": "sc_cart_material_04_tx_rope_heavy_dds_specGloss",
+    "normal": "sc_cart_material_04_tx_rope_heavy_dds_normal"
+   },
+   "params": {
+    "aoFactor": 0.5
+   }
+  },
+  {
+   "id": "Props:sc_cart_material_005_tx_hr_cratewood01_dds",
+   "technique": "Props",
+   "textures": {
+    "albedo": "sc_cart_material_005_tx_hr_cratewood01_dds_albedo",
+    "specGloss": "sc_cart_material_005_tx_hr_cratewood01_dds_specGloss",
+    "normal": "sc_cart_material_005_tx_hr_cratewood01_dds_normal"
+   },
+   "params": {
+    "aoFactor": 0.5
+   }
+  },
+  {
+   "id": "Props:sc_cart_material_004_tx_rope_heavy_01_dds",
+   "technique": "Props",
+   "textures": {
+    "albedo": "sc_cart_material_004_tx_rope_heavy_01_dds_albedo",
+    "specGloss": "sc_cart_material_004_tx_rope_heavy_01_dds_specGloss",
+    "normal": "sc_cart_material_004_tx_rope_heavy_01_dds_normal"
+   },
+   "params": {
+    "aoFactor": 0.5
+   }
+  },
+  {
+   "id": "Props:sc_cart_material_03_tx_hr_cratecanvas_dds",
+   "technique": "Props",
+   "textures": {
+    "albedo": "sc_cart_material_03_tx_hr_cratecanvas_dds_albedo",
+    "specGloss": "sc_cart_material_03_tx_hr_cratecanvas_dds_specGloss",
+    "normal": "sc_cart_material_03_tx_hr_cratecanvas_dds_normal"
+   },
+   "params": {
+    "aoFactor": 0.5
+   }
+  },
+  {
+   "id": "Props:sc_cart_material_00_tx_hr_canvassack_01_d",
+   "technique": "Props",
+   "textures": {
+    "albedo": "sc_cart_material_00_tx_hr_canvassack_01_d_albedo",
+    "specGloss": "sc_cart_material_00_tx_hr_canvassack_01_d_specGloss",
+    "normal": "sc_cart_material_00_tx_hr_canvassack_01_d_normal"
+   },
+   "params": {
+    "aoFactor": 0.5
+   }
+  },
+  {
+   "id": "Props:sc_cart_material_01_tx_hr_canvassack_00_d",
+   "technique": "Props",
+   "textures": {
+    "albedo": "sc_cart_material_01_tx_hr_canvassack_00_d_albedo",
+    "specGloss": "sc_cart_material_01_tx_hr_canvassack_00_d_specGloss",
+    "normal": "sc_cart_material_01_tx_hr_canvassack_00_d_normal"
+   },
+   "params": {
+    "aoFactor": 0.5
+   }
+  },
+  {
+   "id": "Props:sc_cart_material_02_tx_hr_canvassack_00_d",
+   "technique": "Props",
+   "textures": {
+    "albedo": "sc_cart_material_02_tx_hr_canvassack_00_d_albedo",
+    "specGloss": "sc_cart_material_02_tx_hr_canvassack_00_d_specGloss",
+    "normal": "sc_cart_material_02_tx_hr_canvassack_00_d_normal"
+   },
+   "params": {
+    "aoFactor": 0.5
+   }
+  },
+  {
+   "id": "Props:sc_cart_material_tx_hr_cart03_dds",
+   "technique": "Props",
+   "textures": {
+    "albedo": "sc_cart_material_tx_hr_cart03_dds_albedo",
+    "specGloss": "sc_cart_material_tx_hr_cart03_dds_specGloss",
+    "normal": "sc_cart_material_tx_hr_cart03_dds_normal"
+   },
+   "params": {
+    "aoFactor": 0.5
+   }
+  }
+ ],
+ "models": [
+  {
+   "id": "sc_cart_cart-00",
+   "VD": "VDtan",
+   "model": "cart",
+   "node": "cart",
+   "meshId": 0,
+   "asset": "sc_cart",
+   "format": "ASSET",
+   "material": "Props:sc_cart_material_006_tx_canvaswrap_01_dds"
+  },
+  {
+   "id": "sc_cart_cart-01",
+   "VD": "VDtan",
+   "model": "cart",
+   "node": "cart",
+   "meshId": 1,
+   "asset": "sc_cart",
+   "format": "ASSET",
+   "material": "Props:sc_cart_material_04_tx_rope_heavy_dds"
+  },
+  {
+   "id": "sc_cart_cart-02",
+   "VD": "VDtan",
+   "model": "cart",
+   "node": "cart",
+   "meshId": 2,
+   "asset": "sc_cart",
+   "format": "ASSET",
+   "material": "Props:sc_cart_material_005_tx_hr_cratewood01_dds"
+  },
+  {
+   "id": "sc_cart_cart-03",
+   "VD": "VDtan",
+   "model": "cart",
+   "node": "cart",
+   "meshId": 3,
+   "asset": "sc_cart",
+   "format": "ASSET",
+   "material": "Props:sc_cart_material_004_tx_rope_heavy_01_dds"
+  },
+  {
+   "id": "sc_cart_cart-04",
+   "VD": "VDtan",
+   "model": "cart",
+   "node": "cart",
+   "meshId": 4,
+   "asset": "sc_cart",
+   "format": "ASSET",
+   "material": "Props:sc_cart_material_03_tx_hr_cratecanvas_dds"
+  },
+  {
+   "id": "sc_cart_cart-05",
+   "VD": "VDtan",
+   "model": "cart",
+   "node": "cart",
+   "meshId": 5,
+   "asset": "sc_cart",
+   "format": "ASSET",
+   "material": "Props:sc_cart_material_00_tx_hr_canvassack_01_d"
+  },
+  {
+   "id": "sc_cart_cart-06",
+   "VD": "VDtan",
+   "model": "cart",
+   "node": "cart",
+   "meshId": 6,
+   "asset": "sc_cart",
+   "format": "ASSET",
+   "material": "Props:sc_cart_material_01_tx_hr_canvassack_00_d"
+  },
+  {
+   "id": "sc_cart_cart-07",
+   "VD": "VDtan",
+   "model": "cart",
+   "node": "cart",
+   "meshId": 7,
+   "asset": "sc_cart",
+   "format": "ASSET",
+   "material": "Props:sc_cart_material_02_tx_hr_canvassack_00_d"
+  },
+  {
+   "id": "sc_cart_cart-08",
+   "VD": "VDtan",
+   "model": "cart",
+   "node": "cart",
+   "meshId": 8,
+   "asset": "sc_cart",
+   "format": "ASSET",
+   "material": "Props:sc_cart_material_tx_hr_cart03_dds"
+  }
+ ]
+}

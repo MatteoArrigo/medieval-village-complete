@@ -1,0 +1,224 @@
+{
+ "id": "candleholders",
+ "kind": "static",
+ "credit": {
+  "title": "Brass Candleholders",
+  "source": "https://polyhaven.com/a/brass_candleholders",
+  "author": "Poly Haven",
+  "license": "CC0"
+ },
+ "local": false,
+ "objects": [
+  {
+   "name": "candleholder_3",
+   "offset": [
+    0.4001,
+    -0.0005,
+    0.0001
+   ],
+   "size": [
+    0.408,
+    0.809,
+    0.365
+   ],
+   "models": [
+    "sc_candleholders_candleholder_3-00"
+   ],
+   "triangles": 9999
+  },
+  {
+   "name": "candleholder_2",
+   "offset": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    0.261,
+    0.379,
+    0.097
+   ],
+   "models": [
+    "sc_candleholders_candleholder_2-00",
+    "sc_candleholders_candleholder_2-01"
+   ],
+   "triangles": 7380
+  },
+  {
+   "name": "candleholder_1",
+   "offset": [
+    -0.4,
+    0.0004,
+    0
+   ],
+   "size": [
+    0.097,
+    0.348,
+    0.097
+   ],
+   "models": [
+    "sc_candleholders_candleholder_1-00"
+   ],
+   "triangles": 2364
+  }
+ ],
+ "assetfile": {
+  "id": "sc_candleholders",
+  "file": "assets/models/showcase/candleholders/candleholders.gltf",
+  "format": "GLTF"
+ },
+ "textures": [
+  {
+   "id": "sc_candleholders_brass_candleholders_03_albedo",
+   "texture": "assets/models/showcase/candleholders/textures/sc_candleholders_brass_candleholders_03_albedo.jpg",
+   "format": "C"
+  },
+  {
+   "id": "sc_candleholders_brass_candleholders_03_specGloss",
+   "texture": "assets/models/showcase/candleholders/textures/sc_candleholders_brass_candleholders_03_specgloss.png",
+   "format": "D"
+  },
+  {
+   "id": "sc_candleholders_brass_candleholders_03_normal",
+   "texture": "assets/models/showcase/candleholders/textures/sc_candleholders_brass_candleholders_03_normal.jpg",
+   "format": "D"
+  },
+  {
+   "id": "sc_candleholders_brass_candleholders_02_albedo",
+   "texture": "assets/models/showcase/candleholders/textures/sc_candleholders_brass_candleholders_02_albedo.jpg",
+   "format": "C"
+  },
+  {
+   "id": "sc_candleholders_brass_candleholders_02_specGloss",
+   "texture": "assets/models/showcase/candleholders/textures/sc_candleholders_brass_candleholders_02_specgloss.png",
+   "format": "D"
+  },
+  {
+   "id": "sc_candleholders_brass_candleholders_02_normal",
+   "texture": "assets/models/showcase/candleholders/textures/sc_candleholders_brass_candleholders_02_normal.jpg",
+   "format": "D"
+  },
+  {
+   "id": "sc_candleholders_brass_candleholders_candles_albedo",
+   "texture": "assets/models/showcase/candleholders/textures/sc_candleholders_brass_candleholders_candles_albedo.jpg",
+   "format": "C"
+  },
+  {
+   "id": "sc_candleholders_brass_candleholders_candles_specGloss",
+   "texture": "assets/models/showcase/candleholders/textures/sc_candleholders_brass_candleholders_candles_specgloss.png",
+   "format": "D"
+  },
+  {
+   "id": "sc_candleholders_brass_candleholders_candles_normal",
+   "texture": "assets/models/showcase/candleholders/textures/sc_candleholders_brass_candleholders_candles_normal.jpg",
+   "format": "D"
+  },
+  {
+   "id": "sc_candleholders_brass_candleholders_01_albedo",
+   "texture": "assets/models/showcase/candleholders/textures/sc_candleholders_brass_candleholders_01_albedo.jpg",
+   "format": "C"
+  },
+  {
+   "id": "sc_candleholders_brass_candleholders_01_specGloss",
+   "texture": "assets/models/showcase/candleholders/textures/sc_candleholders_brass_candleholders_01_specgloss.png",
+   "format": "D"
+  },
+  {
+   "id": "sc_candleholders_brass_candleholders_01_normal",
+   "texture": "assets/models/showcase/candleholders/textures/sc_candleholders_brass_candleholders_01_normal.jpg",
+   "format": "D"
+  }
+ ],
+ "materials": [
+  {
+   "id": "Props:sc_candleholders_brass_candleholders_03",
+   "technique": "Props",
+   "textures": {
+    "albedo": "sc_candleholders_brass_candleholders_03_albedo",
+    "specGloss": "sc_candleholders_brass_candleholders_03_specGloss",
+    "normal": "sc_candleholders_brass_candleholders_03_normal"
+   },
+   "params": {
+    "aoFactor": 0.5
+   }
+  },
+  {
+   "id": "Props:sc_candleholders_brass_candleholders_02",
+   "technique": "Props",
+   "textures": {
+    "albedo": "sc_candleholders_brass_candleholders_02_albedo",
+    "specGloss": "sc_candleholders_brass_candleholders_02_specGloss",
+    "normal": "sc_candleholders_brass_candleholders_02_normal"
+   },
+   "params": {
+    "aoFactor": 0.5
+   }
+  },
+  {
+   "id": "Props:sc_candleholders_brass_candleholders_candles",
+   "technique": "Props",
+   "textures": {
+    "albedo": "sc_candleholders_brass_candleholders_candles_albedo",
+    "specGloss": "sc_candleholders_brass_candleholders_candles_specGloss",
+    "normal": "sc_candleholders_brass_candleholders_candles_normal"
+   },
+   "params": {
+    "aoFactor": 0.5
+   }
+  },
+  {
+   "id": "Props:sc_candleholders_brass_candleholders_01",
+   "technique": "Props",
+   "textures": {
+    "albedo": "sc_candleholders_brass_candleholders_01_albedo",
+    "specGloss": "sc_candleholders_brass_candleholders_01_specGloss",
+    "normal": "sc_candleholders_brass_candleholders_01_normal"
+   },
+   "params": {
+    "aoFactor": 0.5
+   }
+  }
+ ],
+ "models": [
+  {
+   "id": "sc_candleholders_candleholder_3-00",
+   "VD": "VDtan",
+   "model": "candleholder_3",
+   "node": "candleholder_3",
+   "meshId": 0,
+   "asset": "sc_candleholders",
+   "format": "ASSET",
+   "material": "Props:sc_candleholders_brass_candleholders_03"
+  },
+  {
+   "id": "sc_candleholders_candleholder_2-00",
+   "VD": "VDtan",
+   "model": "candleholder_2",
+   "node": "candleholder_2",
+   "meshId": 0,
+   "asset": "sc_candleholders",
+   "format": "ASSET",
+   "material": "Props:sc_candleholders_brass_candleholders_02"
+  },
+  {
+   "id": "sc_candleholders_candleholder_2-01",
+   "VD": "VDtan",
+   "model": "candleholder_2",
+   "node": "candleholder_2",
+   "meshId": 1,
+   "asset": "sc_candleholders",
+   "format": "ASSET",
+   "material": "Props:sc_candleholders_brass_candleholders_candles"
+  },
+  {
+   "id": "sc_candleholders_candleholder_1-00",
+   "VD": "VDtan",
+   "model": "candleholder_1",
+   "node": "candleholder_1",
+   "meshId": 0,
+   "asset": "sc_candleholders",
+   "format": "ASSET",
+   "material": "Props:sc_candleholders_brass_candleholders_01"
+  }
+ ]
+}

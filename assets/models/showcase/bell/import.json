@@ -1,0 +1,78 @@
+{
+ "id": "bell",
+ "kind": "static",
+ "credit": {
+  "title": "Bell",
+  "source": "https://sketchfab.com/3d-models/bell-897bc8230df54a1cad474492771880d8",
+  "author": "jQueary (https://sketchfab.com/jqueary1991)",
+  "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)"
+ },
+ "local": false,
+ "objects": [
+  {
+   "name": "bell",
+   "offset": [
+    0,
+    0.2024,
+    0.0012
+   ],
+   "size": [
+    0.599,
+    0.631,
+    0.599
+   ],
+   "models": [
+    "sc_bell_bell-00"
+   ],
+   "triangles": 3553
+  }
+ ],
+ "assetfile": {
+  "id": "sc_bell",
+  "file": "assets/models/showcase/bell/bell.gltf",
+  "format": "GLTF"
+ },
+ "textures": [
+  {
+   "id": "sc_bell_none_albedo",
+   "texture": "assets/models/showcase/bell/textures/sc_bell_none_albedo.jpg",
+   "format": "C"
+  },
+  {
+   "id": "sc_bell_none_specGloss",
+   "texture": "assets/models/showcase/bell/textures/sc_bell_none_specgloss.png",
+   "format": "D"
+  },
+  {
+   "id": "sc_bell_none_normal",
+   "texture": "assets/models/showcase/bell/textures/sc_bell_none_normal.jpg",
+   "format": "D"
+  }
+ ],
+ "materials": [
+  {
+   "id": "Props:sc_bell_none",
+   "technique": "Props",
+   "textures": {
+    "albedo": "sc_bell_none_albedo",
+    "specGloss": "sc_bell_none_specGloss",
+    "normal": "sc_bell_none_normal"
+   },
+   "params": {
+    "aoFactor": 0.5
+   }
+  }
+ ],
+ "models": [
+  {
+   "id": "sc_bell_bell-00",
+   "VD": "VDtan",
+   "model": "bell",
+   "node": "bell",
+   "meshId": 0,
+   "asset": "sc_bell",
+   "format": "ASSET",
+   "material": "Props:sc_bell_none"
+  }
+ ]
+}

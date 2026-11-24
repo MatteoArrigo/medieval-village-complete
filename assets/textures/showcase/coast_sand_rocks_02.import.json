@@ -1,0 +1,27 @@
+{
+ "id": "coast_sand_rocks_02",
+ "kind": "textureSet",
+ "credit": {
+  "title": "Coast Sand Rocks 02",
+  "source": "https://polyhaven.com/a/coast_sand_rocks_02",
+  "author": "Poly Haven",
+  "license": "CC0"
+ },
+ "textures": [
+  {
+   "id": "sc_coast_sand_rocks_02_albedo",
+   "texture": "assets/textures/showcase/coast_sand_rocks_02_albedo.jpg",
+   "format": "C"
+  },
+  {
+   "id": "sc_coast_sand_rocks_02_normal",
+   "texture": "assets/textures/showcase/coast_sand_rocks_02_normal.jpg",
+   "format": "D"
+  },
+  {
+   "id": "sc_coast_sand_rocks_02_specGloss",
+   "texture": "assets/textures/showcase/coast_sand_rocks_02_specgloss.png",
+   "format": "D"
+  }
+ ]
+}

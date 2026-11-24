@@ -1,0 +1,192 @@
+{
+ "id": "anvil",
+ "kind": "static",
+ "credit": {
+  "title": "Realistic Blacksmith Anvil",
+  "source": "https://sketchfab.com/3d-models/realistic-blacksmith-anvil-9cc130d3ac6f43809d119ceb6b1227c0",
+  "author": "olahamieholahamieholahamieh (https://sketchfab.com/olahamieholahamieholahamieh)",
+  "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)"
+ },
+ "local": false,
+ "objects": [
+  {
+   "name": "anvil",
+   "offset": [
+    0.0337,
+    -0.0083,
+    0.0435
+   ],
+   "size": [
+    0.518,
+    0.945,
+    0.596
+   ],
+   "models": [
+    "sc_anvil_anvil-00",
+    "sc_anvil_anvil-01",
+    "sc_anvil_anvil-02",
+    "sc_anvil_anvil-03"
+   ],
+   "triangles": 24069
+  }
+ ],
+ "assetfile": {
+  "id": "sc_anvil",
+  "file": "assets/models/showcase/anvil/anvil.gltf",
+  "format": "GLTF"
+ },
+ "textures": [
+  {
+   "id": "sc_anvil_anvil_albedo",
+   "texture": "assets/models/showcase/anvil/textures/sc_anvil_anvil_albedo.jpg",
+   "format": "C"
+  },
+  {
+   "id": "sc_anvil_anvil_specGloss",
+   "texture": "assets/models/showcase/anvil/textures/sc_anvil_anvil_specgloss.png",
+   "format": "D"
+  },
+  {
+   "id": "sc_anvil_anvil_normal",
+   "texture": "assets/models/showcase/anvil/textures/sc_anvil_anvil_normal.jpg",
+   "format": "D"
+  },
+  {
+   "id": "sc_anvil_treewood_albedo",
+   "texture": "assets/models/showcase/anvil/textures/sc_anvil_treewood_albedo.jpg",
+   "format": "C"
+  },
+  {
+   "id": "sc_anvil_treewood_specGloss",
+   "texture": "assets/models/showcase/anvil/textures/sc_anvil_treewood_specgloss.png",
+   "format": "D"
+  },
+  {
+   "id": "sc_anvil_treewood_normal",
+   "texture": "assets/models/showcase/anvil/textures/sc_anvil_treewood_normal.jpg",
+   "format": "D"
+  },
+  {
+   "id": "sc_anvil_steel_albedo",
+   "texture": "assets/models/showcase/anvil/textures/sc_anvil_steel_albedo.jpg",
+   "format": "C"
+  },
+  {
+   "id": "sc_anvil_steel_specGloss",
+   "texture": "assets/models/showcase/anvil/textures/sc_anvil_steel_specgloss.png",
+   "format": "D"
+  },
+  {
+   "id": "sc_anvil_steel_normal",
+   "texture": "assets/models/showcase/anvil/textures/sc_anvil_steel_normal.jpg",
+   "format": "D"
+  },
+  {
+   "id": "sc_anvil_handle_albedo",
+   "texture": "assets/models/showcase/anvil/textures/sc_anvil_handle_albedo.jpg",
+   "format": "C"
+  },
+  {
+   "id": "sc_anvil_handle_specGloss",
+   "texture": "assets/models/showcase/anvil/textures/sc_anvil_handle_specgloss.png",
+   "format": "D"
+  },
+  {
+   "id": "sc_anvil_handle_normal",
+   "texture": "assets/models/showcase/anvil/textures/sc_anvil_handle_normal.jpg",
+   "format": "D"
+  }
+ ],
+ "materials": [
+  {
+   "id": "Props:sc_anvil_anvil",
+   "technique": "Props",
+   "textures": {
+    "albedo": "sc_anvil_anvil_albedo",
+    "specGloss": "sc_anvil_anvil_specGloss",
+    "normal": "sc_anvil_anvil_normal"
+   },
+   "params": {
+    "aoFactor": 0.5
+   }
+  },
+  {
+   "id": "Props:sc_anvil_treewood",
+   "technique": "Props",
+   "textures": {
+    "albedo": "sc_anvil_treewood_albedo",
+    "specGloss": "sc_anvil_treewood_specGloss",
+    "normal": "sc_anvil_treewood_normal"
+   },
+   "params": {
+    "aoFactor": 0.5
+   }
+  },
+  {
+   "id": "Props:sc_anvil_steel",
+   "technique": "Props",
+   "textures": {
+    "albedo": "sc_anvil_steel_albedo",
+    "specGloss": "sc_anvil_steel_specGloss",
+    "normal": "sc_anvil_steel_normal"
+   },
+   "params": {
+    "aoFactor": 0.5
+   }
+  },
+  {
+   "id": "Props:sc_anvil_handle",
+   "technique": "Props",
+   "textures": {
+    "albedo": "sc_anvil_handle_albedo",
+    "specGloss": "sc_anvil_handle_specGloss",
+    "normal": "sc_anvil_handle_normal"
+   },
+   "params": {
+    "aoFactor": 0.5
+   }
+  }
+ ],
+ "models": [
+  {
+   "id": "sc_anvil_anvil-00",
+   "VD": "VDtan",
+   "model": "anvil",
+   "node": "anvil",
+   "meshId": 0,
+   "asset": "sc_anvil",
+   "format": "ASSET",
+   "material": "Props:sc_anvil_anvil"
+  },
+  {
+   "id": "sc_anvil_anvil-01",
+   "VD": "VDtan",
+   "model": "anvil",
+   "node": "anvil",
+   "meshId": 1,
+   "asset": "sc_anvil",
+   "format": "ASSET",
+   "material": "Props:sc_anvil_treewood"
+  },
+  {
+   "id": "sc_anvil_anvil-02",
+   "VD": "VDtan",
+   "model": "anvil",
+   "node": "anvil",
+   "meshId": 2,
+   "asset": "sc_anvil",
+   "format": "ASSET",
+   "material": "Props:sc_anvil_steel"
+  },
+  {
+   "id": "sc_anvil_anvil-03",
+   "VD": "VDtan",
+   "model": "anvil",
+   "node": "anvil",
+   "meshId": 3,
+   "asset": "sc_anvil",
+   "format": "ASSET",
+   "material": "Props:sc_anvil_handle"
+  }
+ ]
+}
