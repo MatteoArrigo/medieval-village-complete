@@ -164,6 +164,8 @@ Set them on the command line, e.g. `CG_SUN=2 CG_VIEW=1 ./CGProject`. Flags are e
 |---|---|
 | `CG_BENCH_FRAMES=N` | Run N frames with a fixed time step of 1/60 s (deterministic, also with `CG_AUTOWALK`), print frame-time statistics, then quit |
 | `CG_SHOT=file.png` + `CG_SHOT_FRAME=k` | Save a screenshot of frame k (usually with `CG_BENCH_FRAMES`, for reproducible images) |
+| `CG_CAPTURE=shots.json` + `CG_CAPTURE_OUT=dir` | Capture mode: render a list of fixed shots (camera, time of day, feature toggles) and camera paths, with frame/GPU timings, then quit. Used by `tools/capture/capture.py` for the before/after comparisons (see [tools/capture/README.md](tools/capture/README.md)); `CG_CAPTURE_FRAMES=dir` puts the paths' video frames elsewhere |
+| `CG_WINDOW=WxH` | Window size (default 1500x1000), e.g. `1920x1080` for the captures |
 | `CG_STATS=1` | Print frame-time statistics every 300 frames during normal runs |
 | `CG_PROFILE=1` | Measure the CPU time of each phase of a frame and the GPU time of the passes; frames slower than 100 ms are reported with their breakdown |
 | `CG_PRESENT_MODE=mode` | Swap-chain present mode: `mailbox` (default when available, otherwise `fifo`), `fifo` (v-sync), `relaxed`, `immediate` (no v-sync, to measure the real frame rate) |

@@ -23,7 +23,15 @@ void PlayerDebug::init() {
 	const char *log = getenv("CG_PLAYERLOG");
 	logOn = (log != nullptr && log[0] == '1');
 	if(script == nullptr || script[0] == 0) return;
+	setScript(script);
+	logOn = true;
+	std::cout << "CG_AUTOWALK: " << commands.size() << " commands\n";
+}
 
+void PlayerDebug::setScript(const std::string &script) {
+	commands.clear();
+	current = 0;
+	commandTime = 0.0f;
 	std::stringstream ss(script);
 	std::string item;
 	while(std::getline(ss, item, ';')) {
@@ -37,8 +45,6 @@ void PlayerDebug::init() {
 		}
 		commands.push_back(c);
 	}
-	logOn = true;
-	std::cout << "CG_AUTOWALK: " << commands.size() << " commands\n";
 }
 
 void PlayerDebug::step(float deltaT, glm::vec3 &moveInput, float &yawDelta, PlayerInput &input) {

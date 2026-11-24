@@ -5,6 +5,7 @@
 #include <stdexcept>
 #include <cstdlib>
 #include <vector>
+#include <limits>
 #include <cstring>
 #include <optional>
 #include <set>
@@ -20,6 +21,8 @@
 #include <thread>
 #include <mutex>
 #include <atomic>
+#include <condition_variable>
+#include <deque>
 #include <functional>
 #include <sstream>
 #include <exception>
@@ -759,6 +762,30 @@ protected:
 	int benchFrames = 0;
 	int benchShotFrame = -1;
 	std::string benchShot;
+
+	/* ---- Screenshots without stalling (the capture's videos save every frame) ----
+	 * The copy of the swap-chain image into a persistent host-visible buffer is recorded in the frame's own command
+	 * buffer; the pixels are read when that frame's fence has been waited (MAX_FRAMES_IN_FLIGHT frames later) and
+	 * written to the file by a writer thread. */
+	struct ScreenshotJob { std::string file; std::vector<unsigned char> pixels; uint32_t width, height; bool bgr; };
+	VkBuffer readbackBuffer[MAX_FRAMES_IN_FLIGHT] = {};
+	VkDeviceMemory readbackMemory[MAX_FRAMES_IN_FLIGHT] = {};
+	void *readbackMapped[MAX_FRAMES_IN_FLIGHT] = {};
+	VkDeviceSize readbackSize[MAX_FRAMES_IN_FLIGHT] = {};
+	std::string readbackFile[MAX_FRAMES_IN_FLIGHT];		// "" when the slot has no pending screenshot
+	uint32_t readbackW[MAX_FRAMES_IN_FLIGHT] = {}, readbackH[MAX_FRAMES_IN_FLIGHT] = {};
+	std::thread screenshotWriter;
+	std::mutex screenshotMutex;
+	std::condition_variable screenshotCv;
+	std::deque<ScreenshotJob> screenshotJobs;
+	bool screenshotStop = false;
+	/** Records the copy of the swap-chain image of this frame into the frame's readback buffer */
+	void recordScreenshot(VkCommandBuffer cb, uint32_t imageIndex, int frame, const std::string &file);
+	/** The frame's fence has been waited: hands its pixels (if any) to the writer thread */
+	void collectScreenshot(int frame);
+	/** Waits for the GPU and for the writer thread: every requested screenshot is on disk (at the end) */
+	void flushScreenshots();
+	static void writeImage(const ScreenshotJob &job);
 	bool printStats = false;
 	long frameCounter = 0;
 	std::vector<double> frameTimes;
@@ -904,6 +931,11 @@ void BaseProject::run() {
 	if(getenv("CG_SHOT")) benchShot = getenv("CG_SHOT");
 	if(getenv("CG_STATS")) printStats = getenv("CG_STATS")[0] == '1';
 	if(getenv("CG_PROFILE")) profile = getenv("CG_PROFILE")[0] == '1';
+	if(getenv("CG_CAPTURE") && getenv("CG_CAPTURE")[0]) {
+		// capture mode (see Capture.hpp): deterministic fixed time step, GPU timings; the capture quits by itself
+		benchFrames = std::numeric_limits<int>::max();
+		profile = true;
+	}
 
 	setWindowParameters();
 	initWindow();
@@ -1960,6 +1992,117 @@ void BaseProject::mainLoop() {
 	}
 
 	vkDeviceWaitIdle(device);
+	flushScreenshots();
+}
+
+void BaseProject::recordScreenshot(VkCommandBuffer cb, uint32_t imageIndex, int frame, const std::string &file) {
+	const uint32_t width = swapChainExtent.width, height = swapChainExtent.height;
+	const VkDeviceSize size = (VkDeviceSize)width * height * 4;
+	if(readbackSize[frame] < size) {
+		if(readbackBuffer[frame] != VK_NULL_HANDLE) {
+			vkUnmapMemory(device, readbackMemory[frame]);
+			vkDestroyBuffer(device, readbackBuffer[frame], nullptr);
+			vkFreeMemory(device, readbackMemory[frame], nullptr);
+		}
+		createBuffer(size, VK_BUFFER_USAGE_TRANSFER_DST_BIT,
+					 VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT,
+					 readbackBuffer[frame], readbackMemory[frame]);
+		vkMapMemory(device, readbackMemory[frame], 0, size, 0, &readbackMapped[frame]);
+		readbackSize[frame] = size;
+	}
+	const VkImageSubresourceRange colorRange = {.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT, .baseMipLevel = 0, .levelCount = 1, .baseArrayLayer = 0, .layerCount = 1};
+	VkBufferImageCopy region{
+		.imageSubresource = {.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT, .mipLevel = 0, .baseArrayLayer = 0, .layerCount = 1},
+		.imageExtent      = {width, height, 1}
+	};
+	// after the render pass the image is in PRESENT_SRC layout: to transfer source, copy, and back
+	vks_tools_insertImageMemoryBarrier(cb, swapChainImages[imageIndex], VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT, VK_ACCESS_TRANSFER_READ_BIT,
+									   VK_IMAGE_LAYOUT_PRESENT_SRC_KHR, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
+									   VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT, colorRange);
+	vkCmdCopyImageToBuffer(cb, swapChainImages[imageIndex], VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, readbackBuffer[frame], 1, &region);
+	vks_tools_insertImageMemoryBarrier(cb, swapChainImages[imageIndex], VK_ACCESS_TRANSFER_READ_BIT, VK_ACCESS_MEMORY_READ_BIT,
+									   VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, VK_IMAGE_LAYOUT_PRESENT_SRC_KHR,
+									   VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT, colorRange);
+	VkBufferMemoryBarrier toHost{
+		.sType = VK_STRUCTURE_TYPE_BUFFER_MEMORY_BARRIER, .srcAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT,
+		.dstAccessMask = VK_ACCESS_HOST_READ_BIT, .srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
+		.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED, .buffer = readbackBuffer[frame], .offset = 0, .size = size
+	};
+	vkCmdPipelineBarrier(cb, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_HOST_BIT, 0, 0, nullptr, 1, &toHost, 0, nullptr);
+	readbackFile[frame] = file;
+	readbackW[frame] = width;
+	readbackH[frame] = height;
+}
+
+void BaseProject::collectScreenshot(int frame) {
+	if(readbackFile[frame].empty()) return;
+	ScreenshotJob job;
+	job.file = readbackFile[frame];
+	job.width = readbackW[frame];
+	job.height = readbackH[frame];
+	job.bgr = swapChainImageFormat == VK_FORMAT_B8G8R8A8_SRGB || swapChainImageFormat == VK_FORMAT_B8G8R8A8_UNORM;
+	const size_t size = (size_t)job.width * job.height * 4;
+	job.pixels.assign((unsigned char *)readbackMapped[frame], (unsigned char *)readbackMapped[frame] + size);
+	readbackFile[frame].clear();
+	if(!screenshotWriter.joinable()) {
+		screenshotWriter = std::thread([this]() {
+			for(;;) {
+				ScreenshotJob j;
+				{
+					std::unique_lock<std::mutex> lock(screenshotMutex);
+					screenshotCv.wait(lock, [this]() { return screenshotStop || !screenshotJobs.empty(); });
+					if(screenshotJobs.empty()) return;		// stop requested and nothing left
+					j = std::move(screenshotJobs.front());
+					screenshotJobs.pop_front();
+				}
+				screenshotCv.notify_all();
+				writeImage(j);
+			}
+		});
+	}
+	std::unique_lock<std::mutex> lock(screenshotMutex);
+	// a bounded queue (8 MB per image): the rendering waits only if the disk cannot keep up
+	screenshotCv.wait(lock, [this]() { return screenshotJobs.size() < 16; });
+	screenshotJobs.push_back(std::move(job));
+	lock.unlock();
+	screenshotCv.notify_all();
+}
+
+void BaseProject::flushScreenshots() {
+	vkDeviceWaitIdle(device);
+	for(int f = 0; f < MAX_FRAMES_IN_FLIGHT; f++) collectScreenshot(f);
+	if(screenshotWriter.joinable()) {
+		{
+			std::lock_guard<std::mutex> lock(screenshotMutex);
+			screenshotStop = true;
+		}
+		screenshotCv.notify_all();
+		screenshotWriter.join();
+	}
+	for(int f = 0; f < MAX_FRAMES_IN_FLIGHT; f++) {
+		if(readbackBuffer[f] == VK_NULL_HANDLE) continue;
+		vkUnmapMemory(device, readbackMemory[f]);
+		vkDestroyBuffer(device, readbackBuffer[f], nullptr);
+		vkFreeMemory(device, readbackMemory[f], nullptr);
+		readbackBuffer[f] = VK_NULL_HANDLE;
+		readbackSize[f] = 0;
+	}
+}
+
+void BaseProject::writeImage(const ScreenshotJob &job) {
+	std::vector<unsigned char> rgb((size_t)job.width * job.height * 3);
+	const unsigned char *d = job.pixels.data();
+	for(size_t i = 0; i < (size_t)job.width * job.height; i++) {
+		rgb[3*i+0] = d[4*i + (job.bgr ? 2 : 0)]; rgb[3*i+1] = d[4*i+1]; rgb[3*i+2] = d[4*i + (job.bgr ? 0 : 2)];
+	}
+	const std::string &fn = job.file;
+	if(fn.size() > 4 && fn.compare(fn.size() - 4, 4, ".tga") == 0) {
+		stbi_write_tga_with_rle = 0;		// uncompressed: fast to write (the videos' frames)
+		stbi_write_tga(fn.c_str(), job.width, job.height, 3, rgb.data());
+	} else {
+		stbi_write_png(fn.c_str(), job.width, job.height, 3, rgb.data(), job.width * 3);
+		std::cout << "Screenshot saved to " << fn << std::endl;
+	}
 }
 
 void BaseProject::reportFrameStats(const char *label, size_t skip) {
@@ -2010,6 +2153,7 @@ void BaseProject::drawFrame() {
 	};
 	auto t0 = clk::now();
 	vkWaitForFences(device, 1, &inFlightFences[currentFrame], VK_TRUE, UINT64_MAX);
+	collectScreenshot(currentFrame);
 	phaseDone(PH_WAIT_FENCE, t0);
 	{
 		// GPU times of the previous use of this frame's slots (its fence has just been waited)
@@ -2064,6 +2208,9 @@ void BaseProject::drawFrame() {
 		vkCmdResetQueryPool(cb, timestampPool, (uint32_t)(currentFrame * MAX_GPU_TIMESTAMPS), MAX_GPU_TIMESTAMPS);
 	}
 	recordCommandBuffer(cb, imageIndex);
+	if(frameCounter == benchShotFrame && !benchShot.empty()) {
+		recordScreenshot(cb, imageIndex, currentFrame, benchShot);
+	}
 	VK_CHECK(vkEndCommandBuffer(cb), "failed to record command buffer!");
 	phaseDone(PH_RECORD, t0);
 
@@ -2087,10 +2234,6 @@ void BaseProject::drawFrame() {
 
 	phaseDone(PH_SUBMIT, t0);
 
-	if(frameCounter == benchShotFrame && !benchShot.empty()) {
-		vkDeviceWaitIdle(device);
-		saveScreenshotBuf(benchShot.c_str(), imageIndex);
-	}
 
 	VkSwapchainKHR swapChains[] = {swapChain};
 	VkPresentInfoKHR presentInfo{
@@ -2449,9 +2592,17 @@ void BaseProject::saveScreenshotBuf(const char *filename, int imageIndex) {
 		rgb[3*i+0] = data[4*i + (bgr ? 2 : 0)]; rgb[3*i+1] = data[4*i+1]; rgb[3*i+2] = data[4*i + (bgr ? 0 : 2)];
 	}
 	vkUnmapMemory(device, mem);
-	stbi_write_png(filename, width, height, 3, rgb.data(), width * 3);
+	// .tga: uncompressed, fast to write (the frames of the capture's videos); otherwise PNG
+	const std::string fn(filename);
+	const bool tga = fn.size() > 4 && fn.compare(fn.size() - 4, 4, ".tga") == 0;
+	if(tga) {
+		stbi_write_tga_with_rle = 0;
+		stbi_write_tga(filename, width, height, 3, rgb.data());
+	} else {
+		stbi_write_png(filename, width, height, 3, rgb.data(), width * 3);
+	}
 	vkDestroyBuffer(device, buf, nullptr); vkFreeMemory(device, mem, nullptr);
-	std::cout << "Screenshot saved to " << filename << std::endl;
+	if(!tga) std::cout << "Screenshot saved to " << filename << std::endl;
 }
 
 void BaseProject::saveScreenshot(const char *filename, int currentBuffer) {

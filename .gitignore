@@ -143,3 +143,6 @@ assets/models/local/
 assets/scene.local.json
 script/assets/node_modules/
 script/assets/*
+
+# Captures of the demo (tools/capture): generated images, videos and metrics
+captures/

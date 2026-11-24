@@ -38,6 +38,8 @@ class Character;
 class PlayerDebug {
 public:
 	void init();
+	/** Replaces the walk script (CG_AUTOWALK syntax) at run time; "" stops the scripted walk */
+	void setScript(const std::string &script);
 	bool autoWalk() const { return !commands.empty(); }
 	bool logging() const { return logOn; }
 

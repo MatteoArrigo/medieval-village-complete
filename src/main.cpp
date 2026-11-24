@@ -31,6 +31,7 @@
 #include "ui/ImGuiLayer.hpp"
 #include "ui/DebugPanel.hpp"
 #include "ui/PlacementTool.hpp"
+#include "Capture.hpp"
 
 const std::string SCENE_FILEPATH = "assets/scene.json";
 /** Optional, not in the repository: the part of the scene made of assets whose license forbids publishing them
@@ -100,6 +101,8 @@ class CGProject : public BaseProject {
 	 * (CG_FLY, CG_FREECAM, CG_FREEZE, CG_UI, ... see the README) */
 	float footprintHeight = 0.0f;		// height of the footprint of the culling frustum (frozen with it)
 	std::string startFreeCam;		// applied at the first frame, when the player's camera is known
+	Capture capture;				// CG_CAPTURE: shot list rendered for the before/after comparisons (Capture.hpp)
+	bool captureHidesPlayer = false;
 
 	float ar;					// Aspect ratio
 
@@ -108,6 +111,8 @@ class CGProject : public BaseProject {
 		// window size, title
 		windowWidth = 1500;
 		windowHeight = 1000;
+		// CG_WINDOW=WxH: another size (e.g. 1920x1080 for the captures)
+		if(getenv("CG_WINDOW")) sscanf(getenv("CG_WINDOW"), "%dx%d", &windowWidth, &windowHeight);
 		windowTitle = "CGProject - Medieval Village Sim";
     	windowResizable = GLFW_FALSE;
 
@@ -224,6 +229,40 @@ class CGProject : public BaseProject {
 		if(getenv("CG_FREECAM")) startFreeCam = getenv("CG_FREECAM");
 		if(getenv("CG_FREEZE") && getenv("CG_FREEZE")[0] == '1') viewControls->setCullingFrozen(true);
 		if(getenv("CG_FREECAM_CULL") && getenv("CG_FREECAM_CULL")[0] == '1') viewControls->setCullingWithFreeCamera(true);
+		initCapture();
+	}
+
+	/* Capture mode (CG_CAPTURE=shots.json, CG_CAPTURE_OUT=dir): what the shots drive, and the settings they may
+	 * change. A new feature registers its toggle here, so that a shot can render it on and off (variants) */
+	void initCapture() {
+		Capture::Context c;
+		c.setCamera = [this](const glm::vec3 &p, float yaw, float pitch) {
+			viewControls->setFreeCameraPose(p, yaw, pitch);
+			viewControls->setCullingWithFreeCamera(true);	// culling and shadows follow the shot's camera
+		};
+		c.setSun = [this](int i) { setSunLight(i); };
+		c.hidePlayer = [this](bool h) { captureHidesPlayer = h; };
+		c.placePlayer = [this](const glm::vec3 &p, float yawDeg) {
+			viewControls->setFreeCamera(false);
+			viewControls->setViewMode(ViewMode::THIRD_PERSON);
+			physicsWorld.setPlayerPosition(p);
+			viewControls->addYaw(glm::radians(yawDeg) - viewControls->getYaw());
+		};
+		c.autowalk = [this](const std::string &s) { playerDebug.setScript(s); };
+		c.screenshot = [this](const std::string &file) { benchShot = file; benchShotFrame = (int)frameCounter; };
+		c.frameTimes = [this]() -> const std::vector<double> & { return frameTimes; };
+		c.gpuSection = [this](int k) -> const std::vector<double> & { return gpuSectionMs[k]; };
+		c.quit = [this]() { glfwSetWindowShouldClose(window, GLFW_TRUE); };
+		if(!capture.init(getenv("CG_CAPTURE"), getenv("CG_CAPTURE_OUT"), c)) {
+			if(getenv("CG_CAPTURE") && getenv("CG_CAPTURE")[0]) fail("reading the capture's shot list");
+			return;
+		}
+		capture.addSetting("lightingView", {
+			[this]() { return Capture::json(debugPanel.settings.lightingView); },
+			[this](const Capture::json &v) { debugPanel.settings.lightingView = v.get<int>(); }});
+		capture.addSetting("footIK", {
+			[this]() { return Capture::json(playerFootIK.isActive()); },
+			[this](const Capture::json &v) { playerFootIK.setActive(v.get<bool>()); }});
 	}
 
 	/* Selects a sun light; the "nightAuto" lights (torches) follow the transitions between day and night */
@@ -283,9 +322,11 @@ class CGProject : public BaseProject {
 
 		RP.begin(commandBuffer, currentImage);
 		renderer.recordPass(commandBuffer, PASS_MAIN, (int)currentFrame);
-		debugLines.draw(commandBuffer, (int)currentFrame, viewControls->getViewPrj());
-		hud.draw(commandBuffer, (int)currentFrame);
-		imgui.draw(commandBuffer);
+		if(!capture.active()) {		// the captures are clean images: no debug lines, text or UI
+			debugLines.draw(commandBuffer, (int)currentFrame, viewControls->getViewPrj());
+			hud.draw(commandBuffer, (int)currentFrame);
+			imgui.draw(commandBuffer);
+		}
         RP.end(commandBuffer);
         gpuTimestamp(commandBuffer, 2);		// section 2: main pass
 	}
@@ -319,6 +360,7 @@ class CGProject : public BaseProject {
 			}
 			startFreeCam.clear();
 		}
+		capture.update();		// capture mode: camera, time of day and screenshots of the shot list
 		if(playerDebug.autoWalk()) playerSystem.handleInput(autoInput, deltaT);
 		else if(keyboardFree) playerSystem.handleKeyActions(window, deltaT);
 		else playerSystem.handleInput(PlayerInput{}, deltaT);	// typing in the UI: the player stands still
@@ -343,7 +385,7 @@ class CGProject : public BaseProject {
         lights.fill(world, frameUbo, time);
 
 		// ----- CHARACTERS: skeletal animation (joint matrices written in the Renderer) -----
-		characterSystem.updateAnimations(deltaT, world, renderer, viewControls->hidesPlayer() ? playerSystem.getEntity() : NO_ENTITY);
+		characterSystem.updateAnimations(deltaT, world, renderer, (viewControls->hidesPlayer() || captureHidesPlayer) ? playerSystem.getEntity() : NO_ENTITY);
 		playerDebug.measure(deltaT, physicsWorld, world, *playerSystem.getCharacter());
 
 		// ----- ANIMATED PROPS (their parts move or their joints change), then the moved entities to the Renderer -----

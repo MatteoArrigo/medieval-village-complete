@@ -1,0 +1,27 @@
+{
+ "_doc": "Shot list of the capture mode (CG_CAPTURE, see tools/capture/README.md). camera: [x, y, z, yawDeg, pitchDeg] (yaw 0 looks towards -z, 90 towards -x); sun: 0 day, 1 sunset, 2 night (moonlight), 3 dark night. Append new shots at the end: the frames of a shot depend on the shots before it (the animations run through the whole capture). 'shows' lists the roadmap features the shot is meant to compare.",
+ "settle": 90,
+ "measure": 120,
+ "shots": [
+  {"name": "01_village_overview_day", "camera": [75, 45, 60, 45, -30], "sun": 0, "shows": ["HDR/tone mapping", "atmosphere", "cascaded shadows (far range)", "grass LOD", "IBL"]},
+  {"name": "02_village_street_sunset", "camera": [29, 14, 32, 0, -25], "sun": 1, "shows": ["cascaded shadows (long shadows)", "atmosphere", "volumetric fog / god rays", "tone mapping"]},
+  {"name": "03_village_night", "camera": [55, 30, 45, 60, -25], "sun": 3, "shows": ["clustered lighting", "bloom", "GPU fire particles", "point-light shadows"]},
+  {"name": "04_knight_closeup_sunset", "camera": [40.6, 7.4, -10.9, -90, -6], "sun": 1, "shows": ["unified PBR", "IBL (armor)", "skin/cloth shading", "TAA"]},
+  {"name": "05_shore_lilies_day", "camera": [30, 4.0, 46, 180, -12], "sun": 0, "shows": ["water: refraction, depth absorption, shoreline foam, reflections", "alpha-to-coverage (cattails)"]},
+  {"name": "06_shore_sunset", "camera": [-42, 3.6, 54, 175, -8], "sun": 1, "shows": ["water reflections", "atmosphere", "tone mapping"]},
+  {"name": "07_meadow_day", "camera": [-4, 7.2, -27, 0, -12], "sun": 0, "shows": ["grass LOD", "GPU grass", "wind", "alpha-to-coverage", "GTAO"]},
+  {"name": "08_yard_overview_day", "camera": [-14, 16, -44, -35, -35], "sun": 0, "shows": ["cascaded shadows", "GTAO", "IBL", "texture compression (VRAM)"], "variants": [{"suffix": "sun_shadow_view", "settings": {"lightingView": 1}}]},
+  {"name": "09_feast_dusk", "camera": [7, 11, -46.5, 0, -30], "sun": 3, "shows": ["clustered lighting", "bloom", "GPU fire particles", "emissive lanterns"]},
+  {"name": "10_bonfire_villagers_night", "camera": [3.5, 7.6, -51.8, 50, -12], "sun": 3, "shows": ["GPU fire particles", "point-light shadows", "bloom", "volumetric smoke"]},
+  {"name": "11_market_lane_sunset", "camera": [-17, 8.2, -48.6, 0, -18], "sun": 1, "shows": ["cascaded shadows", "GTAO (contact shadows under the stalls)", "atmosphere"]},
+  {"name": "12_smithy_day", "camera": [21.5, 7.8, -59.0, -90, -12], "sun": 0, "shows": ["unified PBR + IBL (metals: weapons, armor, anvil)", "forge fire particles"]},
+  {"name": "13_statue_night", "camera": [7, 7.75, -50.0, 0, 0], "sun": 3, "shows": ["emissive + bloom (lanterns)", "IBL", "point-light shadows"]},
+  {"name": "14_table_closeup_sunset", "camera": [-1.8, 8.55, -50.15, -30, -35], "sun": 1, "shows": ["unified PBR + IBL (brass goblets, plates)", "GTAO", "TAA"]},
+  {"name": "15_archery_field_sunset", "camera": [55, 8.5, -56, -51, -15], "sun": 1, "shows": ["atmosphere", "cascaded shadows", "grass"]}
+ ],
+ "paths": [
+  {"name": "flight_feast_dusk", "sun": 3, "fps": 30, "keys": [[0, -14, 16, -44, -35, -30], [6, 7, 14, -46, 0, -32], [12, 28, 14, -49, 40, -30], [18, 30, 10, -63, 90, -18]]},
+  {"name": "walk_market_sunset", "sun": 1, "fps": 30, "duration": 8, "walk": {"player": [-17, 6.5, -50.5, 0], "script": "wait 1; walk 2.5; wait 1; turn -90; wait 2.5"}},
+  {"name": "flight_village_day", "sun": 0, "fps": 30, "keys": [[0, 75, 45, 60, 45, -30], [8, 29, 25, 40, 0, -28], [16, -10, 20, 10, -60, -25]]}
+ ]
+}
