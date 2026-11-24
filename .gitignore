@@ -135,8 +135,11 @@ fabric.properties
 json_sections.txt
 **/debug/
 
-docs/*
-to_check/*
+# documents not intended to be published
+docs/archive/*
+docs/code-walkthrough/*
+docs/improvements/*
+
 # Showcase assets: raw downloads, local-only assets (Sketchfab Standard license), tooling
 assets_src/
 assets/models/local/
