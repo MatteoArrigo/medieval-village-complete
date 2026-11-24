@@ -15,8 +15,11 @@ class DebugLines;
  * scene file, instead of editing coordinates in scene.json and restarting.
  *
  *  Select   right-click on an object in the scene, "Nearest to the player", or the id filter + list.
- *           The selection is a GROUP: every entity with exactly the same transform as the clicked one (the village's
- *           objects are split into one entity per mesh primitive, all placed with the same transform).
+ *           The selection is a GROUP: the entities of the same object (same id without the "-NN" mesh-part number,
+ *           e.g. build_bighouse_01-00.00#1 and build_bighouse_01-01.00#1) with exactly the same transform.
+ *           Entities placed by their glTF node (no transform keys in scene.json: many village meshes were exported
+ *           already in world coordinates, with an identity transform) are edited around their own center:
+ *           the position is that center, rotation and scale are relative to the selection (0 degrees, 1).
  *  Edit     position, rotation (degrees, the Y-X-Z Euler angles of scene.json's "eulerAngles") and scale, with a
  *           live preview; "Snap to ground" drops it on whatever is below (terrain or another collider); "Revert".
  *  Save     "Copy as JSON" puts the transform keys on the clipboard; "Save edits to scene" rewrites, in the scene
@@ -51,11 +54,15 @@ private:
 	Context ctx{};
 	std::vector<Entity> group;					// current selection
 	glm::vec3 position{0.0f}, euler{0.0f}, scale{1.0f};	// edited values of the group (degrees for euler)
+	bool relative = false;						// node-placed selection: values relative to its state at selection
+	glm::vec3 pivot0{0.0f};						//   its center at selection
+	glm::mat4 select0{1.0f};					//   its transform at selection
 	std::map<Entity, Edit> edited;				// every entity changed in this session
 	char filter[64] = "";
 	std::string status;
 
 	void select(Entity e);
+	glm::vec3 center() const;					// center of the group's bounding spheres
 	void apply();								// writes position / euler / scale into the group's transforms
 	Entity pick(float mouseX, float mouseY) const;
 	Entity nearestToPlayer() const;

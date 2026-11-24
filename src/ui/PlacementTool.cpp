@@ -71,23 +71,54 @@ glm::vec4 entityBounds(World &world, const Renderer &renderer, Entity e) {
 }
 }
 
+/** The object an entity belongs to: its id without the mesh-part number ("build_bighouse_01-02.00#1" -> "build_bighouse_01.00#1") */
+static std::string objectKey(const std::string &id) {
+	const size_t dash = id.rfind('-');
+	if(dash == std::string::npos) return id;
+	size_t end = dash + 1;
+	while(end < id.size() && isdigit((unsigned char)id[end])) end++;
+	if(end == dash + 1 || end >= id.size() || id[end] != '.') return id;
+	return id.substr(0, dash) + id.substr(end);
+}
+
+glm::vec3 PlacementTool::center() const {
+	glm::vec3 c(0.0f);
+	for(Entity e : group) c += glm::vec3(entityBounds(*ctx.world, *ctx.renderer, e));
+	return group.empty() ? c : c / (float)group.size();
+}
+
 void PlacementTool::select(Entity e) {
 	group.clear();
 	if(e == NO_ENTITY) return;
-	// The group: every entity with the same transform (the village's objects are one entity per mesh primitive)
+	// The group: the entities of the same object with the same transform (the village's objects are one entity
+	// per mesh primitive, all placed with the same transform)
 	const glm::mat4 &M = ctx.world->transform(e);
+	const std::string key = objectKey(ctx.world->id(e));
 	for(Entity o = 0; o < ctx.world->count(); o++) {
+		if(o != e && (ctx.world->get<RenderComponent>(o) == nullptr || objectKey(ctx.world->id(o)) != key)) continue;
 		const glm::mat4 &N = ctx.world->transform(o);
 		bool same = true;
 		for(int c = 0; c < 4 && same; c++) same = glm::all(glm::lessThan(glm::abs(M[c] - N[c]), glm::vec4(1e-5f)));
-		if(same && (o == e || ctx.world->get<RenderComponent>(o) != nullptr)) group.push_back(o);
+		if(same) group.push_back(o);
 	}
-	decompose(M, position, euler, scale);
+	// Placed by its glTF node (no transform keys): edit around its center, rotation and scale relative
+	relative = !ctx.world->hasExplicitTransform(e);
+	select0 = M;
+	if(relative) {
+		pivot0 = center();
+		position = pivot0;
+		euler = glm::vec3(0.0f);
+		scale = glm::vec3(1.0f);
+	} else {
+		decompose(M, position, euler, scale);
+	}
 	status.clear();
 }
 
 void PlacementTool::apply() {
-	const glm::mat4 M = compose(position, euler, scale);
+	// relative: rotate / scale around the center at selection, then move that center to `position`
+	const glm::mat4 M = relative ? compose(position, euler, scale) * glm::translate(glm::mat4(1.0f), -pivot0) * select0
+								 : compose(position, euler, scale);
 	for(Entity e : group) {
 		if(!edited.count(e)) edited[e] = Edit{ctx.world->transform(e)};
 		ctx.world->setTransform(e, M);
@@ -135,6 +166,10 @@ Entity PlacementTool::nearestToPlayer() const {
 }
 
 void PlacementTool::snapToGround() {
+	if(relative) {
+		status = "not for node-placed objects (their pivot is their center)";
+		return;
+	}
 	// From a bit above the pivot (the bottom of the imported objects): a ray starting inside the object's own
 	// (old) collider does not hit it, so the hit is what is below the object
 	float hitY;
@@ -148,9 +183,12 @@ void PlacementTool::snapToGround() {
 }
 
 std::string PlacementTool::transformJson() const {
+	// The entity's actual transform (for a node-placed selection the edited values are relative)
+	glm::vec3 p, r, s;
+	decompose(ctx.world->transform(group[0]), p, r, s);
 	char buf[256];
 	snprintf(buf, sizeof(buf), "\"translate\": [%.4f, %.4f, %.4f], \"eulerAngles\": [%.3f, %.3f, %.3f], \"scale\": [%.4f, %.4f, %.4f]",
-			 position.x, position.y, position.z, euler.x, euler.y, euler.z, scale.x, scale.y, scale.z);
+			 p.x, p.y, p.z, r.x, r.y, r.z, s.x, s.y, s.z);
 	return buf;
 }
 
@@ -257,6 +295,10 @@ void PlacementTool::draw() {
 				ImGui::SetTooltip("%s", ids.c_str());
 			}
 		}
+		if(relative) {
+			ImGui::TextDisabled("placed by its mesh: position = its center,");
+			ImGui::TextDisabled("rotation and scale relative to the selection");
+		}
 		bool changed = false;
 		ImGui::PushItemWidth(-ImGui::GetFontSize() * 5.0f);
 		changed |= ImGui::DragFloat3("position", &position.x, 0.02f, 0.0f, 0.0f, "%.3f");
@@ -279,7 +321,7 @@ void PlacementTool::draw() {
 				auto it = edited.find(e);
 				if(it != edited.end()) { ctx.world->setTransform(e, it->second.original); edited.erase(it); }
 			}
-			decompose(ctx.world->transform(group[0]), position, euler, scale);
+			select(group[0]);
 		}
 		ImGui::SameLine();
 		if(ImGui::Button("Copy as JSON")) {
@@ -307,7 +349,7 @@ void PlacementTool::draw() {
 
 void PlacementTool::drawMarker(DebugLines &lines) const {
 	if(!visible || group.empty()) return;
-	const glm::vec3 p = ctx.world->position(group[0]);
+	const glm::vec3 p = relative ? center() : ctx.world->position(group[0]);
 	lines.addLine(p, p + glm::vec3(1, 0, 0), glm::vec3(1.0f, 0.2f, 0.2f));
 	lines.addLine(p, p + glm::vec3(0, 1, 0), glm::vec3(0.2f, 1.0f, 0.2f));
 	lines.addLine(p, p + glm::vec3(0, 0, 1), glm::vec3(0.3f, 0.5f, 1.0f));
