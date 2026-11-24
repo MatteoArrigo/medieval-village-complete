@@ -124,7 +124,7 @@ private:
     // Camera FOV-y, Near Plane and Far Plane
     const float FOVy = glm::radians(45.0f);
     const float prospNearPlane = 0.1f;
-    const float prospFarPlane = 500.f;
+    const float prospFarPlane = 600.f;
     const float orthoNearPlane = -1000.0f;
     const float orthoFarPlane = 500.f;
 	const float orthoSize = 20.0f; 		// in slide it's w --> the large it is, the more zoomed out
