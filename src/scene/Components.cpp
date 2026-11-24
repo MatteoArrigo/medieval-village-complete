@@ -24,7 +24,9 @@ static bool onlyKeys(const json &j, std::initializer_list<const char *> allowed,
 }
 
 static bool loadRenderPart(const AssetLibrary &assets, const json &j, RenderPart &part) {
-	if(!onlyKeys(j, {"model", "material"}, "render")) return false;
+	if(!onlyKeys(j, {"model", "material", "translate", "eulerAngles", "scale"}, "render")) return false;
+	// Optional placement of the part inside the entity (e.g. the flames of a fire around one light)
+	if(j.contains("translate") || j.contains("eulerAngles") || j.contains("scale")) part.local = parseTransform(j);
 	if(!j.contains("model")) {
 		std::cout << "  render: missing \"model\"\n";
 		return false;

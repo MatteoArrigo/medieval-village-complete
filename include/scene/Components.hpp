@@ -36,7 +36,8 @@ struct RenderPart {
 	const Material *material = nullptr;
 	int object = -1;		// render object created by the RenderSystem
 	/* Placement of the part inside the entity: world matrix of the part = entity transform * local.
-	 * Identity, except for the parts moved by an animation (AnimationSystem: the part's glTF node) */
+	 * From the part's own "translate" / "eulerAngles" / "scale" keys in scene.json (identity without them);
+	 * the parts of an animated entity follow their glTF node instead (AnimationSystem) */
 	glm::mat4 local = glm::mat4(1.0f);
 };
 
