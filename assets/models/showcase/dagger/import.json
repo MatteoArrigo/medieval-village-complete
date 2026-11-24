@@ -1,0 +1,78 @@
+{
+ "id": "dagger",
+ "kind": "static",
+ "credit": {
+  "title": "Ornate Medieval Dagger",
+  "source": "https://polyhaven.com/a/ornate_medieval_dagger",
+  "author": "Poly Haven",
+  "license": "CC0"
+ },
+ "local": false,
+ "objects": [
+  {
+   "name": "dagger",
+   "offset": [
+    0.0199,
+    -0.0787,
+    0
+   ],
+   "size": [
+    0.12,
+    0.349,
+    0.025
+   ],
+   "models": [
+    "sc_dagger_dagger-00"
+   ],
+   "triangles": 6290
+  }
+ ],
+ "assetfile": {
+  "id": "sc_dagger",
+  "file": "assets/models/showcase/dagger/dagger.gltf",
+  "format": "GLTF"
+ },
+ "textures": [
+  {
+   "id": "sc_dagger_ornate_medieval_dagger_albedo",
+   "texture": "assets/models/showcase/dagger/textures/sc_dagger_ornate_medieval_dagger_albedo.jpg",
+   "format": "C"
+  },
+  {
+   "id": "sc_dagger_ornate_medieval_dagger_specGloss",
+   "texture": "assets/models/showcase/dagger/textures/sc_dagger_ornate_medieval_dagger_specgloss.png",
+   "format": "D"
+  },
+  {
+   "id": "sc_dagger_ornate_medieval_dagger_normal",
+   "texture": "assets/models/showcase/dagger/textures/sc_dagger_ornate_medieval_dagger_normal.jpg",
+   "format": "D"
+  }
+ ],
+ "materials": [
+  {
+   "id": "Props:sc_dagger_ornate_medieval_dagger",
+   "technique": "Props",
+   "textures": {
+    "albedo": "sc_dagger_ornate_medieval_dagger_albedo",
+    "specGloss": "sc_dagger_ornate_medieval_dagger_specGloss",
+    "normal": "sc_dagger_ornate_medieval_dagger_normal"
+   },
+   "params": {
+    "aoFactor": 0.5
+   }
+  }
+ ],
+ "models": [
+  {
+   "id": "sc_dagger_dagger-00",
+   "VD": "VDtan",
+   "model": "dagger",
+   "node": "dagger",
+   "meshId": 0,
+   "asset": "sc_dagger",
+   "format": "ASSET",
+   "material": "Props:sc_dagger_ornate_medieval_dagger"
+  }
+ ]
+}

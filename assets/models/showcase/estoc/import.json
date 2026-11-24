@@ -1,0 +1,78 @@
+{
+ "id": "estoc",
+ "kind": "static",
+ "credit": {
+  "title": "Antique Estoc",
+  "source": "https://polyhaven.com/a/antique_estoc",
+  "author": "Poly Haven",
+  "license": "CC0"
+ },
+ "local": false,
+ "objects": [
+  {
+   "name": "estoc",
+   "offset": [
+    -0.0001,
+    -0.1993,
+    -0.0007
+   ],
+   "size": [
+    0.372,
+    1.492,
+    0.149
+   ],
+   "models": [
+    "sc_estoc_estoc-00"
+   ],
+   "triangles": 8246
+  }
+ ],
+ "assetfile": {
+  "id": "sc_estoc",
+  "file": "assets/models/showcase/estoc/estoc.gltf",
+  "format": "GLTF"
+ },
+ "textures": [
+  {
+   "id": "sc_estoc_antique_estoc_albedo",
+   "texture": "assets/models/showcase/estoc/textures/sc_estoc_antique_estoc_albedo.jpg",
+   "format": "C"
+  },
+  {
+   "id": "sc_estoc_antique_estoc_specGloss",
+   "texture": "assets/models/showcase/estoc/textures/sc_estoc_antique_estoc_specgloss.png",
+   "format": "D"
+  },
+  {
+   "id": "sc_estoc_antique_estoc_normal",
+   "texture": "assets/models/showcase/estoc/textures/sc_estoc_antique_estoc_normal.jpg",
+   "format": "D"
+  }
+ ],
+ "materials": [
+  {
+   "id": "Props:sc_estoc_antique_estoc",
+   "technique": "Props",
+   "textures": {
+    "albedo": "sc_estoc_antique_estoc_albedo",
+    "specGloss": "sc_estoc_antique_estoc_specGloss",
+    "normal": "sc_estoc_antique_estoc_normal"
+   },
+   "params": {
+    "aoFactor": 0.5
+   }
+  }
+ ],
+ "models": [
+  {
+   "id": "sc_estoc_estoc-00",
+   "VD": "VDtan",
+   "model": "estoc",
+   "node": "estoc",
+   "meshId": 0,
+   "asset": "sc_estoc",
+   "format": "ASSET",
+   "material": "Props:sc_estoc_antique_estoc"
+  }
+ ]
+}

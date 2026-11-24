@@ -1,0 +1,78 @@
+{
+ "id": "pears",
+ "kind": "static",
+ "credit": {
+  "title": "Asian Pears 01",
+  "source": "https://polyhaven.com/a/food_pears_asian_01",
+  "author": "Poly Haven",
+  "license": "CC0"
+ },
+ "local": false,
+ "objects": [
+  {
+   "name": "pears",
+   "offset": [
+    -0.0166,
+    0,
+    -0.0172
+   ],
+   "size": [
+    0.126,
+    0.071,
+    0.167
+   ],
+   "models": [
+    "sc_pears_pears-00"
+   ],
+   "triangles": 12572
+  }
+ ],
+ "assetfile": {
+  "id": "sc_pears",
+  "file": "assets/models/showcase/pears/pears.gltf",
+  "format": "GLTF"
+ },
+ "textures": [
+  {
+   "id": "sc_pears_food_pears_asian_01_albedo",
+   "texture": "assets/models/showcase/pears/textures/sc_pears_food_pears_asian_01_albedo.jpg",
+   "format": "C"
+  },
+  {
+   "id": "sc_pears_food_pears_asian_01_specGloss",
+   "texture": "assets/models/showcase/pears/textures/sc_pears_food_pears_asian_01_specgloss.png",
+   "format": "D"
+  },
+  {
+   "id": "sc_pears_food_pears_asian_01_normal",
+   "texture": "assets/models/showcase/pears/textures/sc_pears_food_pears_asian_01_normal.jpg",
+   "format": "D"
+  }
+ ],
+ "materials": [
+  {
+   "id": "Props:sc_pears_food_pears_asian_01",
+   "technique": "Props",
+   "textures": {
+    "albedo": "sc_pears_food_pears_asian_01_albedo",
+    "specGloss": "sc_pears_food_pears_asian_01_specGloss",
+    "normal": "sc_pears_food_pears_asian_01_normal"
+   },
+   "params": {
+    "aoFactor": 0.5
+   }
+  }
+ ],
+ "models": [
+  {
+   "id": "sc_pears_pears-00",
+   "VD": "VDtan",
+   "model": "pears",
+   "node": "pears",
+   "meshId": 0,
+   "asset": "sc_pears",
+   "format": "ASSET",
+   "material": "Props:sc_pears_food_pears_asian_01"
+  }
+ ]
+}

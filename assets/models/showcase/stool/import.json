@@ -1,0 +1,78 @@
+{
+ "id": "stool",
+ "kind": "static",
+ "credit": {
+  "title": "Wooden Stool 01",
+  "source": "https://polyhaven.com/a/wooden_stool_01",
+  "author": "Poly Haven",
+  "license": "CC0"
+ },
+ "local": false,
+ "objects": [
+  {
+   "name": "stool",
+   "offset": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    0.425,
+    0.437,
+    0.442
+   ],
+   "models": [
+    "sc_stool_stool-00"
+   ],
+   "triangles": 10946
+  }
+ ],
+ "assetfile": {
+  "id": "sc_stool",
+  "file": "assets/models/showcase/stool/stool.gltf",
+  "format": "GLTF"
+ },
+ "textures": [
+  {
+   "id": "sc_stool_wooden_stool_01_albedo",
+   "texture": "assets/models/showcase/stool/textures/sc_stool_wooden_stool_01_albedo.jpg",
+   "format": "C"
+  },
+  {
+   "id": "sc_stool_wooden_stool_01_specGloss",
+   "texture": "assets/models/showcase/stool/textures/sc_stool_wooden_stool_01_specgloss.png",
+   "format": "D"
+  },
+  {
+   "id": "sc_stool_wooden_stool_01_normal",
+   "texture": "assets/models/showcase/stool/textures/sc_stool_wooden_stool_01_normal.jpg",
+   "format": "D"
+  }
+ ],
+ "materials": [
+  {
+   "id": "Props:sc_stool_wooden_stool_01",
+   "technique": "Props",
+   "textures": {
+    "albedo": "sc_stool_wooden_stool_01_albedo",
+    "specGloss": "sc_stool_wooden_stool_01_specGloss",
+    "normal": "sc_stool_wooden_stool_01_normal"
+   },
+   "params": {
+    "aoFactor": 0.5
+   }
+  }
+ ],
+ "models": [
+  {
+   "id": "sc_stool_stool-00",
+   "VD": "VDtan",
+   "model": "stool",
+   "node": "stool",
+   "meshId": 0,
+   "asset": "sc_stool",
+   "format": "ASSET",
+   "material": "Props:sc_stool_wooden_stool_01"
+  }
+ ]
+}

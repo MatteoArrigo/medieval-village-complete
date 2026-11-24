@@ -1,0 +1,78 @@
+{
+ "id": "mace",
+ "kind": "static",
+ "credit": {
+  "title": "Ornate Medieval Mace",
+  "source": "https://polyhaven.com/a/ornate_medieval_mace",
+  "author": "Poly Haven",
+  "license": "CC0"
+ },
+ "local": false,
+ "objects": [
+  {
+   "name": "mace",
+   "offset": [
+    0,
+    -0.104,
+    0
+   ],
+   "size": [
+    0.095,
+    0.63,
+    0.102
+   ],
+   "models": [
+    "sc_mace_mace-00"
+   ],
+   "triangles": 14762
+  }
+ ],
+ "assetfile": {
+  "id": "sc_mace",
+  "file": "assets/models/showcase/mace/mace.gltf",
+  "format": "GLTF"
+ },
+ "textures": [
+  {
+   "id": "sc_mace_ornate_medieval_mace_albedo",
+   "texture": "assets/models/showcase/mace/textures/sc_mace_ornate_medieval_mace_albedo.jpg",
+   "format": "C"
+  },
+  {
+   "id": "sc_mace_ornate_medieval_mace_specGloss",
+   "texture": "assets/models/showcase/mace/textures/sc_mace_ornate_medieval_mace_specgloss.png",
+   "format": "D"
+  },
+  {
+   "id": "sc_mace_ornate_medieval_mace_normal",
+   "texture": "assets/models/showcase/mace/textures/sc_mace_ornate_medieval_mace_normal.jpg",
+   "format": "D"
+  }
+ ],
+ "materials": [
+  {
+   "id": "Props:sc_mace_ornate_medieval_mace",
+   "technique": "Props",
+   "textures": {
+    "albedo": "sc_mace_ornate_medieval_mace_albedo",
+    "specGloss": "sc_mace_ornate_medieval_mace_specGloss",
+    "normal": "sc_mace_ornate_medieval_mace_normal"
+   },
+   "params": {
+    "aoFactor": 0.5
+   }
+  }
+ ],
+ "models": [
+  {
+   "id": "sc_mace_mace-00",
+   "VD": "VDtan",
+   "model": "mace",
+   "node": "mace",
+   "meshId": 0,
+   "asset": "sc_mace",
+   "format": "ASSET",
+   "material": "Props:sc_mace_ornate_medieval_mace"
+  }
+ ]
+}

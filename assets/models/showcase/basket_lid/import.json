@@ -1,0 +1,78 @@
+{
+ "id": "basket_lid",
+ "kind": "static",
+ "credit": {
+  "title": "Wicker Basket 02",
+  "source": "https://polyhaven.com/a/wicker_basket_02",
+  "author": "Poly Haven",
+  "license": "CC0"
+ },
+ "local": false,
+ "objects": [
+  {
+   "name": "basket_lid",
+   "offset": [
+    0.0659,
+    -0.0003,
+    -0.018
+   ],
+   "size": [
+    0.347,
+    0.2,
+    0.254
+   ],
+   "models": [
+    "sc_basket_lid_basket_lid-00"
+   ],
+   "triangles": 17850
+  }
+ ],
+ "assetfile": {
+  "id": "sc_basket_lid",
+  "file": "assets/models/showcase/basket_lid/basket_lid.gltf",
+  "format": "GLTF"
+ },
+ "textures": [
+  {
+   "id": "sc_basket_lid_wicker_basket_02_albedo",
+   "texture": "assets/models/showcase/basket_lid/textures/sc_basket_lid_wicker_basket_02_albedo.jpg",
+   "format": "C"
+  },
+  {
+   "id": "sc_basket_lid_wicker_basket_02_specGloss",
+   "texture": "assets/models/showcase/basket_lid/textures/sc_basket_lid_wicker_basket_02_specgloss.png",
+   "format": "D"
+  },
+  {
+   "id": "sc_basket_lid_wicker_basket_02_normal",
+   "texture": "assets/models/showcase/basket_lid/textures/sc_basket_lid_wicker_basket_02_normal.jpg",
+   "format": "D"
+  }
+ ],
+ "materials": [
+  {
+   "id": "Props:sc_basket_lid_wicker_basket_02",
+   "technique": "Props",
+   "textures": {
+    "albedo": "sc_basket_lid_wicker_basket_02_albedo",
+    "specGloss": "sc_basket_lid_wicker_basket_02_specGloss",
+    "normal": "sc_basket_lid_wicker_basket_02_normal"
+   },
+   "params": {
+    "aoFactor": 0.5
+   }
+  }
+ ],
+ "models": [
+  {
+   "id": "sc_basket_lid_basket_lid-00",
+   "VD": "VDtan",
+   "model": "basket_lid",
+   "node": "basket_lid",
+   "meshId": 0,
+   "asset": "sc_basket_lid",
+   "format": "ASSET",
+   "material": "Props:sc_basket_lid_wicker_basket_02"
+  }
+ ]
+}

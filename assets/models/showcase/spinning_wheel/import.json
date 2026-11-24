@@ -1,0 +1,78 @@
+{
+ "id": "spinning_wheel",
+ "kind": "static",
+ "credit": {
+  "title": "Spinning Wheel 01",
+  "source": "https://polyhaven.com/a/spinning_wheel_01",
+  "author": "Poly Haven",
+  "license": "CC0"
+ },
+ "local": false,
+ "objects": [
+  {
+   "name": "spinning_wheel",
+   "offset": [
+    0.0246,
+    0.0001,
+    0.0378
+   ],
+   "size": [
+    0.489,
+    0.966,
+    1.025
+   ],
+   "models": [
+    "sc_spinning_wheel_spinning_wheel-00"
+   ],
+   "triangles": 19999
+  }
+ ],
+ "assetfile": {
+  "id": "sc_spinning_wheel",
+  "file": "assets/models/showcase/spinning_wheel/spinning_wheel.gltf",
+  "format": "GLTF"
+ },
+ "textures": [
+  {
+   "id": "sc_spinning_wheel_spinning_wheel_01_albedo",
+   "texture": "assets/models/showcase/spinning_wheel/textures/sc_spinning_wheel_spinning_wheel_01_albedo.jpg",
+   "format": "C"
+  },
+  {
+   "id": "sc_spinning_wheel_spinning_wheel_01_specGloss",
+   "texture": "assets/models/showcase/spinning_wheel/textures/sc_spinning_wheel_spinning_wheel_01_specgloss.png",
+   "format": "D"
+  },
+  {
+   "id": "sc_spinning_wheel_spinning_wheel_01_normal",
+   "texture": "assets/models/showcase/spinning_wheel/textures/sc_spinning_wheel_spinning_wheel_01_normal.jpg",
+   "format": "D"
+  }
+ ],
+ "materials": [
+  {
+   "id": "Props:sc_spinning_wheel_spinning_wheel_01",
+   "technique": "Props",
+   "textures": {
+    "albedo": "sc_spinning_wheel_spinning_wheel_01_albedo",
+    "specGloss": "sc_spinning_wheel_spinning_wheel_01_specGloss",
+    "normal": "sc_spinning_wheel_spinning_wheel_01_normal"
+   },
+   "params": {
+    "aoFactor": 0.5
+   }
+  }
+ ],
+ "models": [
+  {
+   "id": "sc_spinning_wheel_spinning_wheel-00",
+   "VD": "VDtan",
+   "model": "spinning_wheel",
+   "node": "spinning_wheel",
+   "meshId": 0,
+   "asset": "sc_spinning_wheel",
+   "format": "ASSET",
+   "material": "Props:sc_spinning_wheel_spinning_wheel_01"
+  }
+ ]
+}

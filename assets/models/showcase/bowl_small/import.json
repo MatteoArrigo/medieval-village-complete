@@ -1,0 +1,78 @@
+{
+ "id": "bowl_small",
+ "kind": "static",
+ "credit": {
+  "title": "Wooden Bowl 02",
+  "source": "https://polyhaven.com/a/wooden_bowl_02",
+  "author": "Poly Haven",
+  "license": "CC0"
+ },
+ "local": false,
+ "objects": [
+  {
+   "name": "bowl_small",
+   "offset": [
+    0.0004,
+    0.0001,
+    0.0003
+   ],
+   "size": [
+    0.131,
+    0.073,
+    0.125
+   ],
+   "models": [
+    "sc_bowl_small_bowl_small-00"
+   ],
+   "triangles": 4666
+  }
+ ],
+ "assetfile": {
+  "id": "sc_bowl_small",
+  "file": "assets/models/showcase/bowl_small/bowl_small.gltf",
+  "format": "GLTF"
+ },
+ "textures": [
+  {
+   "id": "sc_bowl_small_wooden_bowl_02_albedo",
+   "texture": "assets/models/showcase/bowl_small/textures/sc_bowl_small_wooden_bowl_02_albedo.jpg",
+   "format": "C"
+  },
+  {
+   "id": "sc_bowl_small_wooden_bowl_02_specGloss",
+   "texture": "assets/models/showcase/bowl_small/textures/sc_bowl_small_wooden_bowl_02_specgloss.png",
+   "format": "D"
+  },
+  {
+   "id": "sc_bowl_small_wooden_bowl_02_normal",
+   "texture": "assets/models/showcase/bowl_small/textures/sc_bowl_small_wooden_bowl_02_normal.jpg",
+   "format": "D"
+  }
+ ],
+ "materials": [
+  {
+   "id": "Props:sc_bowl_small_wooden_bowl_02",
+   "technique": "Props",
+   "textures": {
+    "albedo": "sc_bowl_small_wooden_bowl_02_albedo",
+    "specGloss": "sc_bowl_small_wooden_bowl_02_specGloss",
+    "normal": "sc_bowl_small_wooden_bowl_02_normal"
+   },
+   "params": {
+    "aoFactor": 0.5
+   }
+  }
+ ],
+ "models": [
+  {
+   "id": "sc_bowl_small_bowl_small-00",
+   "VD": "VDtan",
+   "model": "bowl_small",
+   "node": "bowl_small",
+   "meshId": 0,
+   "asset": "sc_bowl_small",
+   "format": "ASSET",
+   "material": "Props:sc_bowl_small_wooden_bowl_02"
+  }
+ ]
+}

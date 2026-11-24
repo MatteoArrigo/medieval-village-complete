@@ -1,0 +1,204 @@
+{
+ "id": "archery",
+ "kind": "static",
+ "credit": {
+  "title": "Long bow, quiver and target",
+  "source": "https://sketchfab.com/3d-models/long-bow-quiver-and-target-de07921a88cb445b8459645b031cc29d",
+  "author": "Gnossiennes (https://sketchfab.com/Gnossiennes)",
+  "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)"
+ },
+ "local": false,
+ "objects": [
+  {
+   "name": "bow",
+   "offset": [
+    0.1328,
+    -0.0011,
+    -0.4338
+   ],
+   "size": [
+    1.852,
+    1.051,
+    0.868
+   ],
+   "models": [
+    "sc_archery_bow-00"
+   ],
+   "triangles": 4684
+  },
+  {
+   "name": "target",
+   "offset": [
+    -0.1006,
+    -0.0055,
+    -0.5267
+   ],
+   "size": [
+    1.713,
+    1.188,
+    0.752
+   ],
+   "models": [
+    "sc_archery_target-00"
+   ],
+   "triangles": 4784
+  },
+  {
+   "name": "quiver",
+   "offset": [
+    0.2264,
+    0.1318,
+    -0.7176
+   ],
+   "size": [
+    0.198,
+    0.383,
+    0.161
+   ],
+   "models": [
+    "sc_archery_quiver-00"
+   ],
+   "triangles": 984
+  }
+ ],
+ "assetfile": {
+  "id": "sc_archery",
+  "file": "assets/models/showcase/archery/archery.gltf",
+  "format": "GLTF"
+ },
+ "textures": [
+  {
+   "id": "sc_archery_long_bow_albedo",
+   "texture": "assets/models/showcase/archery/textures/sc_archery_long_bow_albedo.png",
+   "format": "C"
+  },
+  {
+   "id": "sc_archery_long_bow_specGloss",
+   "texture": "assets/models/showcase/archery/textures/sc_archery_long_bow_specgloss.png",
+   "format": "D"
+  },
+  {
+   "id": "sc_archery_long_bow_normal",
+   "texture": "assets/models/showcase/archery/textures/sc_archery_long_bow_normal.jpg",
+   "format": "D"
+  },
+  {
+   "id": "sc_archery_long_bow_ao",
+   "texture": "assets/models/showcase/archery/textures/sc_archery_long_bow_ao.jpg",
+   "format": "D"
+  },
+  {
+   "id": "sc_archery_target_and_desk_albedo",
+   "texture": "assets/models/showcase/archery/textures/sc_archery_target_and_desk_albedo.jpg",
+   "format": "C"
+  },
+  {
+   "id": "sc_archery_target_and_desk_specGloss",
+   "texture": "assets/models/showcase/archery/textures/sc_archery_target_and_desk_specgloss.png",
+   "format": "D"
+  },
+  {
+   "id": "sc_archery_target_and_desk_normal",
+   "texture": "assets/models/showcase/archery/textures/sc_archery_target_and_desk_normal.jpg",
+   "format": "D"
+  },
+  {
+   "id": "sc_archery_target_and_desk_ao",
+   "texture": "assets/models/showcase/archery/textures/sc_archery_target_and_desk_ao.jpg",
+   "format": "D"
+  },
+  {
+   "id": "sc_archery_quiver_albedo",
+   "texture": "assets/models/showcase/archery/textures/sc_archery_quiver_albedo.jpg",
+   "format": "C"
+  },
+  {
+   "id": "sc_archery_quiver_specGloss",
+   "texture": "assets/models/showcase/archery/textures/sc_archery_quiver_specgloss.png",
+   "format": "D"
+  },
+  {
+   "id": "sc_archery_quiver_normal",
+   "texture": "assets/models/showcase/archery/textures/sc_archery_quiver_normal.jpg",
+   "format": "D"
+  },
+  {
+   "id": "sc_archery_quiver_ao",
+   "texture": "assets/models/showcase/archery/textures/sc_archery_quiver_ao.jpg",
+   "format": "D"
+  }
+ ],
+ "materials": [
+  {
+   "id": "PropsTwoSided:sc_archery_long_bow",
+   "technique": "PropsTwoSided",
+   "textures": {
+    "albedo": "sc_archery_long_bow_albedo",
+    "specGloss": "sc_archery_long_bow_specGloss",
+    "normal": "sc_archery_long_bow_normal",
+    "ao": "sc_archery_long_bow_ao"
+   },
+   "params": {
+    "aoFactor": 0.5
+   }
+  },
+  {
+   "id": "Props:sc_archery_target_and_desk",
+   "technique": "Props",
+   "textures": {
+    "albedo": "sc_archery_target_and_desk_albedo",
+    "specGloss": "sc_archery_target_and_desk_specGloss",
+    "normal": "sc_archery_target_and_desk_normal",
+    "ao": "sc_archery_target_and_desk_ao"
+   },
+   "params": {
+    "aoFactor": 0.5
+   }
+  },
+  {
+   "id": "Props:sc_archery_quiver",
+   "technique": "Props",
+   "textures": {
+    "albedo": "sc_archery_quiver_albedo",
+    "specGloss": "sc_archery_quiver_specGloss",
+    "normal": "sc_archery_quiver_normal",
+    "ao": "sc_archery_quiver_ao"
+   },
+   "params": {
+    "aoFactor": 0.5
+   }
+  }
+ ],
+ "models": [
+  {
+   "id": "sc_archery_bow-00",
+   "VD": "VDtan",
+   "model": "bow",
+   "node": "bow",
+   "meshId": 0,
+   "asset": "sc_archery",
+   "format": "ASSET",
+   "material": "PropsTwoSided:sc_archery_long_bow"
+  },
+  {
+   "id": "sc_archery_target-00",
+   "VD": "VDtan",
+   "model": "target",
+   "node": "target",
+   "meshId": 0,
+   "asset": "sc_archery",
+   "format": "ASSET",
+   "material": "Props:sc_archery_target_and_desk"
+  },
+  {
+   "id": "sc_archery_quiver-00",
+   "VD": "VDtan",
+   "model": "quiver",
+   "node": "quiver",
+   "meshId": 0,
+   "asset": "sc_archery",
+   "format": "ASSET",
+   "material": "Props:sc_archery_quiver"
+  }
+ ]
+}

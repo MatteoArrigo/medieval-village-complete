@@ -1,0 +1,78 @@
+{
+ "id": "apple",
+ "kind": "static",
+ "credit": {
+  "title": "Apple 01",
+  "source": "https://polyhaven.com/a/food_apple_01",
+  "author": "Poly Haven",
+  "license": "CC0"
+ },
+ "local": false,
+ "objects": [
+  {
+   "name": "apple",
+   "offset": [
+    0.0004,
+    0,
+    0.0021
+   ],
+   "size": [
+    0.098,
+    0.085,
+    0.096
+   ],
+   "models": [
+    "sc_apple_apple-00"
+   ],
+   "triangles": 7012
+  }
+ ],
+ "assetfile": {
+  "id": "sc_apple",
+  "file": "assets/models/showcase/apple/apple.gltf",
+  "format": "GLTF"
+ },
+ "textures": [
+  {
+   "id": "sc_apple_food_apple_01_albedo",
+   "texture": "assets/models/showcase/apple/textures/sc_apple_food_apple_01_albedo.jpg",
+   "format": "C"
+  },
+  {
+   "id": "sc_apple_food_apple_01_specGloss",
+   "texture": "assets/models/showcase/apple/textures/sc_apple_food_apple_01_specgloss.png",
+   "format": "D"
+  },
+  {
+   "id": "sc_apple_food_apple_01_normal",
+   "texture": "assets/models/showcase/apple/textures/sc_apple_food_apple_01_normal.jpg",
+   "format": "D"
+  }
+ ],
+ "materials": [
+  {
+   "id": "Props:sc_apple_food_apple_01",
+   "technique": "Props",
+   "textures": {
+    "albedo": "sc_apple_food_apple_01_albedo",
+    "specGloss": "sc_apple_food_apple_01_specGloss",
+    "normal": "sc_apple_food_apple_01_normal"
+   },
+   "params": {
+    "aoFactor": 0.5
+   }
+  }
+ ],
+ "models": [
+  {
+   "id": "sc_apple_apple-00",
+   "VD": "VDtan",
+   "model": "apple",
+   "node": "apple",
+   "meshId": 0,
+   "asset": "sc_apple",
+   "format": "ASSET",
+   "material": "Props:sc_apple_food_apple_01"
+  }
+ ]
+}

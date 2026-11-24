@@ -1,0 +1,78 @@
+{
+ "id": "war_hammer",
+ "kind": "static",
+ "credit": {
+  "title": "Ornate War Hammer",
+  "source": "https://polyhaven.com/a/ornate_war_hammer",
+  "author": "Poly Haven",
+  "license": "CC0"
+ },
+ "local": false,
+ "objects": [
+  {
+   "name": "war_hammer",
+   "offset": [
+    0.0053,
+    -0.1501,
+    0
+   ],
+   "size": [
+    0.144,
+    0.711,
+    0.035
+   ],
+   "models": [
+    "sc_war_hammer_war_hammer-00"
+   ],
+   "triangles": 5192
+  }
+ ],
+ "assetfile": {
+  "id": "sc_war_hammer",
+  "file": "assets/models/showcase/war_hammer/war_hammer.gltf",
+  "format": "GLTF"
+ },
+ "textures": [
+  {
+   "id": "sc_war_hammer_ornate_war_hammer_albedo",
+   "texture": "assets/models/showcase/war_hammer/textures/sc_war_hammer_ornate_war_hammer_albedo.jpg",
+   "format": "C"
+  },
+  {
+   "id": "sc_war_hammer_ornate_war_hammer_specGloss",
+   "texture": "assets/models/showcase/war_hammer/textures/sc_war_hammer_ornate_war_hammer_specgloss.png",
+   "format": "D"
+  },
+  {
+   "id": "sc_war_hammer_ornate_war_hammer_normal",
+   "texture": "assets/models/showcase/war_hammer/textures/sc_war_hammer_ornate_war_hammer_normal.jpg",
+   "format": "D"
+  }
+ ],
+ "materials": [
+  {
+   "id": "Props:sc_war_hammer_ornate_war_hammer",
+   "technique": "Props",
+   "textures": {
+    "albedo": "sc_war_hammer_ornate_war_hammer_albedo",
+    "specGloss": "sc_war_hammer_ornate_war_hammer_specGloss",
+    "normal": "sc_war_hammer_ornate_war_hammer_normal"
+   },
+   "params": {
+    "aoFactor": 0.5
+   }
+  }
+ ],
+ "models": [
+  {
+   "id": "sc_war_hammer_war_hammer-00",
+   "VD": "VDtan",
+   "model": "war_hammer",
+   "node": "war_hammer",
+   "meshId": 0,
+   "asset": "sc_war_hammer",
+   "format": "ASSET",
+   "material": "Props:sc_war_hammer_ornate_war_hammer"
+  }
+ ]
+}

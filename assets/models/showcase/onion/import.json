@@ -1,0 +1,78 @@
+{
+ "id": "onion",
+ "kind": "static",
+ "credit": {
+  "title": "Yellow Onion",
+  "source": "https://polyhaven.com/a/yellow_onion",
+  "author": "Poly Haven",
+  "license": "CC0"
+ },
+ "local": false,
+ "objects": [
+  {
+   "name": "onion",
+   "offset": [
+    -0.0006,
+    -0.0003,
+    -0.0031
+   ],
+   "size": [
+    0.072,
+    0.086,
+    0.069
+   ],
+   "models": [
+    "sc_onion_onion-00"
+   ],
+   "triangles": 5444
+  }
+ ],
+ "assetfile": {
+  "id": "sc_onion",
+  "file": "assets/models/showcase/onion/onion.gltf",
+  "format": "GLTF"
+ },
+ "textures": [
+  {
+   "id": "sc_onion_yellow_onion_albedo",
+   "texture": "assets/models/showcase/onion/textures/sc_onion_yellow_onion_albedo.jpg",
+   "format": "C"
+  },
+  {
+   "id": "sc_onion_yellow_onion_specGloss",
+   "texture": "assets/models/showcase/onion/textures/sc_onion_yellow_onion_specgloss.png",
+   "format": "D"
+  },
+  {
+   "id": "sc_onion_yellow_onion_normal",
+   "texture": "assets/models/showcase/onion/textures/sc_onion_yellow_onion_normal.jpg",
+   "format": "D"
+  }
+ ],
+ "materials": [
+  {
+   "id": "Props:sc_onion_yellow_onion",
+   "technique": "Props",
+   "textures": {
+    "albedo": "sc_onion_yellow_onion_albedo",
+    "specGloss": "sc_onion_yellow_onion_specGloss",
+    "normal": "sc_onion_yellow_onion_normal"
+   },
+   "params": {
+    "aoFactor": 0.5
+   }
+  }
+ ],
+ "models": [
+  {
+   "id": "sc_onion_onion-00",
+   "VD": "VDtan",
+   "model": "onion",
+   "node": "onion",
+   "meshId": 0,
+   "asset": "sc_onion",
+   "format": "ASSET",
+   "material": "Props:sc_onion_yellow_onion"
+  }
+ ]
+}

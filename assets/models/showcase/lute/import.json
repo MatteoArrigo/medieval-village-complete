@@ -1,0 +1,78 @@
+{
+ "id": "lute",
+ "kind": "static",
+ "credit": {
+  "title": "Rusty Stylized Lute, Free 3D Model | AI Textured",
+  "source": "https://sketchfab.com/3d-models/rusty-stylized-lute-free-3d-model-ai-textured-853d81bc0757435784350ea1b24b1521",
+  "author": "le7marshall (https://sketchfab.com/le7marshall)",
+  "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)"
+ },
+ "local": false,
+ "objects": [
+  {
+   "name": "lute",
+   "offset": [
+    -0.1857,
+    -0.1284,
+    0.0414
+   ],
+   "size": [
+    0.858,
+    0.264,
+    0.162
+   ],
+   "models": [
+    "sc_lute_lute-00"
+   ],
+   "triangles": 6116
+  }
+ ],
+ "assetfile": {
+  "id": "sc_lute",
+  "file": "assets/models/showcase/lute/lute.gltf",
+  "format": "GLTF"
+ },
+ "textures": [
+  {
+   "id": "sc_lute_15_default_albedo",
+   "texture": "assets/models/showcase/lute/textures/sc_lute_15_default_albedo.jpg",
+   "format": "C"
+  },
+  {
+   "id": "sc_lute_15_default_specGloss",
+   "texture": "assets/models/showcase/lute/textures/sc_lute_15_default_specgloss.png",
+   "format": "D"
+  },
+  {
+   "id": "sc_lute_15_default_normal",
+   "texture": "assets/models/showcase/lute/textures/sc_lute_15_default_normal.jpg",
+   "format": "D"
+  }
+ ],
+ "materials": [
+  {
+   "id": "Props:sc_lute_15_default",
+   "technique": "Props",
+   "textures": {
+    "albedo": "sc_lute_15_default_albedo",
+    "specGloss": "sc_lute_15_default_specGloss",
+    "normal": "sc_lute_15_default_normal"
+   },
+   "params": {
+    "aoFactor": 0.5
+   }
+  }
+ ],
+ "models": [
+  {
+   "id": "sc_lute_lute-00",
+   "VD": "VDtan",
+   "model": "lute",
+   "node": "lute",
+   "meshId": 0,
+   "asset": "sc_lute",
+   "format": "ASSET",
+   "material": "Props:sc_lute_15_default"
+  }
+ ]
+}

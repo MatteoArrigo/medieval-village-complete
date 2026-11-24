@@ -1,0 +1,78 @@
+{
+ "id": "spoon",
+ "kind": "static",
+ "credit": {
+  "title": "Wooden Spoon",
+  "source": "https://polyhaven.com/a/wooden_spoon",
+  "author": "Poly Haven",
+  "license": "CC0"
+ },
+ "local": false,
+ "objects": [
+  {
+   "name": "spoon",
+   "offset": [
+    -0.0004,
+    -0.016,
+    -0.0549
+   ],
+   "size": [
+    0.087,
+    0.025,
+    0.278
+   ],
+   "models": [
+    "sc_spoon_spoon-00"
+   ],
+   "triangles": 6576
+  }
+ ],
+ "assetfile": {
+  "id": "sc_spoon",
+  "file": "assets/models/showcase/spoon/spoon.gltf",
+  "format": "GLTF"
+ },
+ "textures": [
+  {
+   "id": "sc_spoon_wooden_spoon_albedo",
+   "texture": "assets/models/showcase/spoon/textures/sc_spoon_wooden_spoon_albedo.jpg",
+   "format": "C"
+  },
+  {
+   "id": "sc_spoon_wooden_spoon_specGloss",
+   "texture": "assets/models/showcase/spoon/textures/sc_spoon_wooden_spoon_specgloss.png",
+   "format": "D"
+  },
+  {
+   "id": "sc_spoon_wooden_spoon_normal",
+   "texture": "assets/models/showcase/spoon/textures/sc_spoon_wooden_spoon_normal.jpg",
+   "format": "D"
+  }
+ ],
+ "materials": [
+  {
+   "id": "Props:sc_spoon_wooden_spoon",
+   "technique": "Props",
+   "textures": {
+    "albedo": "sc_spoon_wooden_spoon_albedo",
+    "specGloss": "sc_spoon_wooden_spoon_specGloss",
+    "normal": "sc_spoon_wooden_spoon_normal"
+   },
+   "params": {
+    "aoFactor": 0.5
+   }
+  }
+ ],
+ "models": [
+  {
+   "id": "sc_spoon_spoon-00",
+   "VD": "VDtan",
+   "model": "spoon",
+   "node": "spoon",
+   "meshId": 0,
+   "asset": "sc_spoon",
+   "format": "ASSET",
+   "material": "Props:sc_spoon_wooden_spoon"
+  }
+ ]
+}

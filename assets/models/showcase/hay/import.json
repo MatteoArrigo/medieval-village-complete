@@ -1,0 +1,78 @@
+{
+ "id": "hay",
+ "kind": "static",
+ "credit": {
+  "title": "Hay bales",
+  "source": "https://sketchfab.com/3d-models/hay-bales-d6e087f9a2a9416c94918f0503943c17",
+  "author": "Zbrojmistrz (https://sketchfab.com/zbrojmistrz)",
+  "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)"
+ },
+ "local": false,
+ "objects": [
+  {
+   "name": "hay",
+   "offset": [
+    0.0035,
+    -0.0966,
+    -0.0142
+   ],
+   "size": [
+    1.115,
+    0.58,
+    1.51
+   ],
+   "models": [
+    "sc_hay_hay-00"
+   ],
+   "triangles": 3060
+  }
+ ],
+ "assetfile": {
+  "id": "sc_hay",
+  "file": "assets/models/showcase/hay/hay.gltf",
+  "format": "GLTF"
+ },
+ "textures": [
+  {
+   "id": "sc_hay_hay_bale_texture_albedo",
+   "texture": "assets/models/showcase/hay/textures/sc_hay_hay_bale_texture_albedo.png",
+   "format": "C"
+  },
+  {
+   "id": "sc_hay_hay_bale_texture_specGloss",
+   "texture": "assets/models/showcase/hay/textures/sc_hay_hay_bale_texture_specgloss.png",
+   "format": "D"
+  },
+  {
+   "id": "sc_hay_hay_bale_texture_normal",
+   "texture": "assets/models/showcase/hay/textures/sc_hay_hay_bale_texture_normal.jpg",
+   "format": "D"
+  }
+ ],
+ "materials": [
+  {
+   "id": "PropsTwoSided:sc_hay_hay_bale_texture",
+   "technique": "PropsTwoSided",
+   "textures": {
+    "albedo": "sc_hay_hay_bale_texture_albedo",
+    "specGloss": "sc_hay_hay_bale_texture_specGloss",
+    "normal": "sc_hay_hay_bale_texture_normal"
+   },
+   "params": {
+    "aoFactor": 0.5
+   }
+  }
+ ],
+ "models": [
+  {
+   "id": "sc_hay_hay-00",
+   "VD": "VDtan",
+   "model": "hay",
+   "node": "hay",
+   "meshId": 0,
+   "asset": "sc_hay",
+   "format": "ASSET",
+   "material": "PropsTwoSided:sc_hay_hay_bale_texture"
+  }
+ ]
+}

@@ -1,0 +1,186 @@
+{
+ "id": "goblets",
+ "kind": "static",
+ "credit": {
+  "title": "Brass Goblets",
+  "source": "https://polyhaven.com/a/brass_goblets",
+  "author": "Poly Haven",
+  "license": "CC0"
+ },
+ "local": false,
+ "objects": [
+  {
+   "name": "goblet_1",
+   "offset": [
+    -0.0003,
+    0.0049,
+    0.1203
+   ],
+   "size": [
+    0.15,
+    0.272,
+    0.15
+   ],
+   "models": [
+    "sc_goblets_goblet_1-00"
+   ],
+   "triangles": 3072
+  },
+  {
+   "name": "goblet_2",
+   "offset": [
+    -0.1495,
+    0.0058,
+    -0.0308
+   ],
+   "size": [
+    0.141,
+    0.266,
+    0.141
+   ],
+   "models": [
+    "sc_goblets_goblet_2-00"
+   ],
+   "triangles": 3264
+  },
+  {
+   "name": "goblet_3",
+   "offset": [
+    0.1587,
+    0.0062,
+    -0.0279
+   ],
+   "size": [
+    0.149,
+    0.272,
+    0.149
+   ],
+   "models": [
+    "sc_goblets_goblet_3-00"
+   ],
+   "triangles": 3264
+  }
+ ],
+ "assetfile": {
+  "id": "sc_goblets",
+  "file": "assets/models/showcase/goblets/goblets.gltf",
+  "format": "GLTF"
+ },
+ "textures": [
+  {
+   "id": "sc_goblets_brass_goblets_01_albedo",
+   "texture": "assets/models/showcase/goblets/textures/sc_goblets_brass_goblets_01_albedo.jpg",
+   "format": "C"
+  },
+  {
+   "id": "sc_goblets_brass_goblets_01_specGloss",
+   "texture": "assets/models/showcase/goblets/textures/sc_goblets_brass_goblets_01_specgloss.png",
+   "format": "D"
+  },
+  {
+   "id": "sc_goblets_brass_goblets_01_normal",
+   "texture": "assets/models/showcase/goblets/textures/sc_goblets_brass_goblets_01_normal.jpg",
+   "format": "D"
+  },
+  {
+   "id": "sc_goblets_brass_goblets_02_albedo",
+   "texture": "assets/models/showcase/goblets/textures/sc_goblets_brass_goblets_02_albedo.jpg",
+   "format": "C"
+  },
+  {
+   "id": "sc_goblets_brass_goblets_02_specGloss",
+   "texture": "assets/models/showcase/goblets/textures/sc_goblets_brass_goblets_02_specgloss.png",
+   "format": "D"
+  },
+  {
+   "id": "sc_goblets_brass_goblets_02_normal",
+   "texture": "assets/models/showcase/goblets/textures/sc_goblets_brass_goblets_02_normal.jpg",
+   "format": "D"
+  },
+  {
+   "id": "sc_goblets_brass_goblets_03_albedo",
+   "texture": "assets/models/showcase/goblets/textures/sc_goblets_brass_goblets_03_albedo.jpg",
+   "format": "C"
+  },
+  {
+   "id": "sc_goblets_brass_goblets_03_specGloss",
+   "texture": "assets/models/showcase/goblets/textures/sc_goblets_brass_goblets_03_specgloss.png",
+   "format": "D"
+  },
+  {
+   "id": "sc_goblets_brass_goblets_03_normal",
+   "texture": "assets/models/showcase/goblets/textures/sc_goblets_brass_goblets_03_normal.jpg",
+   "format": "D"
+  }
+ ],
+ "materials": [
+  {
+   "id": "Props:sc_goblets_brass_goblets_01",
+   "technique": "Props",
+   "textures": {
+    "albedo": "sc_goblets_brass_goblets_01_albedo",
+    "specGloss": "sc_goblets_brass_goblets_01_specGloss",
+    "normal": "sc_goblets_brass_goblets_01_normal"
+   },
+   "params": {
+    "aoFactor": 0.5
+   }
+  },
+  {
+   "id": "Props:sc_goblets_brass_goblets_02",
+   "technique": "Props",
+   "textures": {
+    "albedo": "sc_goblets_brass_goblets_02_albedo",
+    "specGloss": "sc_goblets_brass_goblets_02_specGloss",
+    "normal": "sc_goblets_brass_goblets_02_normal"
+   },
+   "params": {
+    "aoFactor": 0.5
+   }
+  },
+  {
+   "id": "Props:sc_goblets_brass_goblets_03",
+   "technique": "Props",
+   "textures": {
+    "albedo": "sc_goblets_brass_goblets_03_albedo",
+    "specGloss": "sc_goblets_brass_goblets_03_specGloss",
+    "normal": "sc_goblets_brass_goblets_03_normal"
+   },
+   "params": {
+    "aoFactor": 0.5
+   }
+  }
+ ],
+ "models": [
+  {
+   "id": "sc_goblets_goblet_1-00",
+   "VD": "VDtan",
+   "model": "goblet_1",
+   "node": "goblet_1",
+   "meshId": 0,
+   "asset": "sc_goblets",
+   "format": "ASSET",
+   "material": "Props:sc_goblets_brass_goblets_01"
+  },
+  {
+   "id": "sc_goblets_goblet_2-00",
+   "VD": "VDtan",
+   "model": "goblet_2",
+   "node": "goblet_2",
+   "meshId": 0,
+   "asset": "sc_goblets",
+   "format": "ASSET",
+   "material": "Props:sc_goblets_brass_goblets_02"
+  },
+  {
+   "id": "sc_goblets_goblet_3-00",
+   "VD": "VDtan",
+   "model": "goblet_3",
+   "node": "goblet_3",
+   "meshId": 0,
+   "asset": "sc_goblets",
+   "format": "ASSET",
+   "material": "Props:sc_goblets_brass_goblets_03"
+  }
+ ]
+}

@@ -1,0 +1,84 @@
+{
+ "id": "bread",
+ "kind": "static",
+ "credit": {
+  "title": "(Game Ready Free) Bread Loaf / Буханка хлеба",
+  "source": "https://sketchfab.com/3d-models/game-ready-free-bread-loaf-daf4801f72ae4f9eba9c338afbbb2926",
+  "author": "Igrodev CG (https://sketchfab.com/Igrodev)",
+  "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)"
+ },
+ "local": false,
+ "objects": [
+  {
+   "name": "bread",
+   "offset": [
+    -0.0017,
+    0.0008,
+    0.0111
+   ],
+   "size": [
+    0.263,
+    0.14,
+    0.171
+   ],
+   "models": [
+    "sc_bread_bread-00"
+   ],
+   "triangles": 958
+  }
+ ],
+ "assetfile": {
+  "id": "sc_bread",
+  "file": "assets/models/showcase/bread/bread.gltf",
+  "format": "GLTF"
+ },
+ "textures": [
+  {
+   "id": "sc_bread_baton1mat_albedo",
+   "texture": "assets/models/showcase/bread/textures/sc_bread_baton1mat_albedo.jpg",
+   "format": "C"
+  },
+  {
+   "id": "sc_bread_baton1mat_specGloss",
+   "texture": "assets/models/showcase/bread/textures/sc_bread_baton1mat_specgloss.png",
+   "format": "D"
+  },
+  {
+   "id": "sc_bread_baton1mat_normal",
+   "texture": "assets/models/showcase/bread/textures/sc_bread_baton1mat_normal.jpg",
+   "format": "D"
+  },
+  {
+   "id": "sc_bread_baton1mat_ao",
+   "texture": "assets/models/showcase/bread/textures/sc_bread_baton1mat_ao.jpg",
+   "format": "D"
+  }
+ ],
+ "materials": [
+  {
+   "id": "Props:sc_bread_baton1mat",
+   "technique": "Props",
+   "textures": {
+    "albedo": "sc_bread_baton1mat_albedo",
+    "specGloss": "sc_bread_baton1mat_specGloss",
+    "normal": "sc_bread_baton1mat_normal",
+    "ao": "sc_bread_baton1mat_ao"
+   },
+   "params": {
+    "aoFactor": 0.5
+   }
+  }
+ ],
+ "models": [
+  {
+   "id": "sc_bread_bread-00",
+   "VD": "VDtan",
+   "model": "bread",
+   "node": "bread",
+   "meshId": 0,
+   "asset": "sc_bread",
+   "format": "ASSET",
+   "material": "Props:sc_bread_baton1mat"
+  }
+ ]
+}

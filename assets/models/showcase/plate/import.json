@@ -1,0 +1,78 @@
+{
+ "id": "plate",
+ "kind": "static",
+ "credit": {
+  "title": "Carved Wooden Plate",
+  "source": "https://polyhaven.com/a/carved_wooden_plate",
+  "author": "Poly Haven",
+  "license": "CC0"
+ },
+ "local": false,
+ "objects": [
+  {
+   "name": "plate",
+   "offset": [
+    -0.0016,
+    -0.0019,
+    -0.0077
+   ],
+   "size": [
+    0.272,
+    0.038,
+    0.269
+   ],
+   "models": [
+    "sc_plate_plate-00"
+   ],
+   "triangles": 2112
+  }
+ ],
+ "assetfile": {
+  "id": "sc_plate",
+  "file": "assets/models/showcase/plate/plate.gltf",
+  "format": "GLTF"
+ },
+ "textures": [
+  {
+   "id": "sc_plate_carved_wooden_plate_albedo",
+   "texture": "assets/models/showcase/plate/textures/sc_plate_carved_wooden_plate_albedo.jpg",
+   "format": "C"
+  },
+  {
+   "id": "sc_plate_carved_wooden_plate_specGloss",
+   "texture": "assets/models/showcase/plate/textures/sc_plate_carved_wooden_plate_specgloss.png",
+   "format": "D"
+  },
+  {
+   "id": "sc_plate_carved_wooden_plate_normal",
+   "texture": "assets/models/showcase/plate/textures/sc_plate_carved_wooden_plate_normal.jpg",
+   "format": "D"
+  }
+ ],
+ "materials": [
+  {
+   "id": "Props:sc_plate_carved_wooden_plate",
+   "technique": "Props",
+   "textures": {
+    "albedo": "sc_plate_carved_wooden_plate_albedo",
+    "specGloss": "sc_plate_carved_wooden_plate_specGloss",
+    "normal": "sc_plate_carved_wooden_plate_normal"
+   },
+   "params": {
+    "aoFactor": 0.5
+   }
+  }
+ ],
+ "models": [
+  {
+   "id": "sc_plate_plate-00",
+   "VD": "VDtan",
+   "model": "plate",
+   "node": "plate",
+   "meshId": 0,
+   "asset": "sc_plate",
+   "format": "ASSET",
+   "material": "Props:sc_plate_carved_wooden_plate"
+  }
+ ]
+}

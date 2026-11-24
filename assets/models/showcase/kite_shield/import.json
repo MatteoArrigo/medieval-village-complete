@@ -1,0 +1,116 @@
+{
+ "id": "kite_shield",
+ "kind": "static",
+ "credit": {
+  "title": "Kite Shield",
+  "source": "https://polyhaven.com/a/kite_shield",
+  "author": "Poly Haven",
+  "license": "CC0"
+ },
+ "local": false,
+ "objects": [
+  {
+   "name": "kite_shield",
+   "offset": [
+    0,
+    -0.7466,
+    0.0151
+   ],
+   "size": [
+    0.543,
+    1.394,
+    0.135
+   ],
+   "models": [
+    "sc_kite_shield_kite_shield-00",
+    "sc_kite_shield_kite_shield-01"
+   ],
+   "triangles": 10306
+  }
+ ],
+ "assetfile": {
+  "id": "sc_kite_shield",
+  "file": "assets/models/showcase/kite_shield/kite_shield.gltf",
+  "format": "GLTF"
+ },
+ "textures": [
+  {
+   "id": "sc_kite_shield_kite_shield_body_albedo",
+   "texture": "assets/models/showcase/kite_shield/textures/sc_kite_shield_kite_shield_body_albedo.jpg",
+   "format": "C"
+  },
+  {
+   "id": "sc_kite_shield_kite_shield_body_specGloss",
+   "texture": "assets/models/showcase/kite_shield/textures/sc_kite_shield_kite_shield_body_specgloss.png",
+   "format": "D"
+  },
+  {
+   "id": "sc_kite_shield_kite_shield_body_normal",
+   "texture": "assets/models/showcase/kite_shield/textures/sc_kite_shield_kite_shield_body_normal.jpg",
+   "format": "D"
+  },
+  {
+   "id": "sc_kite_shield_kite_shield_clamps_and_trim_albedo",
+   "texture": "assets/models/showcase/kite_shield/textures/sc_kite_shield_kite_shield_clamps_and_trim_albedo.jpg",
+   "format": "C"
+  },
+  {
+   "id": "sc_kite_shield_kite_shield_clamps_and_trim_specGloss",
+   "texture": "assets/models/showcase/kite_shield/textures/sc_kite_shield_kite_shield_clamps_and_trim_specgloss.png",
+   "format": "D"
+  },
+  {
+   "id": "sc_kite_shield_kite_shield_clamps_and_trim_normal",
+   "texture": "assets/models/showcase/kite_shield/textures/sc_kite_shield_kite_shield_clamps_and_trim_normal.jpg",
+   "format": "D"
+  }
+ ],
+ "materials": [
+  {
+   "id": "Props:sc_kite_shield_kite_shield_body",
+   "technique": "Props",
+   "textures": {
+    "albedo": "sc_kite_shield_kite_shield_body_albedo",
+    "specGloss": "sc_kite_shield_kite_shield_body_specGloss",
+    "normal": "sc_kite_shield_kite_shield_body_normal"
+   },
+   "params": {
+    "aoFactor": 0.5
+   }
+  },
+  {
+   "id": "Props:sc_kite_shield_kite_shield_clamps_and_trim",
+   "technique": "Props",
+   "textures": {
+    "albedo": "sc_kite_shield_kite_shield_clamps_and_trim_albedo",
+    "specGloss": "sc_kite_shield_kite_shield_clamps_and_trim_specGloss",
+    "normal": "sc_kite_shield_kite_shield_clamps_and_trim_normal"
+   },
+   "params": {
+    "aoFactor": 0.5
+   }
+  }
+ ],
+ "models": [
+  {
+   "id": "sc_kite_shield_kite_shield-00",
+   "VD": "VDtan",
+   "model": "kite_shield",
+   "node": "kite_shield",
+   "meshId": 0,
+   "asset": "sc_kite_shield",
+   "format": "ASSET",
+   "material": "Props:sc_kite_shield_kite_shield_body"
+  },
+  {
+   "id": "sc_kite_shield_kite_shield-01",
+   "VD": "VDtan",
+   "model": "kite_shield",
+   "node": "kite_shield",
+   "meshId": 1,
+   "asset": "sc_kite_shield",
+   "format": "ASSET",
+   "material": "Props:sc_kite_shield_kite_shield_clamps_and_trim"
+  }
+ ]
+}

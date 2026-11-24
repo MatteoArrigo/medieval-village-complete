@@ -1,0 +1,78 @@
+{
+ "id": "crate_lid",
+ "kind": "static",
+ "credit": {
+  "title": "Wooden Crate 01",
+  "source": "https://polyhaven.com/a/wooden_crate_01",
+  "author": "Poly Haven",
+  "license": "CC0"
+ },
+ "local": false,
+ "objects": [
+  {
+   "name": "crate_lid",
+   "offset": [
+    0,
+    -0.0079,
+    0.0083
+   ],
+   "size": [
+    0.825,
+    0.35,
+    0.409
+   ],
+   "models": [
+    "sc_crate_lid_crate_lid-00"
+   ],
+   "triangles": 6576
+  }
+ ],
+ "assetfile": {
+  "id": "sc_crate_lid",
+  "file": "assets/models/showcase/crate_lid/crate_lid.gltf",
+  "format": "GLTF"
+ },
+ "textures": [
+  {
+   "id": "sc_crate_lid_wooden_crate_01_albedo",
+   "texture": "assets/models/showcase/crate_lid/textures/sc_crate_lid_wooden_crate_01_albedo.jpg",
+   "format": "C"
+  },
+  {
+   "id": "sc_crate_lid_wooden_crate_01_specGloss",
+   "texture": "assets/models/showcase/crate_lid/textures/sc_crate_lid_wooden_crate_01_specgloss.png",
+   "format": "D"
+  },
+  {
+   "id": "sc_crate_lid_wooden_crate_01_normal",
+   "texture": "assets/models/showcase/crate_lid/textures/sc_crate_lid_wooden_crate_01_normal.jpg",
+   "format": "D"
+  }
+ ],
+ "materials": [
+  {
+   "id": "Props:sc_crate_lid_wooden_crate_01",
+   "technique": "Props",
+   "textures": {
+    "albedo": "sc_crate_lid_wooden_crate_01_albedo",
+    "specGloss": "sc_crate_lid_wooden_crate_01_specGloss",
+    "normal": "sc_crate_lid_wooden_crate_01_normal"
+   },
+   "params": {
+    "aoFactor": 0.5
+   }
+  }
+ ],
+ "models": [
+  {
+   "id": "sc_crate_lid_crate_lid-00",
+   "VD": "VDtan",
+   "model": "crate_lid",
+   "node": "crate_lid",
+   "meshId": 0,
+   "asset": "sc_crate_lid",
+   "format": "ASSET",
+   "material": "Props:sc_crate_lid_wooden_crate_01"
+  }
+ ]
+}

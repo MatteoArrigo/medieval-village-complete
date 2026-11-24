@@ -1,0 +1,78 @@
+{
+ "id": "sweet_potato",
+ "kind": "static",
+ "credit": {
+  "title": "Sweet Potato",
+  "source": "https://polyhaven.com/a/sweet_potato",
+  "author": "Poly Haven",
+  "license": "CC0"
+ },
+ "local": false,
+ "objects": [
+  {
+   "name": "sweet_potato",
+   "offset": [
+    0.0007,
+    -0.0521,
+    -0.0007
+   ],
+   "size": [
+    0.058,
+    0.1,
+    0.061
+   ],
+   "models": [
+    "sc_sweet_potato_sweet_potato-00"
+   ],
+   "triangles": 2042
+  }
+ ],
+ "assetfile": {
+  "id": "sc_sweet_potato",
+  "file": "assets/models/showcase/sweet_potato/sweet_potato.gltf",
+  "format": "GLTF"
+ },
+ "textures": [
+  {
+   "id": "sc_sweet_potato_sweet_potato_albedo",
+   "texture": "assets/models/showcase/sweet_potato/textures/sc_sweet_potato_sweet_potato_albedo.jpg",
+   "format": "C"
+  },
+  {
+   "id": "sc_sweet_potato_sweet_potato_specGloss",
+   "texture": "assets/models/showcase/sweet_potato/textures/sc_sweet_potato_sweet_potato_specgloss.png",
+   "format": "D"
+  },
+  {
+   "id": "sc_sweet_potato_sweet_potato_normal",
+   "texture": "assets/models/showcase/sweet_potato/textures/sc_sweet_potato_sweet_potato_normal.jpg",
+   "format": "D"
+  }
+ ],
+ "materials": [
+  {
+   "id": "Props:sc_sweet_potato_sweet_potato",
+   "technique": "Props",
+   "textures": {
+    "albedo": "sc_sweet_potato_sweet_potato_albedo",
+    "specGloss": "sc_sweet_potato_sweet_potato_specGloss",
+    "normal": "sc_sweet_potato_sweet_potato_normal"
+   },
+   "params": {
+    "aoFactor": 0.5
+   }
+  }
+ ],
+ "models": [
+  {
+   "id": "sc_sweet_potato_sweet_potato-00",
+   "VD": "VDtan",
+   "model": "sweet_potato",
+   "node": "sweet_potato",
+   "meshId": 0,
+   "asset": "sc_sweet_potato",
+   "format": "ASSET",
+   "material": "Props:sc_sweet_potato_sweet_potato"
+  }
+ ]
+}

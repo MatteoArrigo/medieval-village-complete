@@ -1,0 +1,78 @@
+{
+ "id": "bucket_tall",
+ "kind": "static",
+ "credit": {
+  "title": "Wooden Bucket 01",
+  "source": "https://polyhaven.com/a/wooden_bucket_01",
+  "author": "Poly Haven",
+  "license": "CC0"
+ },
+ "local": false,
+ "objects": [
+  {
+   "name": "bucket_tall",
+   "offset": [
+    -0.001,
+    0.0001,
+    0.0011
+   ],
+   "size": [
+    0.367,
+    0.55,
+    0.342
+   ],
+   "models": [
+    "sc_bucket_tall_bucket_tall-00"
+   ],
+   "triangles": 5116
+  }
+ ],
+ "assetfile": {
+  "id": "sc_bucket_tall",
+  "file": "assets/models/showcase/bucket_tall/bucket_tall.gltf",
+  "format": "GLTF"
+ },
+ "textures": [
+  {
+   "id": "sc_bucket_tall_wooden_bucket_01_albedo",
+   "texture": "assets/models/showcase/bucket_tall/textures/sc_bucket_tall_wooden_bucket_01_albedo.jpg",
+   "format": "C"
+  },
+  {
+   "id": "sc_bucket_tall_wooden_bucket_01_specGloss",
+   "texture": "assets/models/showcase/bucket_tall/textures/sc_bucket_tall_wooden_bucket_01_specgloss.png",
+   "format": "D"
+  },
+  {
+   "id": "sc_bucket_tall_wooden_bucket_01_normal",
+   "texture": "assets/models/showcase/bucket_tall/textures/sc_bucket_tall_wooden_bucket_01_normal.jpg",
+   "format": "D"
+  }
+ ],
+ "materials": [
+  {
+   "id": "Props:sc_bucket_tall_wooden_bucket_01",
+   "technique": "Props",
+   "textures": {
+    "albedo": "sc_bucket_tall_wooden_bucket_01_albedo",
+    "specGloss": "sc_bucket_tall_wooden_bucket_01_specGloss",
+    "normal": "sc_bucket_tall_wooden_bucket_01_normal"
+   },
+   "params": {
+    "aoFactor": 0.5
+   }
+  }
+ ],
+ "models": [
+  {
+   "id": "sc_bucket_tall_bucket_tall-00",
+   "VD": "VDtan",
+   "model": "bucket_tall",
+   "node": "bucket_tall",
+   "meshId": 0,
+   "asset": "sc_bucket_tall",
+   "format": "ASSET",
+   "material": "Props:sc_bucket_tall_wooden_bucket_01"
+  }
+ ]
+}

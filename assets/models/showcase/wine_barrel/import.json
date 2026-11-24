@@ -1,0 +1,78 @@
+{
+ "id": "wine_barrel",
+ "kind": "static",
+ "credit": {
+  "title": "Wine Barrel 01",
+  "source": "https://polyhaven.com/a/wine_barrel_01",
+  "author": "Poly Haven",
+  "license": "CC0"
+ },
+ "local": false,
+ "objects": [
+  {
+   "name": "wine_barrel",
+   "offset": [
+    0,
+    0.0007,
+    0.0071
+   ],
+   "size": [
+    0.742,
+    0.871,
+    0.756
+   ],
+   "models": [
+    "sc_wine_barrel_wine_barrel-00"
+   ],
+   "triangles": 10820
+  }
+ ],
+ "assetfile": {
+  "id": "sc_wine_barrel",
+  "file": "assets/models/showcase/wine_barrel/wine_barrel.gltf",
+  "format": "GLTF"
+ },
+ "textures": [
+  {
+   "id": "sc_wine_barrel_wine_barrel_01_albedo",
+   "texture": "assets/models/showcase/wine_barrel/textures/sc_wine_barrel_wine_barrel_01_albedo.jpg",
+   "format": "C"
+  },
+  {
+   "id": "sc_wine_barrel_wine_barrel_01_specGloss",
+   "texture": "assets/models/showcase/wine_barrel/textures/sc_wine_barrel_wine_barrel_01_specgloss.png",
+   "format": "D"
+  },
+  {
+   "id": "sc_wine_barrel_wine_barrel_01_normal",
+   "texture": "assets/models/showcase/wine_barrel/textures/sc_wine_barrel_wine_barrel_01_normal.jpg",
+   "format": "D"
+  }
+ ],
+ "materials": [
+  {
+   "id": "Props:sc_wine_barrel_wine_barrel_01",
+   "technique": "Props",
+   "textures": {
+    "albedo": "sc_wine_barrel_wine_barrel_01_albedo",
+    "specGloss": "sc_wine_barrel_wine_barrel_01_specGloss",
+    "normal": "sc_wine_barrel_wine_barrel_01_normal"
+   },
+   "params": {
+    "aoFactor": 0.5
+   }
+  }
+ ],
+ "models": [
+  {
+   "id": "sc_wine_barrel_wine_barrel-00",
+   "VD": "VDtan",
+   "model": "wine_barrel",
+   "node": "wine_barrel",
+   "meshId": 0,
+   "asset": "sc_wine_barrel",
+   "format": "ASSET",
+   "material": "Props:sc_wine_barrel_wine_barrel_01"
+  }
+ ]
+}

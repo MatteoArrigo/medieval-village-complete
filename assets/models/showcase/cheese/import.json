@@ -1,0 +1,78 @@
+{
+ "id": "cheese",
+ "kind": "static",
+ "credit": {
+  "title": "cheese",
+  "source": "https://sketchfab.com/3d-models/cheese-369162946a4943cba3b9fcbffde98020",
+  "author": "Christian Roder (https://sketchfab.com/croder87)",
+  "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)"
+ },
+ "local": false,
+ "objects": [
+  {
+   "name": "cheese",
+   "offset": [
+    0,
+    0,
+    0.0585
+   ],
+   "size": [
+    0.324,
+    0.103,
+    0.44
+   ],
+   "models": [
+    "sc_cheese_cheese-00"
+   ],
+   "triangles": 912
+  }
+ ],
+ "assetfile": {
+  "id": "sc_cheese",
+  "file": "assets/models/showcase/cheese/cheese.gltf",
+  "format": "GLTF"
+ },
+ "textures": [
+  {
+   "id": "sc_cheese_cheese_albedo",
+   "texture": "assets/models/showcase/cheese/textures/sc_cheese_cheese_albedo.jpg",
+   "format": "C"
+  },
+  {
+   "id": "sc_cheese_cheese_specGloss",
+   "texture": "assets/models/showcase/cheese/textures/sc_cheese_cheese_specgloss.png",
+   "format": "D"
+  },
+  {
+   "id": "sc_cheese_cheese_normal",
+   "texture": "assets/models/showcase/cheese/textures/sc_cheese_cheese_normal.jpg",
+   "format": "D"
+  }
+ ],
+ "materials": [
+  {
+   "id": "Props:sc_cheese_cheese",
+   "technique": "Props",
+   "textures": {
+    "albedo": "sc_cheese_cheese_albedo",
+    "specGloss": "sc_cheese_cheese_specGloss",
+    "normal": "sc_cheese_cheese_normal"
+   },
+   "params": {
+    "aoFactor": 0.5
+   }
+  }
+ ],
+ "models": [
+  {
+   "id": "sc_cheese_cheese-00",
+   "VD": "VDtan",
+   "model": "cheese",
+   "node": "cheese",
+   "meshId": 0,
+   "asset": "sc_cheese",
+   "format": "ASSET",
+   "material": "Props:sc_cheese_cheese"
+  }
+ ]
+}

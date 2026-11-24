@@ -1,0 +1,78 @@
+{
+ "id": "barrel_set",
+ "kind": "static",
+ "credit": {
+  "title": "Wooden Barrels 01",
+  "source": "https://polyhaven.com/a/wooden_barrels_01",
+  "author": "Poly Haven",
+  "license": "CC0"
+ },
+ "local": false,
+ "objects": [
+  {
+   "name": "barrel",
+   "offset": [
+    1.4757,
+    0,
+    -1.5609
+   ],
+   "size": [
+    0.743,
+    0.917,
+    0.743
+   ],
+   "models": [
+    "sc_barrel_set_barrel-00"
+   ],
+   "triangles": 11184
+  }
+ ],
+ "assetfile": {
+  "id": "sc_barrel_set",
+  "file": "assets/models/showcase/barrel_set/barrel_set.gltf",
+  "format": "GLTF"
+ },
+ "textures": [
+  {
+   "id": "sc_barrel_set_wooden_barrels_01_barrel01_albedo",
+   "texture": "assets/models/showcase/barrel_set/textures/sc_barrel_set_wooden_barrels_01_barrel01_albedo.jpg",
+   "format": "C"
+  },
+  {
+   "id": "sc_barrel_set_wooden_barrels_01_barrel01_specGloss",
+   "texture": "assets/models/showcase/barrel_set/textures/sc_barrel_set_wooden_barrels_01_barrel01_specgloss.png",
+   "format": "D"
+  },
+  {
+   "id": "sc_barrel_set_wooden_barrels_01_barrel01_normal",
+   "texture": "assets/models/showcase/barrel_set/textures/sc_barrel_set_wooden_barrels_01_barrel01_normal.jpg",
+   "format": "D"
+  }
+ ],
+ "materials": [
+  {
+   "id": "Props:sc_barrel_set_wooden_barrels_01_barrel01",
+   "technique": "Props",
+   "textures": {
+    "albedo": "sc_barrel_set_wooden_barrels_01_barrel01_albedo",
+    "specGloss": "sc_barrel_set_wooden_barrels_01_barrel01_specGloss",
+    "normal": "sc_barrel_set_wooden_barrels_01_barrel01_normal"
+   },
+   "params": {
+    "aoFactor": 0.5
+   }
+  }
+ ],
+ "models": [
+  {
+   "id": "sc_barrel_set_barrel-00",
+   "VD": "VDtan",
+   "model": "barrel",
+   "node": "barrel",
+   "meshId": 0,
+   "asset": "sc_barrel_set",
+   "format": "ASSET",
+   "material": "Props:sc_barrel_set_wooden_barrels_01_barrel01"
+  }
+ ]
+}

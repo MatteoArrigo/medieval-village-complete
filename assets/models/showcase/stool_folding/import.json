@@ -1,0 +1,78 @@
+{
+ "id": "stool_folding",
+ "kind": "static",
+ "credit": {
+  "title": "Folding Wooden Stool",
+  "source": "https://polyhaven.com/a/folding_wooden_stool",
+  "author": "Poly Haven",
+  "license": "CC0"
+ },
+ "local": false,
+ "objects": [
+  {
+   "name": "stool_folding",
+   "offset": [
+    0.0008,
+    0,
+    0.0017
+   ],
+   "size": [
+    0.528,
+    0.442,
+    0.547
+   ],
+   "models": [
+    "sc_stool_folding_stool_folding-00"
+   ],
+   "triangles": 6324
+  }
+ ],
+ "assetfile": {
+  "id": "sc_stool_folding",
+  "file": "assets/models/showcase/stool_folding/stool_folding.gltf",
+  "format": "GLTF"
+ },
+ "textures": [
+  {
+   "id": "sc_stool_folding_folding_wooden_stool_albedo",
+   "texture": "assets/models/showcase/stool_folding/textures/sc_stool_folding_folding_wooden_stool_albedo.jpg",
+   "format": "C"
+  },
+  {
+   "id": "sc_stool_folding_folding_wooden_stool_specGloss",
+   "texture": "assets/models/showcase/stool_folding/textures/sc_stool_folding_folding_wooden_stool_specgloss.png",
+   "format": "D"
+  },
+  {
+   "id": "sc_stool_folding_folding_wooden_stool_normal",
+   "texture": "assets/models/showcase/stool_folding/textures/sc_stool_folding_folding_wooden_stool_normal.jpg",
+   "format": "D"
+  }
+ ],
+ "materials": [
+  {
+   "id": "Props:sc_stool_folding_folding_wooden_stool",
+   "technique": "Props",
+   "textures": {
+    "albedo": "sc_stool_folding_folding_wooden_stool_albedo",
+    "specGloss": "sc_stool_folding_folding_wooden_stool_specGloss",
+    "normal": "sc_stool_folding_folding_wooden_stool_normal"
+   },
+   "params": {
+    "aoFactor": 0.5
+   }
+  }
+ ],
+ "models": [
+  {
+   "id": "sc_stool_folding_stool_folding-00",
+   "VD": "VDtan",
+   "model": "stool_folding",
+   "node": "stool_folding",
+   "meshId": 0,
+   "asset": "sc_stool_folding",
+   "format": "ASSET",
+   "material": "Props:sc_stool_folding_folding_wooden_stool"
+  }
+ ]
+}

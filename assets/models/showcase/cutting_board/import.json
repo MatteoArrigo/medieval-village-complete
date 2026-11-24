@@ -1,0 +1,78 @@
+{
+ "id": "cutting_board",
+ "kind": "static",
+ "credit": {
+  "title": "Wooden Cutting Board",
+  "source": "https://polyhaven.com/a/wooden_cutting_board",
+  "author": "Poly Haven",
+  "license": "CC0"
+ },
+ "local": false,
+ "objects": [
+  {
+   "name": "cutting_board",
+   "offset": [
+    0.0007,
+    0.0001,
+    0
+   ],
+   "size": [
+    0.45,
+    0.041,
+    0.247
+   ],
+   "models": [
+    "sc_cutting_board_cutting_board-00"
+   ],
+   "triangles": 3520
+  }
+ ],
+ "assetfile": {
+  "id": "sc_cutting_board",
+  "file": "assets/models/showcase/cutting_board/cutting_board.gltf",
+  "format": "GLTF"
+ },
+ "textures": [
+  {
+   "id": "sc_cutting_board_wooden_cutting_board_albedo",
+   "texture": "assets/models/showcase/cutting_board/textures/sc_cutting_board_wooden_cutting_board_albedo.jpg",
+   "format": "C"
+  },
+  {
+   "id": "sc_cutting_board_wooden_cutting_board_specGloss",
+   "texture": "assets/models/showcase/cutting_board/textures/sc_cutting_board_wooden_cutting_board_specgloss.png",
+   "format": "D"
+  },
+  {
+   "id": "sc_cutting_board_wooden_cutting_board_normal",
+   "texture": "assets/models/showcase/cutting_board/textures/sc_cutting_board_wooden_cutting_board_normal.jpg",
+   "format": "D"
+  }
+ ],
+ "materials": [
+  {
+   "id": "Props:sc_cutting_board_wooden_cutting_board",
+   "technique": "Props",
+   "textures": {
+    "albedo": "sc_cutting_board_wooden_cutting_board_albedo",
+    "specGloss": "sc_cutting_board_wooden_cutting_board_specGloss",
+    "normal": "sc_cutting_board_wooden_cutting_board_normal"
+   },
+   "params": {
+    "aoFactor": 0.5
+   }
+  }
+ ],
+ "models": [
+  {
+   "id": "sc_cutting_board_cutting_board-00",
+   "VD": "VDtan",
+   "model": "cutting_board",
+   "node": "cutting_board",
+   "meshId": 0,
+   "asset": "sc_cutting_board",
+   "format": "ASSET",
+   "material": "Props:sc_cutting_board_wooden_cutting_board"
+  }
+ ]
+}
