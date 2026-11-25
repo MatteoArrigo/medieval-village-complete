@@ -9,6 +9,8 @@
  *   binding 3: Joints[]    - per-joint matrices of the skinned characters
  *   binding 4: Materials[] - packed parameters of every material (see TechniqueLibrary.cpp for the
  *                            meaning of p[0], p[1] in each technique)
+ *   binding 5: skyMaps[]   - the environments' HDR sky maps (scene.json "environments"), binding 6 their
+ *                            8-bit versions: read through skyRadiance()
  * Set 1 is the material: the textures of the technique (see each fragment shader).
  *
  * Other shared files: lib/surface.glsl (vertex -> fragment interface of the lit surfaces), lib/skinning.glsl
@@ -22,7 +24,7 @@
 #define COMMON_GLSL
 
 #define MAX_POINT_LIGHTS 64
-#define N_SUNLIGHTS 4
+#define MAX_ENVIRONMENTS 8      // = Environment::MAX
 
 layout(set = 0, binding = 0) uniform FrameUBO {
     mat4 viewProj;      // camera view-projection
@@ -37,9 +39,9 @@ layout(set = 0, binding = 0) uniform FrameUBO {
     vec4 debug;
     vec4 params;        // x: time, y: 1 = emissive materials on, 0 = off (comparisons)
     vec4 shadowFocus;   // xyz: point the shadow map is centered on (the camera), w: shadow distance
-    ivec4 iparams;      // x: index of the current sun light (sky / environment textures), y: number of point lights
+    ivec4 iparams;      // x: index of the current environment (its sky map), y: number of point lights
     vec4 sky;           // x: 1 = HDR sky maps (radiance), 0 = the old 8-bit ones; y: HDR radiance scale; z: yaw (radians)
-    vec4 ambient;       // rgb: ambient light from the sky (SunLightManager::getAmbient), multiplies the ambient terms
+    vec4 ambient;       // rgb: ambient light from the sky (Environment::ambient), multiplies the ambient terms
     // For padding reasons, positions are in vec4 format, but the last coordinate is not used
     vec4 pointLightPositions[MAX_POINT_LIGHTS];
     vec4 pointLightColors[MAX_POINT_LIGHTS];
@@ -79,8 +81,11 @@ layout(std430, set = 0, binding = 4) readonly buffer MaterialsBuffer {
 // Index of the object drawn by the current instance (vertex shader only)
 #define OBJECT_INDEX (visible[gl_InstanceIndex])
 
-// Index of the current sun light (selects the sky and the environment textures)
-#define SUN_INDEX (frame.iparams.x)
+// Index of the current environment (selects its sky map)
+#define ENV_INDEX (frame.iparams.x)
+
+layout(set = 0, binding = 5) uniform sampler2D skyMaps[MAX_ENVIRONMENTS];
+layout(set = 0, binding = 6) uniform sampler2D skyMaps8bit[MAX_ENVIRONMENTS];
 
 const float PI = 3.14159265359;
 
@@ -95,16 +100,16 @@ vec2 dirToEquirectUV(vec3 dir) {
 // Largest sky radiance written: the scene target is half float (max 65504), and a scaled sun disc exceeds it
 const float SKY_MAX = 60000.0;
 
-/* Radiance of the sky in direction dir (world space), from the current sun light's maps, turned by frame.sky.z
+/* Radiance of the sky in direction dir (world space), from the current environment's map, turned by frame.sky.z
  * radians around Y (to put the map's sun where the sun light is):
  *  - HDR (frame.sky.x = 1): the radiance map, scaled by frame.sky.y (each map has its own exposure)
  *  - otherwise the 8-bit version of the same sky (a tone-mapped image: values in [0, 1]), for comparisons */
-vec3 skyRadiance(sampler2D ldrMap, sampler2D hdrMap, vec3 dir) {
+vec3 skyRadiance(vec3 dir) {
     float c = cos(frame.sky.z), s = sin(frame.sky.z);
     vec3 d = vec3(c * dir.x + s * dir.z, dir.y, -s * dir.x + c * dir.z);     // rotation by yaw around Y
     if (frame.sky.x == 0.0)
-        return texture(ldrMap, dirToEquirectUV(d)).rgb;
-    return min(texture(hdrMap, dirToEquirectUV(d)).rgb * frame.sky.y, vec3(SKY_MAX));
+        return texture(skyMaps8bit[ENV_INDEX], dirToEquirectUV(d)).rgb;
+    return min(texture(skyMaps[ENV_INDEX], dirToEquirectUV(d)).rgb * frame.sky.y, vec3(SKY_MAX));
 }
 
 #endif

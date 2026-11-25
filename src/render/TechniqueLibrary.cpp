@@ -1,5 +1,6 @@
 #include "render/TechniqueLibrary.hpp"
 #include "render/FrameData.hpp"
+#include "scene/Environment.hpp"
 
 int TechniqueDef::slotIndex(const std::string &slot) const {
 	for(size_t i = 0; i < textureSlots.size(); i++) {
@@ -53,7 +54,7 @@ TechniqueDef &TechniqueLibrary::add(const std::string &name, RenderQueue queue, 
 	return *T;
 }
 
-void TechniqueLibrary::init(BaseProject *bp, int nSunLights, bool sampleShadingVegetation) {
+void TechniqueLibrary::init(BaseProject *bp, bool sampleShadingVegetation) {
 	BP = bp;
 	// --------- DESCRIPTOR SET LAYOUTS ---------
 	const VkShaderStageFlags VS_FS = VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT;
@@ -62,17 +63,16 @@ void TechniqueLibrary::init(BaseProject *bp, int nSunLights, bool sampleShadingV
 		{.binding = 1, .type = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, .flags = VS_FS},		// objects data
 		{.binding = 2, .type = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, .flags = VS_FS},		// visible instances
 		{.binding = 3, .type = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, .flags = VS_FS},		// joints
-		{.binding = 4, .type = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, .flags = VS_FS}		// materials data
+		{.binding = 4, .type = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, .flags = VS_FS},		// materials data
+		// the environments' sky maps (skyRadiance() in common.glsl): HDR, and their 8-bit versions
+		{.binding = 5, .type = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, .flags = VK_SHADER_STAGE_FRAGMENT_BIT, .count = Environment::MAX},
+		{.binding = 6, .type = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, .flags = VK_SHADER_STAGE_FRAGMENT_BIT, .count = Environment::MAX}
 	});
 	// Material layouts: the bindings take the images of TechniquePass::images in order
 	const VkDescriptorType TEX = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
 	const VkShaderStageFlags FS = VK_SHADER_STAGE_FRAGMENT_BIT;
 	DescriptorSetLayout *DSLmatShadow = addLayout({
 		{.binding = 0, .type = TEX, .flags = FS}		// albedo, for the alpha test
-	});
-	DescriptorSetLayout *DSLmatSkybox = addLayout({
-		{.binding = 0, .type = TEX, .flags = FS, .count = nSunLights},		// 8-bit skies
-		{.binding = 1, .type = TEX, .flags = FS, .count = nSunLights}		// HDR skies
 	});
 	DescriptorSetLayout *DSLmatTerrain = addLayout({
 		{.binding = 0, .type = TEX, .flags = FS},
@@ -87,9 +87,7 @@ void TechniqueLibrary::init(BaseProject *bp, int nSunLights, bool sampleShadingV
 		{.binding = 9, .type = TEX, .flags = FS}
 	});
 	DescriptorSetLayout *DSLmatWater = addLayout({
-		{.binding = 0, .type = TEX, .flags = FS, .count = 2},
-		{.binding = 1, .type = TEX, .flags = FS, .count = nSunLights},		// 8-bit skies
-		{.binding = 2, .type = TEX, .flags = FS, .count = nSunLights}		// HDR skies
+		{.binding = 0, .type = TEX, .flags = FS, .count = 2}		// normal maps (the sky it reflects: set 0)
 	});
 	DescriptorSetLayout *DSLmatGrass = addLayout({
 		{.binding = 0, .type = TEX, .flags = FS},
@@ -150,7 +148,7 @@ void TechniqueLibrary::init(BaseProject *bp, int nSunLights, bool sampleShadingV
 	PshadowMapTwoSided->setCompareOp(VK_COMPARE_OP_LESS_OR_EQUAL);
 	PshadowMapTwoSided->setCullMode(VK_CULL_MODE_NONE);
 
-	Pipeline *Pskybox = addPipeline(PASS_MAIN, VDpos, "shaders/environment/sky.vert.spv", "shaders/environment/sky.frag.spv", {DSLglobal, DSLmatSkybox});
+	Pipeline *Pskybox = addPipeline(PASS_MAIN, VDpos, "shaders/environment/sky.vert.spv", "shaders/environment/sky.frag.spv", {DSLglobal});
 	Pskybox->setCompareOp(VK_COMPARE_OP_LESS_OR_EQUAL);	// the sky is at depth 1.0, the clear value
 	// The same fragment shader for rigid and skinned meshes: surface/rigid.vert and surface/skinned.vert have the same outputs
 	Pipeline *PspecGloss = addPipeline(PASS_MAIN, VDtan, "shaders/surface/rigid.vert.spv", "shaders/surface/specGloss.frag.spv", {DSLglobal, DSLmatSpecGloss});
@@ -189,22 +187,13 @@ void TechniqueLibrary::init(BaseProject *bp, int nSunLights, bool sampleShadingV
 		T.skinned = skinned;
 		T.cullable = !skinned;		// the extent of a skinned mesh depends on the animation
 	};
-	std::vector<std::string> skySlots, waterSlots = {"normal0", "normal1"};
-	for(int i = 0; i < nSunLights; i++) {
-		skySlots.push_back("sky" + std::to_string(i));
-		waterSlots.push_back("env" + std::to_string(i));
-	}
-	for(int i = 0; i < nSunLights; i++) {		// the HDR skies, after the 8-bit ones (binding order)
-		skySlots.push_back("hdr" + std::to_string(i));
-		waterSlots.push_back("hdrEnv" + std::to_string(i));
-	}
+	const std::vector<std::string> waterSlots = {"normal0", "normal1"};
 
 	addSpecGloss("CharPBR", true);
 	{
 		// Sky queue: drawn after the opaque objects, it only fills the pixels they left empty
 		TechniqueDef &T = add("SkyBox", RenderQueue::Sky, VDpos);
-		T.textureSlots = skySlots;							// one sky for each sun light, 8-bit and HDR
-		T.passes[PASS_MAIN] = {Pskybox, skySlots};		// no shadow pass
+		T.passes[PASS_MAIN] = {Pskybox, {}};		// no shadow pass; no textures of its own (the sky maps: set 0)
 		T.cullable = false;
 	}
 	{
@@ -220,7 +209,7 @@ void TechniqueLibrary::init(BaseProject *bp, int nSunLights, bool sampleShadingV
 	{
 		// Transparent queue: drawn after everything else, so what is behind/under the water shows through it
 		TechniqueDef &T = add("Water", RenderQueue::Transparent, VDnormUV);
-		T.textureSlots = waterSlots;		// 2 normal maps + one environment map for each sun light, 8-bit and HDR
+		T.textureSlots = waterSlots;		// 2 normal maps (the sky it reflects: set 0)
 		T.passes[PASS_MAIN] = {Pwater, waterSlots};		// does not cast shadows
 		T.cullable = false;
 	}

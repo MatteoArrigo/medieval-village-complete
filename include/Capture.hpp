@@ -29,7 +29,7 @@ public:
 	/** What the capture drives in the application (set by main.cpp) */
 	struct Context {
 		std::function<void(const glm::vec3 &pos, float yawDeg, float pitchDeg)> setCamera;	// free camera pose
-		std::function<void(int)> setSun;					// time of day (SunLightManager index)
+		std::function<void(int)> setSun;					// time of day (index in scene.json's "environments")
 		std::function<void(bool)> hidePlayer;
 		std::function<void(const glm::vec3 &pos, float yawDeg)> placePlayer;	// player at a place, game camera
 		std::function<void(const std::string &)> autowalk;	// scripted walk (CG_AUTOWALK syntax), "" stops it

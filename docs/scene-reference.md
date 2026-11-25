@@ -4,7 +4,7 @@ This is the exact syntax accepted for the `entities` section of `assets/scene.js
 
 **`scene.local.json`.** If `assets/scene.local.json` exists, its sections are appended to `scene.json`'s at start-up. It holds the assets whose license does not allow publishing them (git-ignored, with `assets/models/local/`); a fresh clone runs without them. Both files are written by `script/assets/place.py` (the entries whose id starts with `sc_`).
 
-The other sections (`assetfiles`, `textures`, `materials`, `models`) are described in [the scene description walkthrough](code-walkthrough/02-scene-description.md), sections 2.2–2.5. How to add a new component type is in [extending.md](extending.md), section 4.
+The `environments` section is in section 2b. The other sections (`assetfiles`, `textures`, `materials`, `models`) are described in [the scene description walkthrough](code-walkthrough/02-scene-description.md), sections 2.2–2.5. How to add a new component type is in [extending.md](extending.md), section 4.
 
 **Conventions used below**
 - `vec3` is a JSON array of exactly 3 numbers, e.g. `[0.0, 1.5, 0.0]`.
@@ -249,6 +249,34 @@ It has **no fields**: write `{}`. Any key is an error (`player: unknown key …`
 - In first-person view its meshes are hidden.
 
 ---
+
+## 2b. The `environments` section
+
+The times of day (selected in the debug panel, key 0, and by the capture shots' `"sun"` index, in this order). Each one is an HDR sky map, a sun derived from it, the ambient light and a default exposure. At start-up every map is **measured** (`measureSky`, `src/render/SkyMeasure.cpp`): its sun disc's direction and illuminance, and the sky's illuminance on the ground. The lights are derived from these measurements in relative units (`src/scene/Environment.cpp`).
+
+```json
+"environments": [
+  {"name": "Day", "sky": "hdr_day", "sky8bit": "day", "sun": {"fromSky": true, "azimuth": 10, "illuminance": 3.0}, "exposureEV": 0.0},
+  {"name": "Dark night", "sky": "hdr_night2", "sky8bit": "night2", "sun": {"azimuth": -90, "elevation": 1}, "skyIlluminance": 0.04, "exposureEV": 2.0, "night": true}
+]
+```
+
+| Field | Type | Default | Meaning |
+|---|---|---|---|
+| `name` | string | `environment N` | Shown in the debug panel. |
+| `sky` | texture id | *required* | The HDR sky map (a texture of format `H`, an equirectangular radiance map). Drawn as the sky and reflected by the water. |
+| `sky8bit` | texture id | the HDR map | An 8-bit version of the same sky, shown instead when the debug panel's "HDR sky" is off (comparisons). |
+| `sun.azimuth` | degrees | `0` | Where the sun is around the vertical axis: the angle of the direction towards it, `atan2(x, z)` (0 = towards +z, 90 = towards +x). Always the entry's: the shots keep their composition. |
+| `sun.fromSky` | bool | `false` | The sun's **elevation and color** are the map's sun disc's, and the sky is turned around the vertical axis to bring that disc to `azimuth`. |
+| `sun.elevation` | degrees | `90` | Above the horizon (without `fromSky`). |
+| `sun.color` | vec3 | `[1,1,1]` | Its tint (without `fromSky`), normalized to luminance 1. |
+| `sun.illuminance` | number | `0` | Illuminance of the sun light on a surface facing it (its luminance). `0`: no sun light (its direction still orients the shadow map). |
+| `skyIlluminance` | number | — | Target illuminance of the sky on the ground: sets the map's radiance scale. **Required**, unless the sun comes from the sky with an illuminance: then the scale makes the map's sun match it, and the sky keeps its measured ratio to it. |
+| `exposureEV` | number | `0` | The default exposure (the debug panel's starting value): the image is multiplied by 2^EV. |
+| `night` | bool | `false` | The `nightAuto` lights (torches, lanterns) are on. |
+
+- The **ambient light** of an environment is its sky's illuminance: a material with the reference ambient factor 0.5 reflects `albedo · E_sky / π`.
+- At most **8** environments (`Environment::MAX`, `MAX_ENVIRONMENTS` in `shaders/lib/common.glsl`): their maps are bound as arrays in the frame's descriptor set. **Errors:** an empty list, more than 8, an unknown or non-HDR `sky`, an unknown `sky8bit`, a missing `skyIlluminance`, unknown keys.
 
 ## 3. Quick checklist
 

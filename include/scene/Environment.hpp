@@ -1,0 +1,91 @@
+#pragma once
+
+#include <string>
+#include <vector>
+#include <json.hpp>
+#include "modules/Starter.hpp"
+#include "render/SkyMeasure.hpp"
+
+class AssetLibrary;
+
+/**
+ * The sun (or the moon): a directional light, given by where it is in the sky.
+ * Azimuth: angle around the vertical axis, atan2(x, z) of the direction towards the sun (0 = towards +z, 90 =
+ * towards +x). Elevation: above the horizon.
+ */
+struct Sun {
+	float azimuthDeg = 0.0f;
+	float elevationDeg = 90.0f;
+	glm::vec3 color{0.0f};			// rgb illuminance on a surface facing the sun
+
+	/** Its frame: a rotation whose +z axis points towards the sun (the light looks along -z; for the shadow map) */
+	glm::mat4 frame() const {
+		return glm::rotate(glm::mat4(1.0f), glm::radians(azimuthDeg), glm::vec3(0.0f, 1.0f, 0.0f)) *
+			   glm::rotate(glm::mat4(1.0f), glm::radians(-elevationDeg), glm::vec3(1.0f, 0.0f, 0.0f));
+	}
+	/** Direction towards the sun (unit) */
+	glm::vec3 direction() const { return glm::vec3(frame() * glm::vec4(0.0f, 0.0f, 1.0f, 1.0f)); }
+};
+
+/**
+ * The environments of the scene (the times of day: day, sunset, nights): scene.json's "environments" list, one
+ * entry each (see docs/scene-reference.md). An environment is an HDR sky map, the sun derived from it, the ambient
+ * light, and a default exposure; one is current at a time.
+ *
+ * load() MEASURES each sky map (measureSky: its sun disc's direction and illuminance, the sky's illuminance on the
+ * ground) and derives, in relative units (docs/improvements/01.hdr/03, section 3.3: the absolute scale is
+ * arbitrary, each environment's exposure adapts to it):
+ *  - the scale of the map's radiance (each map has its own exposure): from the target sky illuminance
+ *    ("skyIlluminance"), or else from the target sun illuminance
+ *  - the sun: it keeps the entry's azimuth (the composition of the shots); with "fromSky" its elevation and color
+ *    are the map's disc's, and the sky is turned around the vertical axis to bring the map's sun to that azimuth
+ *  - the ambient light: the sky's illuminance on the ground (a constant stand-in for image-based lighting)
+ *
+ * The sky maps are bound with the frame data (set 0, bindings 5 and 6: skyRadiance() in common.glsl), at most MAX.
+ */
+class Environment {
+public:
+	static constexpr int MAX = 8;		// = MAX_ENVIRONMENTS in shaders/lib/common.glsl
+
+	/** Reads the list, measures the sky maps (their pixels: AssetLibrary::hdrImage) and derives the lights.
+	 *  Returns false (and prints why) on an error in the list */
+	bool load(const nlohmann::json &list, const AssetLibrary &assets);
+
+	int count() const { return (int)envs.size(); }
+	const std::string &name(int i) const { return envs[i].name; }
+	float defaultExposureEV(int i) const { return envs[i].exposureEV; }
+
+	void select(int i) { if(i >= 0 && i < count()) current = i; }
+	int index() const { return current; }
+
+	/** At night the "nightAuto" lights (torches, lanterns) are on */
+	bool isNight() const { return envs[current].night; }
+	const Sun &sun() const { return envs[current].sun; }
+	/** Radiance scale of the current sky map, and its rotation around the vertical axis (degrees) */
+	float skyScale() const { return envs[current].skyScale; }
+	float skyYawDeg() const { return envs[current].skyYawDeg; }
+	/** Ambient light (rgb): E_sky / (0.5 pi), so that the materials' reference ambient factor 0.5 reflects
+	 *  albedo * E_sky / pi */
+	const glm::vec3 &ambient() const { return envs[current].ambient; }
+	/** The measurement of the current sky map */
+	const SkyMeasurement &measurement() const { return envs[current].measurement; }
+
+	/** The sky maps to bind: the i-th environment's HDR map and its 8-bit version, for i < MAX (the slots without
+	 *  an environment repeat the first one) */
+	Texture *skyTexture(int i) const { return envs[i < count() ? i : 0].sky; }
+	Texture *sky8bitTexture(int i) const { return envs[i < count() ? i : 0].sky8bit; }
+
+private:
+	struct Entry {
+		std::string name;
+		Texture *sky = nullptr, *sky8bit = nullptr;
+		Sun sun;
+		float skyScale = 1.0f, skyYawDeg = 0.0f;
+		glm::vec3 ambient{0.0f};
+		float exposureEV = 0.0f;
+		bool night = false;
+		SkyMeasurement measurement;
+	};
+	std::vector<Entry> envs;
+	int current = 0;
+};

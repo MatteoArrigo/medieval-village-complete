@@ -84,10 +84,9 @@ struct TechniqueDef {
 class TechniqueLibrary {
 public:
 	/**
-	 * @param nSunLights   number of sun lights (= sky / environment textures of the skybox and the water)
 	 * @param sampleShadingVegetation  enables sample-rate shading for the grass (see main.cpp)
 	 */
-	void init(BaseProject *bp, int nSunLights, bool sampleShadingVegetation);
+	void init(BaseProject *bp, bool sampleShadingVegetation);
 	void createPipelines(RenderPass *mainRP, RenderPass *shadowRP);
 	void cleanupPipelines();
 	void destroy();

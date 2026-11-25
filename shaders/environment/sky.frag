@@ -7,12 +7,7 @@ layout(location = 0) in vec3 fragDir;
 
 layout(location = 0) out vec4 outColor;
 
-// Material (set 1): equirectangular sky textures, one for each sun light: the old 8-bit ones and the HDR ones
-layout(set = 1, binding = 0) uniform sampler2D skyMaps[N_SUNLIGHTS];
-layout(set = 1, binding = 1) uniform sampler2D skyMapsHDR[N_SUNLIGHTS];
-
+// The current environment's sky map (set 0: skyRadiance() in common.glsl); no material textures
 void main() {
-    if (SUN_INDEX < 0 || SUN_INDEX >= N_SUNLIGHTS)
-        discard;
-    outColor = vec4(skyRadiance(skyMaps[SUN_INDEX], skyMapsHDR[SUN_INDEX], normalize(fragDir)), 1.0);
+    outColor = vec4(skyRadiance(normalize(fragDir)), 1.0);
 }

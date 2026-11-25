@@ -158,7 +158,7 @@ void ViewControls::updateViewPrj() {
 			ViewPrj = shadowBox.lightVP();
 			// The view comes from the sun: put the eye far along the sun direction (it was never set in
 			// this mode, so the shaders used an uninitialized eye position)
-			cameraPos = playerPos + 200.0f * sunLightManager.getDirection();
+			cameraPos = playerPos + 200.0f * environment.sun().direction();
 			break;
 		}
 

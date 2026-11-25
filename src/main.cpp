@@ -23,8 +23,7 @@
 #include "PhysicsWorld.hpp"
 #include "systems/PlayerSystem.hpp"
 #include "Utils.hpp"
-#include "SunLight.hpp"
-#include "render/SkyMeasure.hpp"
+#include "scene/Environment.hpp"
 #include "render/SunShadowBox.hpp"
 #include "ViewControls.hpp"
 #include "PlayerDebug.hpp"
@@ -93,7 +92,7 @@ class CGProject : public BaseProject {
 	CharacterSystem characterSystem;
 	PhysicsWorld physicsWorld;
     ViewControls* viewControls;
-    SunLightManager sunLightManager;
+    Environment environment;		// the times of day: sky, sun, ambient light, default exposure
 	SunShadowBox shadowBox;			// the box covered by the sun's shadow map (follows the camera)
 	PlayerSystem playerSystem;
 	FootIK playerFootIK;			// the player's feet on the floor (CG_NOIK=1 disables it)
@@ -145,7 +144,7 @@ class CGProject : public BaseProject {
         shadows.init(this);
         post.init(this);	// HDR scene pass (MSAA) + final pass on the swap chain
 		gpuSectionNames = {"shadow", "scene", "resolve", "final"};	// the sections of recordCommandBuffer
-        techniques.init(this, sunLightManager.getNumLights(), SAMPLE_SHADING_VEGETATION);
+        techniques.init(this, SAMPLE_SHADING_VEGETATION);
 
         // --------- SCENE FILE ---------
         std::cout << "\nLoading the scene\n\n";
@@ -168,7 +167,9 @@ class CGProject : public BaseProject {
         	}
         }
         if(assets.load(this, sceneJson, techniques) != 0) fail("loading the assets");
-        calibrateSkyLighting(sceneJson);
+        // The environments: their sky maps are measured (the textures' float pixels, released after) for their lights
+        if(!environment.load(sceneJson["environments"], assets)) fail("loading the environments");
+        assets.releaseHDRImages();
         ComponentRegistry registry;
         registerStandardComponents(registry, assets);
         if(world.load(sceneJson["entities"], registry) != 0) fail("loading the entities");
@@ -181,7 +182,9 @@ class CGProject : public BaseProject {
             .frameUBOSize       = sizeof(FrameUBO),
             .maxJointsPerObject = MAX_JOINTS,
             .blankTexture       = assets.texture("@black"),
-            .shadowMap          = shadows.shadowMap()
+            .shadowMap          = shadows.shadowMap(),
+            .skyMaps            = skyMapList(false),
+            .skyMaps8bit        = skyMapList(true)
         });
         RenderSystem::init(world, assets, renderer);	// needs the light indices
         renderer.build();
@@ -204,7 +207,7 @@ class CGProject : public BaseProject {
 			std::cout << "Foot IK: the player's skeleton has no Mixamo legs, disabled\n";
 		}
 
-        viewControls = new ViewControls(flyMode, window, ar, physicsWorld, sunLightManager, shadowBox, spawn);
+        viewControls = new ViewControls(flyMode, window, ar, physicsWorld, environment, shadowBox, spawn);
 		debugLines.init(this);
 
 		// Debug UI: shown at start-up, except in benchmark mode (clean screenshots); CG_UI=0/1 forces it
@@ -217,19 +220,19 @@ class CGProject : public BaseProject {
 			.physics  = &physicsWorld,
 			.player   = &playerSystem,
 			.footIK   = &playerFootIK,
-			.sun      = &sunLightManager,
+			.environment = &environment,
 			.renderer = &renderer,
 			.hud      = &hud,
-			.setSun   = [this](int i) { setSunLight(i); },
+			.setEnvironment = [this](int i) { setEnvironment(i); },
 			.placementVisible = &placementTool.visible
 		}, showUi);
 		placementTool.init({.world = &world, .renderer = &renderer, .physics = &physicsWorld, .view = viewControls, .assets = &assets});
 		placementTool.visible = getenv("CG_PLACEMENT") && getenv("CG_PLACEMENT")[0] == '1';
 		debugPanel.settings.flyMode = flyMode;
-		for(int i = 0; i < DebugSettings::SUN_PRESETS; i++) debugPanel.settings.exposureEV[i] = SunLightManager::defaultExposureEV(i);
+		for(int i = 0; i < environment.count(); i++) debugPanel.settings.exposureEV.push_back(environment.defaultExposureEV(i));
 
         // Optional start-up configuration (useful for benchmarks and screenshots)
-		if(getenv("CG_SUN")) for(int i = atoi(getenv("CG_SUN")); i > 0; i--) nextSunLight();
+		if(getenv("CG_SUN")) for(int i = atoi(getenv("CG_SUN")); i > 0; i--) nextEnvironment();
 		if(getenv("CG_VIEW")) for(int i = atoi(getenv("CG_VIEW")); i > 0; i--) viewControls->nextViewMode();
 		playerDebug.init();
 		if(getenv("CG_FREECAM")) startFreeCam = getenv("CG_FREECAM");
@@ -246,7 +249,7 @@ class CGProject : public BaseProject {
 			viewControls->setFreeCameraPose(p, yaw, pitch);
 			viewControls->setCullingWithFreeCamera(true);	// culling and shadows follow the shot's camera
 		};
-		c.setSun = [this](int i) { setSunLight(i); };
+		c.setSun = [this](int i) { setEnvironment(i); };
 		c.hidePlayer = [this](bool h) { captureHidesPlayer = h; };
 		c.placePlayer = [this](const glm::vec3 &p, float yawDeg) {
 			viewControls->setFreeCamera(false);
@@ -310,44 +313,23 @@ class CGProject : public BaseProject {
 			[this](const Capture::json &v) { playerFootIK.setActive(v.get<bool>()); }});
 	}
 
-	/* Measures the HDR sky of every sun light (the SkyBox material's slots hdr0, hdr1, ...) and derives the sky-lit
-	 * sun lights from them (SunLightManager::calibrate). The maps' float pixels come from the texture loading,
-	 * which keeps them until this is done (each file is decoded once) */
-	void calibrateSkyLighting(const nlohmann::json &sceneJson) {
-		auto t0 = std::chrono::high_resolution_clock::now();
-		const nlohmann::json *skyTextures = nullptr;
-		for(const auto &m : sceneJson["materials"]) {
-			if(m.value("technique", "") == "SkyBox") { skyTextures = &m["textures"]; break; }
-		}
-		if(!skyTextures) fail("no SkyBox material for the sky lighting");
-		std::map<std::string, SkyMeasurement> measured;		// by texture id (the two nights share their map)
-		std::vector<SkyMeasurement> skies;
-		for(int i = 0; i < sunLightManager.getNumLights(); i++) {
-			const std::string slot = "hdr" + std::to_string(i);
-			if(!skyTextures->contains(slot)) fail("SkyBox material: no texture for " + slot);
-			const std::string id = (*skyTextures)[slot];
-			const FloatImage *map = assets.hdrImage(id);
-			if(map == nullptr) fail("SkyBox material: " + slot + " (" + id + ") is not an HDR texture");
-			if(!measured.count(id)) measured[id] = measureSky(*map, id);
-			if(!measured[id].valid) fail("measuring the sky " + id);
-			skies.push_back(measured[id]);
-		}
-		sunLightManager.calibrate(skies);
-		assets.releaseHDRImages();
-		std::cout << "Sky lighting calibrated in "
-				  << std::chrono::duration<double>(std::chrono::high_resolution_clock::now() - t0).count() << " s\n";
+	/* The environments' sky maps for set 0 (bindings 5, 6): one per array slot */
+	std::vector<Texture *> skyMapList(bool eightBit) const {
+		std::vector<Texture *> maps;
+		for(int i = 0; i < Environment::MAX; i++) maps.push_back(eightBit ? environment.sky8bitTexture(i) : environment.skyTexture(i));
+		return maps;
 	}
 
-	/* Selects a sun light; the "nightAuto" lights (torches) follow the transitions between day and night */
-	void setSunLight(int i) {
-		sunLightManager.setLight(i);
-		if(sunLightManager.isNight() != night) {
-			night = sunLightManager.isNight();
+	/* Selects an environment; the "nightAuto" lights (torches, lanterns) follow the transitions between day and night */
+	void setEnvironment(int i) {
+		environment.select(i);
+		if(environment.isNight() != night) {
+			night = environment.isNight();
 			lights.setNight(world, night);
 		}
 	}
-	void nextSunLight() {
-		setSunLight((sunLightManager.getIndex() + 1) % sunLightManager.getNumLights());
+	void nextEnvironment() {
+		setEnvironment((environment.index() + 1) % environment.count());
 	}
 
 	// Here you create your pipelines and Descriptor Sets!
@@ -450,13 +432,14 @@ class CGProject : public BaseProject {
         const glm::mat4 &viewPrj = viewControls->getViewPrj();
         // The shadow box follows the (culling) camera: every point closer than SunShadowBox::DISTANCE has shadows
         const glm::vec3 &shadowFocus = viewControls->getShadowFocus();
-        shadowBox.update(sunLightManager.getFrame(), shadowFocus, ShadowRenderer::SIZE);
+        const Sun &sun = environment.sun();
+        shadowBox.update(sun.frame(), shadowFocus, ShadowRenderer::SIZE);
         const glm::mat4 &lightVP = shadowBox.lightVP();
         frameUbo.viewProj = viewPrj;
         frameUbo.lightVP = lightVP;
         frameUbo.skyMVP = viewPrj * glm::translate(glm::mat4(1), viewControls->getCameraPos()) * glm::scale(glm::mat4(1), glm::vec3(100.0f));
-        frameUbo.lightDir = glm::vec4(sunLightManager.getDirection(), 0.0f);
-        frameUbo.lightColor = sunLightManager.getColor();
+        frameUbo.lightDir = glm::vec4(sun.direction(), 0.0f);
+        frameUbo.lightColor = glm::vec4(sun.color, 1.0f);
         frameUbo.eyePos = glm::vec4(viewControls->getCameraPos(), 1.0f);
         frameUbo.debug = glm::vec4((float)debugPanel.settings.lightingView, 0.0f, 0.0f, 0.0f);
         // Final pass: the chosen display view; the lighting debug views pass through unchanged (black and white)
@@ -464,9 +447,8 @@ class CGProject : public BaseProject {
         else post.view = debugPanel.settings.lightingView != 0 ? PostProcess::View::PassThrough : PostProcess::View::Normal;
         {
         	const DebugSettings &s = debugPanel.settings;
-        	const int sun = sunLightManager.getIndex();
         	post.toneMapping = {
-        		.exposureEV = (sun < DebugSettings::SUN_PRESETS ? s.exposureEV[sun] : 0.0f) + s.exposureOffsetEV,
+        		.exposureEV = s.exposureEV[environment.index()] + s.exposureOffsetEV,
         		.op         = (PostProcess::ToneMapper)s.toneMapper,
         		.mode       = (PostProcess::ToneMapMode)s.toneMapMode,
         		.maxRgbNorm = s.maxRgbNorm,
@@ -480,12 +462,9 @@ class CGProject : public BaseProject {
         }
         frameUbo.params = glm::vec4(time, debugPanel.settings.emissive ? 1.0f : 0.0f, 0.0f, 0.0f);
         frameUbo.shadowFocus = glm::vec4(shadowFocus, SunShadowBox::DISTANCE);
-        frameUbo.iparams.x = sunLightManager.getIndex();
-        {
-        	const SunLightManager::Sky &sky = sunLightManager.getSky();
-        	frameUbo.sky = glm::vec4(debugPanel.settings.hdrSky ? 1.0f : 0.0f, sky.scale, glm::radians(sky.yawDeg), 0.0f);
-        	frameUbo.ambient = glm::vec4(sunLightManager.getAmbient(), 0.0f);
-        }
+        frameUbo.iparams.x = environment.index();
+        frameUbo.sky = glm::vec4(debugPanel.settings.hdrSky ? 1.0f : 0.0f, environment.skyScale(), glm::radians(environment.skyYawDeg()), 0.0f);
+        frameUbo.ambient = glm::vec4(environment.ambient(), 0.0f);
         lights.fill(world, frameUbo, time);
 
 		// ----- CHARACTERS: skeletal animation (joint matrices written in the Renderer) -----
@@ -544,7 +523,7 @@ class CGProject : public BaseProject {
 		static int curDebounce = 0;
 
 		handleKeyToggle(window, GLFW_KEY_0, debounce, curDebounce, [&]() {
-			nextSunLight();
+			nextEnvironment();
 		});
 		handleKeyToggle(window, GLFW_KEY_2, debounce, curDebounce, [&]() {
 			viewControls->nextViewMode();

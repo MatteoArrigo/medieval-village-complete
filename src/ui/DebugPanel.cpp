@@ -7,7 +7,7 @@
 
 #include "ViewControls.hpp"
 #include "PhysicsWorld.hpp"
-#include "SunLight.hpp"
+#include "scene/Environment.hpp"
 #include "FootIK.hpp"
 #include "Hud.hpp"
 #include "render/PostProcess.hpp"
@@ -152,28 +152,28 @@ void DebugPanel::performanceSection() {
 void DebugPanel::lightingSection() {
 	if(!ImGui::CollapsingHeader("Lighting", ImGuiTreeNodeFlags_DefaultOpen)) return;
 
-	int sun = ctx.sun->getIndex();
-	if(ImGui::BeginCombo("Sun", SunLightManager::lightName(sun))) {
-		for(int i = 0; i < ctx.sun->getNumLights(); i++) {
-			if(ImGui::Selectable(SunLightManager::lightName(i), i == sun)) ctx.setSun(i);
+	const Environment &env = *ctx.environment;
+	const int current = env.index();
+	if(ImGui::BeginCombo("Environment", env.name(current).c_str())) {
+		for(int i = 0; i < env.count(); i++) {
+			if(ImGui::Selectable(env.name(i).c_str(), i == current)) ctx.setEnvironment(i);
 		}
 		ImGui::EndCombo();
 	}
-	helpMarker("Also key 0 (next sun). The torches switch on at night.");
+	helpMarker("The time of day: sky, sun, ambient light (scene.json \"environments\").\n"
+			   "Also key 0 (next one). The torches switch on at night.");
 	ImGui::Checkbox("HDR sky", &settings.hdrSky);
 	helpMarker("The sky and its reflection on the water from HDR radiance maps (Poly Haven .hdr),\n"
 			   "with the real brightness of the sun. Off: their 8-bit versions (tone-mapped images), for comparisons.");
 	ImGui::Checkbox("Emissive materials", &settings.emissive);
 	helpMarker("Light emitted by the materials themselves: the statue's glow, the lanterns' glass (only while\n"
 			   "their light is on). It lights nothing else: the lanterns have their point lights for that.");
-	if(ctx.sun->isCalibrated()) {
-		const SkyMeasurement &m = ctx.sun->getMeasurement();
-		const glm::vec3 amb = ctx.sun->getAmbient();
-		const glm::vec4 col = ctx.sun->getColor();
+	{
+		const SkyMeasurement &m = env.measurement();
 		ImGui::TextDisabled("map's sun: elevation %.1f deg, E_sun/E_sky %.2f", m.sunElevationDeg,
 							luminance(m.sunIlluminance) / std::max(luminance(m.skyIlluminance), 1e-6f));
-		ImGui::TextDisabled("sun light %.2f  ambient %.3f  sky scale %.3f  sky yaw %.1f deg", luminance(glm::vec3(col)),
-							luminance(amb), ctx.sun->getSky().scale, ctx.sun->getSky().yawDeg);
+		ImGui::TextDisabled("sun light %.2f  ambient %.3f  sky scale %.3f  sky yaw %.1f deg", luminance(env.sun().color),
+							luminance(env.ambient()), env.skyScale(), env.skyYawDeg());
 	}
 
 	ImGui::TextUnformatted("Debug view");
@@ -217,11 +217,11 @@ void DebugPanel::lightingSection() {
 void DebugPanel::toneMappingSection() {
 	if(!ImGui::CollapsingHeader("Tone mapping", ImGuiTreeNodeFlags_DefaultOpen)) return;
 
-	const int sun = ctx.sun->getIndex();
-	if(sun >= 0 && sun < DebugSettings::SUN_PRESETS) {
-		ImGui::SliderFloat("Exposure (EV)", &settings.exposureEV[sun], -6.0f, 6.0f, "%+.1f");
+	const int env = ctx.environment->index();
+	if(env >= 0 && env < (int)settings.exposureEV.size()) {
+		ImGui::SliderFloat("Exposure (EV)", &settings.exposureEV[env], -6.0f, 6.0f, "%+.1f");
 		helpMarker("The scene's HDR values are multiplied by 2^EV before the tone mapping.\n"
-				   "Each sun preset keeps its own value (this one: the current sun).\n"
+				   "Each environment keeps its own value (this one: the current one).\n"
 				   "+1 EV = twice as bright. Ctrl+click to type a value.");
 	}
 
@@ -394,7 +394,7 @@ void DebugPanel::controlsSection() {
 			{"E", "talk to the nearest character / continue"},
 			{"Z", "use the nearest interactive object"},
 			{"2", "next camera mode"},
-			{"0", "next sun"},
+			{"0", "next environment (time of day)"},
 			{"F1", "show / hide this panel"},
 		};
 		for(auto &k : keys) row(k[0], "%s", k[1]);

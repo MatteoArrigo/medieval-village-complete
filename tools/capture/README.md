@@ -41,7 +41,7 @@ Time: the whole shot list and its three videos take under 3 minutes (the frames 
 ```
 
 - `camera`: `[x, y, z, yawDeg, pitchDeg]`, as the free camera's pose in the debug panel (yaw 0 looks towards -z, 90 towards -x). Copy it from **Camera & culling → copy as CG_FREECAM**.
-- `sun`: 0 day, 1 sunset, 2 night with moonlight, 3 dark night.
+- `sun`: the environment (time of day), by its index in scene.json's `"environments"`: 0 day, 1 sunset, 2 night with moonlight, 3 dark night.
 - `hidePlayer` (default true, false for walks), `settings` (below).
 - `variants`: the same shot with other settings, saved as `<name>__<suffix>.png`: the before/after of a feature **in the same build**.
 - `walk`: the player starts at `player` `[x, y, z, yawDeg]` (yaw as the camera's: 0 walks towards -z) and follows a `CG_AUTOWALK` script (`walk S`, `run S`, `wait S`, `turn D` with positive = left, `jump`); the game camera follows it.
@@ -51,7 +51,7 @@ Time: the whole shot list and its three videos take under 3 minutes (the frames 
 
 ## Settings: toggles for before/after
 
-A shot can change any setting registered in `initCapture()` ([main.cpp](../../src/main.cpp)). Today: `lightingView` (0 off, 1 sun shadow only, 2 point-light range), `hdrSky` (true: the HDR sky maps, false: their 8-bit versions), `emissive` (true: the emissive materials glow), `displayView` (the final pass: 0 normal, 2 invalid HDR pixels in magenta, 3 false-color stops around mid-grey), the tone mapping (`tonemap`: 0 clamp, 1 Reinhard, 2 Reinhard extended, 3 Hable, 4 ACES Narkowicz, 5 ACES Hill, 6 AgX, 7 PBR Neutral; `tonemapMode`: 0 per channel, 1 luminance, 2 mix; `tonemapMix` 0..1; `maxRgbNorm`; `whitePoint`; `agxPunchy`; `dither` (default true); `karisResolve` (default true: weighted MSAA resolve, false: plain average); the defaults are AgX with the Punchy look and each sun preset's own exposure (SunLightManager::CALIBRATION), so a before/after against the original pipeline needs `tonemap: 0` and `exposureEV` minus that preset's EV; `exposureEV`: an offset in stops added to the shot's sun preset) and `footIK` (true/false). **Every new feature registers its toggle there**, e.g.
+A shot can change any setting registered in `initCapture()` ([main.cpp](../../src/main.cpp)). Today: `lightingView` (0 off, 1 sun shadow only, 2 point-light range), `hdrSky` (true: the HDR sky maps, false: their 8-bit versions), `emissive` (true: the emissive materials glow), `displayView` (the final pass: 0 normal, 2 invalid HDR pixels in magenta, 3 false-color stops around mid-grey), the tone mapping (`tonemap`: 0 clamp, 1 Reinhard, 2 Reinhard extended, 3 Hable, 4 ACES Narkowicz, 5 ACES Hill, 6 AgX, 7 PBR Neutral; `tonemapMode`: 0 per channel, 1 luminance, 2 mix; `tonemapMix` 0..1; `maxRgbNorm`; `whitePoint`; `agxPunchy`; `dither` (default true); `karisResolve` (default true: weighted MSAA resolve, false: plain average); the defaults are AgX with the Punchy look and each environment's own exposure (`exposureEV` in scene.json's `"environments"`), so a before/after against the original pipeline needs `tonemap: 0` and `exposureEV` minus that environment's EV; `exposureEV`: an offset in stops added to the shot's environment) and `footIK` (true/false). **Every new feature registers its toggle there**, e.g.
 
 ```cpp
 capture.addSetting("bloom", {

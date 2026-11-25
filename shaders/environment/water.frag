@@ -3,7 +3,7 @@
 
 /*
  * Water surface (vertex shader environment/water.vert, transparent queue): two scrolling normal maps,
- * reflection of the sky from the equirectangular environment map of the current sun light, Fresnel
+ * reflection of the current environment's sky, Fresnel
  * mix between the water color and the reflection, Blinn-Phong sun highlight. More opaque at grazing angles.
  */
 
@@ -20,8 +20,7 @@ layout(location = 0) out vec4 outColor;
 
 // Material (set 1)
 layout(set = 1, binding = 0) uniform sampler2D normalMaps[2];
-layout(set = 1, binding = 1) uniform sampler2D envMap[N_SUNLIGHTS];     // equirectangular, one for each sun light
-layout(set = 1, binding = 2) uniform sampler2D envMapHDR[N_SUNLIGHTS];  // the same, HDR (see skyRadiance)
+// (the sky it reflects: the current environment's map, set 0, skyRadiance() in common.glsl)
 
 float fresnelSchlick(float cosTheta, float F0) {
     return F0 + (1.0 - F0) * pow(1.0 - cosTheta, 5.0);
@@ -41,9 +40,6 @@ vec2 rotateUV(vec2 uv, float angle) {
 const vec3 mainDiffColor = vec3(0.0, 0.2, 0.35);
 
 void main() {
-    if(SUN_INDEX < 0 || SUN_INDEX >= N_SUNLIGHTS)
-        discard;  // Invalid index, skip rendering
-
     // ---- Sample 2 normal maps and blend them ----
 
     vec3 n1 = texture(normalMaps[0], rotateUV(fragUV1, radians(-20.0))).rgb * 2.0 - 1.0;  // [0,1] -> [-1,1]
@@ -62,7 +58,7 @@ void main() {
     vec3 reflectDir = reflect(-viewDir, N);
 
     // The sky seen in the reflected direction
-    vec3 reflectionColor = skyRadiance(envMap[SUN_INDEX], envMapHDR[SUN_INDEX], reflectDir);
+    vec3 reflectionColor = skyRadiance(reflectDir);
 
     // ---- Coefficients for mixing effects ----
 

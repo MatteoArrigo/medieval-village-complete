@@ -42,7 +42,7 @@
  * the include order. They are now set for the whole program by CMake (target_compile_definitions);
  * these guarded defines only serve builds that do not use the project's CMakeLists.
  * GLM_FORCE_DEPTH_ZERO_TO_ONE is not needed: all the projection matrices of the project (ViewControls.cpp,
- * SunLight.hpp) use the explicit ..._ZO functions, which give Vulkan's [0,1] depth whatever the
+ * SunShadowBox.cpp) use the explicit ..._ZO functions, which give Vulkan's [0,1] depth whatever the
  * configuration. */
 #ifndef GLM_FORCE_RADIANS
 #define GLM_FORCE_RADIANS

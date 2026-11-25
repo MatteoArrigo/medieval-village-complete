@@ -7,7 +7,7 @@ class ViewControls;
 class PhysicsWorld;
 class PlayerSystem;
 class FootIK;
-class SunLightManager;
+class Environment;
 class Renderer;
 class Hud;
 
@@ -21,8 +21,7 @@ struct DebugSettings {
 	bool hdrSky = true;				// HDR sky maps (radiance) instead of the old 8-bit ones
 	bool emissive = true;			// emissive materials (statue, lantern glass)
 	// Exposure and tone mapping (PostProcess::ToneMapping)
-	static constexpr int SUN_PRESETS = 4;
-	float exposureEV[SUN_PRESETS] = {};	// one per sun preset (SunLightManager::lightName order)
+	std::vector<float> exposureEV;		// one per environment (filled from their defaults by the application)
 	float exposureOffsetEV = 0.0f;		// added to the preset's EV (capture variants: "one stop brighter" on any shot)
 	int toneMapper = 6;					// PostProcess::ToneMapper (AgX)
 	int toneMapMode = 0;				// PostProcess::ToneMapMode
@@ -40,8 +39,8 @@ struct DebugSettings {
  * Sections:
  *  Performance       FPS, frame-time graph, CPU time of each phase of the frame, GPU time of the passes,
  *                    objects drawn and draw calls per pass
- *  Lighting          sun preset, lighting debug view, display view of the HDR image
- *  Tone mapping      exposure of the current sun preset, operator and how it is applied
+ *  Lighting          environment (time of day), lighting debug view, display view of the HDR image
+ *  Tone mapping      exposure of the current environment, operator and how it is applied
  *  Camera & culling  view mode, free camera (with its pose, copyable as a CG_FREECAM value for scripted
  *                    screenshots), frozen culling, frustum volumes
  *  Player            position, fly mode, foot IK, step smoothing, animation clips
@@ -49,7 +48,7 @@ struct DebugSettings {
  *  Controls          the keys of the game
  *
  * The panel changes the systems directly through the pointers in Context; what needs the application's
- * logic (the sun, whose change also switches the torches) goes through the Context's callbacks.
+ * logic (the environment, whose change also switches the torches) goes through the Context's callbacks.
  * F1 shows / hides it (handled by the application).
  */
 class DebugPanel {
@@ -60,10 +59,10 @@ public:
 		PhysicsWorld *physics;
 		PlayerSystem *player;
 		FootIK *footIK;
-		SunLightManager *sun;
+		Environment *environment;
 		const Renderer *renderer;
 		Hud *hud;
-		std::function<void(int)> setSun;	// selects the i-th sun (see SunLightManager::lightName)
+		std::function<void(int)> setEnvironment;	// selects the i-th environment
 		bool *placementVisible;				// the placement tool's window (PlacementTool::visible)
 	};
 
