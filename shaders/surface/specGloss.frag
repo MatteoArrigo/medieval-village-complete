@@ -18,8 +18,8 @@
  *   aoFactor is the material's response to the ambient light (0.5 = reference), times the sky's ambient color.
  *   matF2 = (emissiveFactor.rgb, emissiveStrength), matF3.x = emissiveFollowsLight
  *   Emission L_e = factor * strength * emissiveMap is added to the reflected light. It lights nothing: a glowing
- *   lantern needs its point light too. With emissiveFollowsLight, it is on only while the object's point light
- *   (userInt) is on: a lantern's glass goes dark when its light is switched off.
+ *   lantern needs its point light too. With emissiveFollowsLight, it is on only while the point light of the
+ *   object's own entity (userInt) is on: a lantern's glass goes dark when its light is switched off.
  */
 
 #include "../lib/common.glsl"

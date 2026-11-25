@@ -169,8 +169,8 @@ void TechniqueLibrary::init(BaseProject *bp, int nSunLights, bool sampleShadingV
 	//   p[0] = (diffuseFactor.rgb, glossinessFactor), p[1] = (specularFactor.rgb, aoFactor)
 	//   p[2] = (emissiveFactor.rgb, emissiveStrength), p[3].x = emissiveFollowsLight
 	// Emission = emissiveFactor * emissiveStrength * emissive texture (white when the material has none: a factor
-	// alone makes a uniform glow); with emissiveFollowsLight it is on only while the object's light is on (see the
-	// light component's "glow")
+	// alone makes a uniform glow); with emissiveFollowsLight it is on only while the light of the object's own
+	// entity is on
 	auto addSpecGloss = [&](const std::string &name, bool skinned, bool twoSided = false) {
 		TechniqueDef &T = add(name, RenderQueue::Opaque, skinned ? VDchar : VDtan);
 		T.textureSlots = {"albedo", "normal", "specGloss", "ao", "emissive"};

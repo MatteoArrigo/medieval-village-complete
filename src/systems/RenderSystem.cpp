@@ -10,22 +10,10 @@ void RenderSystem::init(World &world, const AssetLibrary &assets, Renderer &rend
 		LightComponent *light = world.get<LightComponent>(e);
 		for(RenderPart &part : rc.parts) {
 			part.object = renderer.addObject(part.model, part.material, world.transform(e) * part.local);
-			// Meshes of an entity with a light receive the light's index (e.g. the torch flame shader
-			// reads the color of its own light)
+			// Meshes of an entity with a light receive the light's index (the torch flame shader reads the color of
+			// its own light; a lantern's emissive glass, emissiveFollowsLight, is lit only while its light is on)
 			if(light != nullptr) renderer.setUserInt(part.object, light->index);
 		}
-	});
-	// A light's "glow" entity (a lantern lit by a separate light entity): its meshes receive the light's index, so
-	// that their emissive surfaces follow it (emissiveFollowsLight in specGloss.frag)
-	world.each<LightComponent>([&](Entity e, LightComponent &lc) {
-		if(lc.glow.empty() || lc.index < 0) return;
-		Entity target = world.find(lc.glow);
-		RenderComponent *rc = target != NO_ENTITY ? world.get<RenderComponent>(target) : nullptr;
-		if(rc == nullptr) {
-			std::cout << "light " << world.id(e) << ": glow entity " << lc.glow << " not found or not rendered\n";
-			return;
-		}
-		for(const RenderPart &part : rc->parts) renderer.setUserInt(part.object, lc.index);
 	});
 }
 

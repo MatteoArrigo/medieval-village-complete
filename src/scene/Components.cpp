@@ -100,13 +100,12 @@ void registerStandardComponents(ComponentRegistry &registry, const AssetLibrary 
 	});
 
 	registry.add("light", [](World &w, Entity e, const json &j) {
-		if(!onlyKeys(j, {"color", "offset", "flicker", "nightAuto", "glow"}, "light")) return false;
+		if(!onlyKeys(j, {"color", "offset", "flicker", "nightAuto"}, "light")) return false;
 		LightComponent lc;
 		lc.color = jsonVec3(j, "color", lc.color);
 		lc.offset = jsonVec3(j, "offset", lc.offset);
 		lc.flicker = j.value("flicker", false);
 		lc.nightAuto = j.value("nightAuto", false);
-		lc.glow = j.value("glow", "");
 		w.add(e, lc);
 		return true;
 	});

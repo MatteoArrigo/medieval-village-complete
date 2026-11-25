@@ -133,7 +133,6 @@ A point light, lit while the entity is `active`.
 | `offset` | vec3 | `[0,0,0]` | Light position = entity position + `offset`, in **world** axes: the offset is not rotated or scaled with the entity. |
 | `flicker` | bool | `false` | Slow flicker: red + `0.1·sin(1.5t + i)`, green + `0.15·cos(0.8t + i)`, where *i* is the light's index, so each light has a different phase. |
 | `nightAuto` | bool | `false` | The entity is set **active** when night starts and **inactive** when day starts. In between, the player can still toggle it. |
-| `glow` | string | — | Id of an entity whose emissive materials with `emissiveFollowsLight` glow only while this light is on (a lantern's glass, when the light is a separate entity placed on the lantern). |
 
 - At most **64** lights in the whole scene (`MAX_POINT_LIGHTS` in `render/FrameData.hpp` and `shaders/lib/common.glsl`). Every lit fragment loops over all the active lights: at night, with ~40 lights on, the main pass costs about 1.8 ms more. **Error:** `too many point lights`.
 - An inactive light is sent to the shaders as black, and they skip it.
