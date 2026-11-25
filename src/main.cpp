@@ -311,27 +311,32 @@ class CGProject : public BaseProject {
 			[this](const Capture::json &v) { playerFootIK.setActive(v.get<bool>()); }});
 	}
 
-	/* Measures the HDR sky of every sun light (the SkyBox material's slots hdr0, hdr1, ...: their files from the
-	 * scene's textures) and derives the sky-lit sun lights from them (SunLightManager::calibrate) */
+	/* Measures the HDR sky of every sun light (the SkyBox material's slots hdr0, hdr1, ...) and derives the sky-lit
+	 * sun lights from them (SunLightManager::calibrate). The maps' float pixels come from the texture loading,
+	 * which keeps them until this is done (each file is decoded once) */
 	void calibrateSkyLighting(const nlohmann::json &sceneJson) {
-		std::map<std::string, std::string> textureFiles;
-		for(const auto &t : sceneJson["textures"]) textureFiles[t["id"]] = t["texture"];
+		auto t0 = std::chrono::high_resolution_clock::now();
 		const nlohmann::json *skyTextures = nullptr;
 		for(const auto &m : sceneJson["materials"]) {
 			if(m.value("technique", "") == "SkyBox") { skyTextures = &m["textures"]; break; }
 		}
 		if(!skyTextures) fail("no SkyBox material for the sky lighting");
-		std::map<std::string, SkyMeasurement> measured;		// (the two nights share their map)
+		std::map<std::string, SkyMeasurement> measured;		// by texture id (the two nights share their map)
 		std::vector<SkyMeasurement> skies;
 		for(int i = 0; i < sunLightManager.getNumLights(); i++) {
 			const std::string slot = "hdr" + std::to_string(i);
-			if(!skyTextures->contains(slot) || !textureFiles.count((*skyTextures)[slot])) fail("SkyBox material: no texture for " + slot);
-			const std::string file = textureFiles[(*skyTextures)[slot]];
-			if(!measured.count(file)) measured[file] = measureSky(file);
-			if(!measured[file].valid) fail("measuring the sky " + file);
-			skies.push_back(measured[file]);
+			if(!skyTextures->contains(slot)) fail("SkyBox material: no texture for " + slot);
+			const std::string id = (*skyTextures)[slot];
+			const FloatImage *map = assets.hdrImage(id);
+			if(map == nullptr) fail("SkyBox material: " + slot + " (" + id + ") is not an HDR texture");
+			if(!measured.count(id)) measured[id] = measureSky(*map, id);
+			if(!measured[id].valid) fail("measuring the sky " + id);
+			skies.push_back(measured[id]);
 		}
 		sunLightManager.calibrate(skies);
+		assets.releaseHDRImages();
+		std::cout << "Sky lighting calibrated in "
+				  << std::chrono::duration<double>(std::chrono::high_resolution_clock::now() - t0).count() << " s\n";
 	}
 
 	/* Selects a sun light; the "nightAuto" lights (torches) follow the transitions between day and night */

@@ -1,5 +1,5 @@
 #include "render/SkyMeasure.hpp"
-#include "modules/Starter.hpp"		// stb_image (stbi_loadf)
+#include "modules/Starter.hpp"		// FloatImage
 #include <cmath>
 #include <iostream>
 
@@ -15,16 +15,16 @@ namespace {
 	}
 }
 
-SkyMeasurement measureSky(const std::string &hdrFile) {
+SkyMeasurement measureSky(const FloatImage &map, const std::string &name) {
 	SkyMeasurement m;
-	int W, H, channels;
-	float *p = stbi_loadf(hdrFile.c_str(), &W, &H, &channels, 3);
-	if(!p) {
-		std::cout << "measureSky: cannot read " << hdrFile << "\n";
+	if(map.empty()) {
+		std::cout << "measureSky: no pixels for " << name << "\n";
 		return m;
 	}
+	const int W = map.width, H = map.height;
+	const float *p = map.rgba.data();
 	const double PI = 3.14159265358979323846;
-	auto radiance = [&](int x, int y) { const float *q = p + 3 * ((size_t)y * W + x); return glm::vec3(q[0], q[1], q[2]); };
+	auto radiance = [&](int x, int y) { const float *q = p + 4 * ((size_t)y * W + x); return glm::vec3(q[0], q[1], q[2]); };
 
 	// The brightest pixel: the sun's core
 	int px = 0, py = 0;
@@ -54,15 +54,13 @@ SkyMeasurement measureSky(const std::string &hdrFile) {
 			}
 		}
 	}
-	stbi_image_free(p);
-
 	m.sunDirection = glm::normalize(glm::vec3(centroid));
 	m.sunAzimuthDeg = glm::degrees(std::atan2(m.sunDirection.x, m.sunDirection.z));
 	m.sunElevationDeg = glm::degrees(std::asin(glm::clamp(m.sunDirection.y, -1.0f, 1.0f)));
 	m.sunIlluminance = glm::vec3(Esun);
 	m.skyIlluminance = glm::vec3(Esky);
 	m.valid = true;
-	std::cout << "Sky " << hdrFile << ": sun at azimuth " << m.sunAzimuthDeg << ", elevation " << m.sunElevationDeg
+	std::cout << "Sky " << name << ": sun at azimuth " << m.sunAzimuthDeg << ", elevation " << m.sunElevationDeg
 			  << " (" << m.discPixels << " px, peak " << m.sunPeak << "), E_sun " << luminance(m.sunIlluminance)
 			  << ", E_sky " << luminance(m.skyIlluminance) << "\n";
 	return m;

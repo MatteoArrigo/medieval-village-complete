@@ -47,6 +47,10 @@ public:
 	int textureIndex(const std::string &id) const;			// -1 if unknown
 	Texture *texture(int i) const { return textures[i]; }
 	Texture *texture(const std::string &id) const;
+	/** The float pixels of an HDR texture (format "H"), kept after the loading for the CPU code that needs them
+	 *  (the sky calibration) until releaseHDRImages(); nullptr if unknown, not HDR or released */
+	const FloatImage *hdrImage(const std::string &textureId) const;
+	void releaseHDRImages() { hdrImages.clear(); }
 
 	// Materials
 	const Material *material(const std::string &id) const;	// nullptr if unknown
@@ -66,6 +70,7 @@ private:
 	std::unordered_map<std::string, int> modelIndices;
 	std::vector<Texture *> textures;
 	std::unordered_map<std::string, int> textureIds;
+	std::unordered_map<std::string, FloatImage> hdrImages;		// by texture id
 	std::vector<Material *> materials;
 	std::unordered_map<std::string, int> materialIds;
 

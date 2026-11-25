@@ -3,6 +3,8 @@
 #include <string>
 #include <glm/glm.hpp>
 
+struct FloatImage;		// modules/Starter.hpp
+
 /**
  * What an HDR sky map (equirectangular radiance, Radiance .hdr) says about its light, measured by integrating
  * its pixels over the sphere (docs/improvements/01.hdr/02-hdr-render-target.md, section 2.4).
@@ -32,8 +34,9 @@ struct SkyMeasurement {
 	static constexpr float DISC_RADIUS_DEG = 3.0f;
 };
 
-/** Loads the map and measures it (about 0.2 s for a 2K map). valid = false if the file cannot be read */
-SkyMeasurement measureSky(const std::string &hdrFile);
+/** Measures a map (float RGBA pixels, as decoded by the texture loading; name: for the log).
+ *  valid = false if the image is empty */
+SkyMeasurement measureSky(const FloatImage &map, const std::string &name);
 
 /** Luminance (Rec. 709) */
 inline float luminance(const glm::vec3 &c) { return 0.2126f * c.r + 0.7152f * c.g + 0.0722f * c.b; }

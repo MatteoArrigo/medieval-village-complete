@@ -263,6 +263,13 @@ class AssetFile {
 	void cleanup();
 };
 
+/* An image of float RGBA pixels in memory (e.g. an HDR sky as decoded from its file), row by row */
+struct FloatImage {
+	int width = 0, height = 0;
+	std::vector<float> rgba;		// width * height * 4 values
+	bool empty() const { return rgba.empty(); }
+};
+
 struct Texture {
 	BaseProject *BP;
 	uint32_t mipLevels;
@@ -293,8 +300,9 @@ struct Texture {
 	void init(BaseProject *bp, std::string file, VkFormat Fmt = VK_FORMAT_R8G8B8A8_SRGB, bool initSampler = true);
 	/* An HDR image (Radiance .hdr, RGBE: see stb_image) with unbounded linear values, uploaded as
 	 * R16G16B16A16_SFLOAT. Values above the half-float maximum (65504: only the core of an unclipped sun) are
-	 * clamped to it, since they would become infinite. */
-	void initHDR(BaseProject *bp, const std::string &file, bool initSampler = true);
+	 * clamped to it, since they would become infinite. keep (optional) receives the decoded float pixels, for
+	 * the CPU code that needs them too (the sky calibration), so that the file is decoded only once. */
+	void initHDR(BaseProject *bp, const std::string &file, bool initSampler = true, FloatImage *keep = nullptr);
 	/* A 1x1 texture of a single color (r, g, b, a in 0..255), created from memory: no file. With a single
 	 * texel, every UV reads the same color. UNORM by default, which is required for data such as normals. */
 	void initFromPixel(BaseProject *bp, const glm::u8vec4 &rgba, VkFormat Fmt = VK_FORMAT_R8G8B8A8_UNORM, bool initSampler = true);
@@ -304,11 +312,17 @@ struct Texture {
 
 	/* PERFORMANCE (loading): PNG decoding is by far the slowest part of the loading.
 	 * predecode() decodes a list of image files in parallel on all CPU cores and keeps the pixels
-	 * in a cache, which createTextureImage() consumes instead of calling stbi_load again. */
+	 * in a cache, which createTextureImage() consumes instead of calling stbi_load again. Radiance .hdr files
+	 * are decoded to floats (stbi_loadf), for initHDR(). */
 	static void predecode(const std::vector<std::string> &files);
 	/* Frees the decoded images that were not used */
 	static void clearDecodedCache();
-	struct DecodedImage { stbi_uc *pixels = nullptr; int w = 0, h = 0, ch = 0; };
+	struct DecodedImage {
+		stbi_uc *pixels = nullptr;		// 8-bit RGBA (createTextureImage)
+		float *hdrPixels = nullptr;		// float RGBA, for the .hdr files (initHDR)
+		int w = 0, h = 0, ch = 0;
+	};
+	static bool isHDRFile(const std::string &file);
 	static std::unordered_map<std::string, DecodedImage> decodedCache;
 	static std::mutex decodedCacheMutex;
 };
@@ -3494,8 +3508,9 @@ void Texture::predecode(const std::vector<std::string> &files) {
 		workers.emplace_back([&]() {
 			for(size_t i = next++; i < todo.size(); i = next++) {
 				DecodedImage D;
-				D.pixels = stbi_load(todo[i].c_str(), &D.w, &D.h, &D.ch, STBI_rgb_alpha);
-				if(D.pixels != nullptr) {
+				if(isHDRFile(todo[i])) D.hdrPixels = stbi_loadf(todo[i].c_str(), &D.w, &D.h, &D.ch, STBI_rgb_alpha);
+				else D.pixels = stbi_load(todo[i].c_str(), &D.w, &D.h, &D.ch, STBI_rgb_alpha);
+				if(D.pixels != nullptr || D.hdrPixels != nullptr) {
 					std::lock_guard<std::mutex> lock(decodedCacheMutex);
 					decodedCache[todo[i]] = D;
 				}
@@ -3507,8 +3522,15 @@ void Texture::predecode(const std::vector<std::string> &files) {
 
 void Texture::clearDecodedCache() {
 	std::lock_guard<std::mutex> lock(decodedCacheMutex);
-	for(auto &e : decodedCache) stbi_image_free(e.second.pixels);
+	for(auto &e : decodedCache) {
+		if(e.second.pixels) stbi_image_free(e.second.pixels);
+		if(e.second.hdrPixels) stbi_image_free(e.second.hdrPixels);
+	}
 	decodedCache.clear();
+}
+
+bool Texture::isHDRFile(const std::string &file) {
+	return file.size() >= 4 && file.compare(file.size() - 4, 4, ".hdr") == 0;
 }
 
 void Texture::createTextureImage(std::vector<std::string>files, VkFormat Fmt) {
@@ -3660,11 +3682,22 @@ void Texture::init(BaseProject *bp, std::string file, VkFormat Fmt, bool initSam
 	}
 }
 
-void Texture::initHDR(BaseProject *bp, const std::string &file, bool initSampler) {
+void Texture::initHDR(BaseProject *bp, const std::string &file, bool initSampler, FloatImage *keep) {
 	BP = bp;
 	imgs = 1;
 	int w, h, ch;
-	float *pixels = stbi_loadf(file.c_str(), &w, &h, &ch, STBI_rgb_alpha);
+	// The pixels decoded in parallel by predecode(), if available
+	float *pixels = nullptr;
+	{
+		std::lock_guard<std::mutex> lock(decodedCacheMutex);
+		auto it = decodedCache.find(file);
+		if(it != decodedCache.end() && it->second.hdrPixels) {
+			pixels = it->second.hdrPixels;
+			w = it->second.w; h = it->second.h;
+			decodedCache.erase(it);
+		}
+	}
+	if(!pixels) pixels = stbi_loadf(file.c_str(), &w, &h, &ch, STBI_rgb_alpha);
 	if(!pixels) {
 		std::cout << "Not found: " << file << "\n";
 		throw std::runtime_error("failed to load HDR texture image!");
@@ -3673,6 +3706,11 @@ void Texture::initHDR(BaseProject *bp, const std::string &file, bool initSampler
 	// float -> half float (RGBA16F), clamped to the largest finite half
 	std::vector<uint16_t> half((size_t)w * h * 4);
 	for(size_t i = 0; i < half.size(); i++) half[i] = glm::packHalf1x16(std::min(pixels[i], 65504.0f));
+	if(keep) {
+		keep->width = w;
+		keep->height = h;
+		keep->rgba.assign(pixels, pixels + half.size());
+	}
 	stbi_image_free(pixels);
 	const void *layers[1] = {half.data()};
 	uploadPixels(layers, w, h, VK_FORMAT_R16G16B16A16_SFLOAT, 8);

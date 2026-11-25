@@ -49,9 +49,7 @@ int AssetLibrary::load(BaseProject *bp, const nlohmann::json &js, const Techniqu
 	// ---- TEXTURES (decoded in parallel first: the slowest part of the loading)
 	{
 		std::vector<std::string> files;
-		for(const auto &t : js["textures"]) {
-			if(t["format"].get<std::string>()[0] != 'H') files.push_back(t["texture"]);	// (HDR files: loaded as floats below)
-		}
+		for(const auto &t : js["textures"]) files.push_back(t["texture"]);	// (the .hdr files are decoded to floats)
 		auto t0 = std::chrono::high_resolution_clock::now();
 		Texture::predecode(files);
 		auto t1 = std::chrono::high_resolution_clock::now();
@@ -90,7 +88,7 @@ int AssetLibrary::load(BaseProject *bp, const nlohmann::json &js, const Techniqu
 			T = new Texture();
 			if(fmt[0] == 'C') T->init(bp, t["texture"]);								// color: sRGB
 			else if(fmt[0] == 'D') T->init(bp, t["texture"], VK_FORMAT_R8G8B8A8_UNORM);	// data: linear
-			else if(fmt[0] == 'H') T->initHDR(bp, t["texture"]);							// HDR (.hdr): half float, linear
+			else if(fmt[0] == 'H') T->initHDR(bp, t["texture"], true, &hdrImages[id]);		// HDR (.hdr): half float, linear
 			else {
 				std::cout << "Texture " << id << ": unknown format " << fmt << "\n";
 				bp->endUploadBatch();
@@ -221,7 +219,13 @@ int AssetLibrary::loadMaterial(const nlohmann::json &m, const TechniqueLibrary &
 	return 0;
 }
 
+const FloatImage *AssetLibrary::hdrImage(const std::string &textureId) const {
+	auto it = hdrImages.find(textureId);
+	return it == hdrImages.end() ? nullptr : &it->second;
+}
+
 void AssetLibrary::cleanup() {
+	hdrImages.clear();
 	for(auto *T : textures) { T->cleanup(); delete T; }
 	for(auto *M : models) { M->cleanup(); delete M; }
 	for(auto *A : assetFiles) { A->cleanup(); delete A; }
