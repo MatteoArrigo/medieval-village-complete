@@ -244,7 +244,8 @@ void Capture::update() {
 		}
 	}
 	if(current >= items.size()) {
-		for(auto &[name, value] : defaults) settings[name].set(value);
+		// (The settings are NOT restored: the screenshot requested above is taken when this frame is rendered,
+		// so a last shot with settings would be saved without them. The game quits anyway.)
 		std::ofstream m(out + "/metrics.json");
 		m << metrics.dump(1) << "\n";
 		std::cout << "CG_CAPTURE: done, " << items.size() << " items in " << out << "\n";
