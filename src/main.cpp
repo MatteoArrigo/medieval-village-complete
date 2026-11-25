@@ -224,6 +224,7 @@ class CGProject : public BaseProject {
 		placementTool.init({.world = &world, .renderer = &renderer, .physics = &physicsWorld, .view = viewControls, .assets = &assets});
 		placementTool.visible = getenv("CG_PLACEMENT") && getenv("CG_PLACEMENT")[0] == '1';
 		debugPanel.settings.flyMode = flyMode;
+		for(int i = 0; i < DebugSettings::SUN_PRESETS; i++) debugPanel.settings.exposureEV[i] = SunLightManager::defaultExposureEV(i);
 
         // Optional start-up configuration (useful for benchmarks and screenshots)
 		if(getenv("CG_SUN")) for(int i = atoi(getenv("CG_SUN")); i > 0; i--) nextSunLight();
@@ -473,7 +474,7 @@ class CGProject : public BaseProject {
         {
         	const SunLightManager::Sky &sky = sunLightManager.getSky();
         	frameUbo.sky = glm::vec4(debugPanel.settings.hdrSky ? 1.0f : 0.0f, sky.scale, glm::radians(sky.yawDeg), 0.0f);
-        	frameUbo.ambient = glm::vec4(sunLightManager.getAmbient(), 0.0f);
+        	frameUbo.ambient = glm::vec4(sunLightManager.getAmbient(), sunLightManager.isSkyLit() ? 1.0f : 0.0f);
         }
         lights.fill(world, frameUbo, time);
 

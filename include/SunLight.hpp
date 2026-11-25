@@ -173,6 +173,10 @@ public:
         boxIndex = -1;		// the shadow box must be recomputed (the direction may have changed)
     }
     bool isCalibrated() const { return !skyLights.empty(); }
+    /** Default exposure of the i-th light, in EV */
+    static float defaultExposureEV(int i) { return i >= 0 && i < 4 ? CALIBRATION[i].exposureEV : 0.0f; }
+    /** True when the calibrated lights are in use */
+    bool isSkyLit() const { return usingSky(); }
     /** Sky lighting (calibrated lights) on or off (the original lights) */
     void setSkyLighting(bool on) {
         if(on != skyLighting) {
@@ -250,17 +254,19 @@ private:
      *    Kept at its measured color and direction, but raised to twice the sky (an artistic choice: the warm
      *    low light and its long shadows are what makes the sunset)
      *  - nights: the moonless map, at a low level; the moonlight keeps the original direction and blue tint
+     *  exposureEV      the light's default exposure (the debug panel's starting value)
      */
     struct Calibration {
         float skyIlluminance;
         float sunIlluminance;
         bool sunFromMap;
+        float exposureEV;
     };
     static constexpr Calibration CALIBRATION[4] = {
-        {-1.0f,  3.0f,  true},      // day
-        {0.5f,   1.0f,  true},      // sunset
-        {0.03f,  0.06f, false},     // night with moonlight
-        {0.012f, 0.0f,  false}      // night full dark
+        {-1.0f,  3.0f,  true,  0.0f},      // day
+        {0.5f,   1.0f,  true,  2.0f},      // sunset
+        {0.06f,  0.15f, false, 2.5f},      // night with moonlight
+        {0.04f,  0.0f,  false, 2.0f}       // night full dark
     };
     static constexpr bool NIGHT[4] = {false, false, false, true};
 

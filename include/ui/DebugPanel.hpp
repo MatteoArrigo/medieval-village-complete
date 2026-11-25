@@ -24,12 +24,12 @@ struct DebugSettings {
 	static constexpr int SUN_PRESETS = 4;
 	float exposureEV[SUN_PRESETS] = {};	// one per sun preset (SunLightManager::lightName order)
 	float exposureOffsetEV = 0.0f;		// added to the preset's EV (capture variants: "one stop brighter" on any shot)
-	int toneMapper = 0;					// PostProcess::ToneMapper
+	int toneMapper = 6;					// PostProcess::ToneMapper (AgX)
 	int toneMapMode = 0;				// PostProcess::ToneMapMode
 	bool maxRgbNorm = false;
 	float toneMapMix = 0.5f;
 	float whitePoint = 4.0f;
-	bool agxPunchy = false;
+	bool agxPunchy = true;
 	bool dither = true;					// PostProcess::dither
 };
 
