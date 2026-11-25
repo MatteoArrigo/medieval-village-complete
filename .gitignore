@@ -149,3 +149,4 @@ script/assets/*
 
 # Captures of the demo (tools/capture): generated images, videos and metrics
 captures/
+__pycache__/

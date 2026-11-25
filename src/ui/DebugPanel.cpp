@@ -168,6 +168,33 @@ void DebugPanel::lightingSection() {
 	helpMarker("sun shadow: white where the sun lights the surface, black in shadow.\n"
 			   "torch range: white within 4 units of a point light.\n"
 			   "Applies to buildings, props, characters and terrain.");
+
+	ImGui::TextUnformatted("Display view (HDR image)");
+	ImGui::RadioButton("normal", &settings.displayView, 0);
+	ImGui::SameLine();
+	ImGui::RadioButton("invalid pixels", &settings.displayView, 2);
+	ImGui::SameLine();
+	ImGui::RadioButton("false color", &settings.displayView, 3);
+	helpMarker("invalid pixels: NaN, infinite or negative values of the HDR image in magenta.\n"
+			   "false color: luminance in stops (EV) relative to mid-grey (0.18), one color per stop.");
+	if(settings.displayView == 3) {
+		// The colors of falseColor() in shaders/post/final.frag
+		static const ImVec4 FALSE_COLOR_BANDS[11] = {
+			{0.10f, 0.00f, 0.20f, 1}, {0.35f, 0.00f, 0.60f, 1}, {0.00f, 0.10f, 0.90f, 1}, {0.00f, 0.50f, 1.00f, 1},
+			{0.00f, 0.80f, 0.80f, 1}, {0.10f, 0.80f, 0.10f, 1}, {0.70f, 0.90f, 0.10f, 1}, {1.00f, 0.90f, 0.00f, 1},
+			{1.00f, 0.55f, 0.00f, 1}, {1.00f, 0.10f, 0.00f, 1}, {1.00f, 1.00f, 1.00f, 1}
+		};
+		for(int i = 0; i < 11; i++) {
+			if(i > 0) ImGui::SameLine(0.0f, 2.0f);
+			ImGui::PushID(i);
+			// (The swatches are display colors: the UI does not encode them, as the final pass does not)
+			ImGui::ColorButton("##ev", FALSE_COLOR_BANDS[i], ImGuiColorEditFlags_NoTooltip | ImGuiColorEditFlags_NoBorder, ImVec2(18, 18));
+			ImGui::PopID();
+			if(ImGui::IsItemHovered()) ImGui::SetTooltip("%s%d EV%s", i - 5 > 0 ? "+" : "", i - 5, i == 0 ? " or less" : i == 10 ? " or more" : "");
+		}
+		ImGui::SameLine();
+		ImGui::TextDisabled("-5 .. +5 EV");
+	}
 }
 
 void DebugPanel::cameraSection() {

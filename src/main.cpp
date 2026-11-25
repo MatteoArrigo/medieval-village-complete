@@ -262,6 +262,9 @@ class CGProject : public BaseProject {
 		capture.addSetting("lightingView", {
 			[this]() { return Capture::json(debugPanel.settings.lightingView); },
 			[this](const Capture::json &v) { debugPanel.settings.lightingView = v.get<int>(); }});
+		capture.addSetting("displayView", {
+			[this]() { return Capture::json(debugPanel.settings.displayView); },
+			[this](const Capture::json &v) { debugPanel.settings.displayView = v.get<int>(); }});
 		capture.addSetting("footIK", {
 			[this]() { return Capture::json(playerFootIK.isActive()); },
 			[this](const Capture::json &v) { playerFootIK.setActive(v.get<bool>()); }});
@@ -388,6 +391,9 @@ class CGProject : public BaseProject {
         frameUbo.lightColor = sunLightManager.getColor();
         frameUbo.eyePos = glm::vec4(viewControls->getCameraPos(), 1.0f);
         frameUbo.debug = glm::vec4((float)debugPanel.settings.lightingView, 0.0f, 0.0f, 0.0f);
+        // Final pass: the chosen display view; the lighting debug views pass through unchanged (black and white)
+        if(debugPanel.settings.displayView != 0) post.view = (PostProcess::View)debugPanel.settings.displayView;
+        else post.view = debugPanel.settings.lightingView != 0 ? PostProcess::View::PassThrough : PostProcess::View::Normal;
         frameUbo.params = glm::vec4(time, 0.0f, 0.0f, 0.0f);
         frameUbo.shadowFocus = glm::vec4(shadowFocus, SunLightManager::SHADOW_DISTANCE);
         frameUbo.iparams.x = sunLightManager.getIndex();

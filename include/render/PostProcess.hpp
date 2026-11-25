@@ -36,6 +36,10 @@ class PostProcess {
 public:
 	static constexpr VkFormat HDR_FORMAT = VK_FORMAT_R16G16B16A16_SFLOAT;
 
+	/** What the final pass shows (see shaders/post/final.frag) */
+	enum class View : int { Normal = 0, PassThrough = 1, InvalidPixels = 2, FalseColor = 3 };
+	View view = View::Normal;		// read when the final pass is recorded
+
 	void init(BaseProject *bp);
 	void create();
 	void cleanup();
@@ -69,4 +73,8 @@ private:
 
 	/* Fullscreen triangle with its descriptor set (the passes' single input set) */
 	static void drawFullscreen(VkCommandBuffer cb, Pipeline &P, VkDescriptorSet ds);
+
+	struct FinalPushConstants {
+		int view;
+	};
 };

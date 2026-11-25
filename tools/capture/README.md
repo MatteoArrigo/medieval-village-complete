@@ -9,6 +9,8 @@ python3 tools/capture/capture.py compare 00-baseline 01-hdr  # side-by-side, sli
 python3 tools/capture/capture.py progression 00-baseline 01-hdr 02-pbr 03-csm   # one strip per shot
 ```
 
+`compare` also reports, per shot, the **clipped pixels** of both images (any channel at 255): the highlights lost by the display mapping.
+
 Everything goes to `captures/<label>/` (git-ignored): one PNG per shot, `metrics.json` (frame and GPU times per shot), the videos of the paths (`.mp4`; `--gif 640` also makes small GIFs), `info.json` (commit, date) and the log. Build the game first (`cmake --build build`); the capture runs `build/CGProject`.
 
 Time: the whole shot list and its three videos take under 3 minutes (the frames are read back without stalling the GPU and written by a background thread). `--only REGEX` captures a subset.
@@ -49,7 +51,7 @@ Time: the whole shot list and its three videos take under 3 minutes (the frames 
 
 ## Settings: toggles for before/after
 
-A shot can change any setting registered in `initCapture()` ([main.cpp](../../src/main.cpp)). Today: `lightingView` (0 off, 1 sun shadow only, 2 point-light range) and `footIK` (true/false). **Every new feature registers its toggle there**, e.g.
+A shot can change any setting registered in `initCapture()` ([main.cpp](../../src/main.cpp)). Today: `lightingView` (0 off, 1 sun shadow only, 2 point-light range), `displayView` (the final pass: 0 normal, 2 invalid HDR pixels in magenta, 3 false-color stops around mid-grey) and `footIK` (true/false). **Every new feature registers its toggle there**, e.g.
 
 ```cpp
 capture.addSetting("bloom", {

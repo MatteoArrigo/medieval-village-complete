@@ -129,6 +129,14 @@ def image_diff(ia, ib):
             'max': max(i for i, c in enumerate(h) if c)}
 
 
+def clipped_pct(img):
+    """Percentage of the pixels with at least one channel at 255: highlights clipped by the display mapping
+    (a clamped image piles up there; a tone-mapped one should have almost none)"""
+    from PIL import ImageChops
+    r, g, b = (c.point(lambda v: 255 if v == 255 else 0) for c in img.split())
+    return 100.0 * ImageChops.lighter(ImageChops.lighter(r, g), b).histogram()[255] / (img.width * img.height)
+
+
 def diff_text(df):
     psnr = 'inf' if df['psnr'] == float('inf') else f"{df['psnr']:.1f} dB"
     return (f"{df['changed']:,} pixels changed ({df['changed_pct']:.2f}%), {df['visible']:,} visibly "
@@ -154,6 +162,7 @@ def cmd_compare(a):
         ia = Image.open(os.path.join(CAPTURES, a.A, n + '.png')).convert('RGB')
         ib = Image.open(os.path.join(CAPTURES, a.B, n + '.png')).convert('RGB').resize(ia.size)
         diffs[n] = image_diff(ia, ib)
+        diffs[n]['clipped'] = (clipped_pct(ia), clipped_pct(ib))
         w, h = ia.size
         sbs = Image.new('RGB', (w * 2 + 8, h + 40), (20, 20, 20))
         sbs.paste(ia, (0, 40)); sbs.paste(ib, (w + 8, 40))
@@ -167,7 +176,8 @@ def cmd_compare(a):
     body = []
     for n in rows:
         body.append(f'''<h2>{html.escape(n)}</h2><p>{html.escape(a.A)}: {timing_cell(ma.get(n))} &nbsp;|&nbsp;
-{html.escape(a.B)}: {timing_cell(mb.get(n))}<br><span class="diff">Difference: {diff_text(diffs[n])}</span></p>
+{html.escape(a.B)}: {timing_cell(mb.get(n))}<br><span class="diff">Difference: {diff_text(diffs[n])}; clipped pixels
+{diffs[n]['clipped'][0]:.2f}% / {diffs[n]['clipped'][1]:.2f}%</span></p>
 <div class="frame"><img src="{rel(a.B, n)}"><img class="top" src="{rel(a.A, n)}"><div class="line"></div></div>
 <input type="range" min="0" max="100" value="50" step="0.1" oninput="slide(this)">''')
     # both images exactly the same size, one over the other: the left one is revealed by a clip up to the slider
@@ -183,13 +193,14 @@ f.querySelector('.top').style.clipPath='inset(0 '+(100-v)+'% 0 0)'; f.querySelec
     open(os.path.join(out, 'index.html'), 'w').write(page)
     with open(os.path.join(out, 'timings.md'), 'w') as f:
         f.write(f'| Shot | {a.A} frame ms | {a.B} frame ms | {a.A} GPU ms | {a.B} GPU ms | pixels changed | '
-                f'visibly (> {VISIBLE}) | RMSE | PSNR |\n|---|---|---|---|---|---|---|---|---|\n')
+                f'visibly (> {VISIBLE}) | RMSE | PSNR | {a.A} clipped | {a.B} clipped |\n'
+                f'|---|---|---|---|---|---|---|---|---|---|---|\n')
         for n in rows:
             x, y, df = ma.get(n, {}), mb.get(n, {}), diffs[n]
             psnr = 'inf' if df['psnr'] == float('inf') else f"{df['psnr']:.1f} dB"
             f.write(f'| {n} | {x.get("frame_ms", 0):.2f} | {y.get("frame_ms", 0):.2f} | {x.get("gpu_total_ms", 0):.2f} | '
                     f'{y.get("gpu_total_ms", 0):.2f} | {df["changed_pct"]:.2f}% | {df["visible_pct"]:.2f}% | '
-                    f'{df["rmse"]:.2f} | {psnr} |\n')
+                    f'{df["rmse"]:.2f} | {psnr} | {df["clipped"][0]:.2f}% | {df["clipped"][1]:.2f}% |\n')
     print(f'{len(rows)} shots -> {os.path.relpath(out, ROOT)} (index.html, timings.md, side-by-side .jpg)')
 
 

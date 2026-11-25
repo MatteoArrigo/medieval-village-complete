@@ -159,7 +159,8 @@ void PostProcess::init(BaseProject *bp) {
 		{0, VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, VK_SHADER_STAGE_FRAGMENT_BIT, 1}		// resolved color
 	});
 	Presolve.init(bp, &VDnone, "shaders/post/fullscreen.vert.spv", "shaders/post/resolve.frag.spv", {&DSLresolve});
-	Pfinal.init(bp, &VDnone, "shaders/post/fullscreen.vert.spv", "shaders/post/final.frag.spv", {&DSLfinal});
+	Pfinal.init(bp, &VDnone, "shaders/post/fullscreen.vert.spv", "shaders/post/final.frag.spv", {&DSLfinal},
+				{{.stageFlags = VK_SHADER_STAGE_FRAGMENT_BIT, .offset = 0, .size = sizeof(FinalPushConstants)}});
 	for(Pipeline *P : {&Presolve, &Pfinal}) {
 		P->setCullMode(VK_CULL_MODE_NONE);
 		P->setCompareOp(VK_COMPARE_OP_ALWAYS);
@@ -225,5 +226,7 @@ void PostProcess::resolve(VkCommandBuffer cb, uint32_t currentImage) {
 
 void PostProcess::beginFinal(VkCommandBuffer cb, uint32_t currentImage) {
 	RPfinal.begin(cb, currentImage);
+	FinalPushConstants pc{(int)view};
+	vkCmdPushConstants(cb, Pfinal.pipelineLayout, VK_SHADER_STAGE_FRAGMENT_BIT, 0, sizeof(pc), &pc);
 	drawFullscreen(cb, Pfinal, DSfinal);
 }

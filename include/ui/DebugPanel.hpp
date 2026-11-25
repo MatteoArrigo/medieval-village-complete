@@ -17,6 +17,7 @@ struct DebugSettings {
 	bool showFrustumLines = true;	// culling frustum, its footprint and the shadow box (free camera or frozen culling)
 	bool showFrustumFaces = true;	// the same volumes filled with translucent color
 	int lightingView = 0;			// FrameUBO.debug.x: 0 off, 1 sun shadow only, 2 point-light range
+	int displayView = 0;			// final pass (PostProcess::View): 0 normal, 2 invalid pixels, 3 false color
 };
 
 /**
@@ -25,7 +26,7 @@ struct DebugSettings {
  * Sections:
  *  Performance       FPS, frame-time graph, CPU time of each phase of the frame, GPU time of the passes,
  *                    objects drawn and draw calls per pass
- *  Lighting          sun preset, lighting debug view
+ *  Lighting          sun preset, lighting debug view, display view of the HDR image
  *  Camera & culling  view mode, free camera (with its pose, copyable as a CG_FREECAM value for scripted
  *                    screenshots), frozen culling, frustum volumes
  *  Player            position, fly mode, foot IK, step smoothing, animation clips
