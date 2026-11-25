@@ -14,6 +14,7 @@ void DebugLines::init(BaseProject *bp) {
 		P->init(bp, &VD, "shaders/overlay/debugLines.vert.spv", "shaders/overlay/debugLines.frag.spv", {}, {pc});
 		P->setTopology(VK_PRIMITIVE_TOPOLOGY_LINE_LIST);
 		P->setCullMode(VK_CULL_MODE_NONE);
+		P->setDepthWrite(false);		// the scene depth is read-only in the final pass
 	}
 	Pvisible.setCompareOp(VK_COMPARE_OP_LESS_OR_EQUAL);		// in front of the scene
 	Phidden.setCompareOp(VK_COMPARE_OP_GREATER);				// behind / under the scene
@@ -153,10 +154,8 @@ void DebugLines::draw(VkCommandBuffer commandBuffer, int frameIndex, const glm::
 	}
 	if(counts[frameIndex] == 0) return;
 	vkCmdBindVertexBuffers(commandBuffer, 0, 1, &buffers[frameIndex].buffer, &offset);
-	// Visible parts first (full color), then the hidden ones (dimmed). The order matters because the pipelines
-	// also WRITE depth: drawn first, the hidden pass would store the lines' own depth, and the visible pass
-	// (LESS_OR_EQUAL) would then pass everywhere on the lines and cover them. In this order the visible pass
-	// writes only where the lines are in front, and there the hidden pass (GREATER) fails against them.
+	// Visible parts (full color) and hidden ones (dimmed): the depth tests LESS_OR_EQUAL and GREATER against the
+	// scene depth (not written) select complementary fragments, so the order does not matter
 	for(int pass = 0; pass < 2; pass++) {
 		Pipeline &P = pass == 0 ? Pvisible : Phidden;
 		PushConstants pc{viewPrj, glm::vec4(glm::vec3(pass == 0 ? 1.0f : HIDDEN_TINT), 1.0f)};

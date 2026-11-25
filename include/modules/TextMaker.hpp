@@ -173,6 +173,7 @@ void TextMaker::init(BaseProject *bp, int width, int height, RenderPass *RP, con
 	P.setCompareOp(VK_COMPARE_OP_ALWAYS);	// the text is always on top of the scene
 	P.setCullMode(VK_CULL_MODE_NONE);
 	P.setTransparency(true);
+	P.setDepthWrite(false);				// the scene depth is read-only in the final pass
 
 	buildAtlas(fontFiles);
 	frameMeshes.resize(MAX_FRAMES_IN_FLIGHT);

@@ -1,36 +1,90 @@
 #include "render/PostProcess.hpp"
 
+namespace {
+	// Fragment stages that touch color and depth attachments
+	constexpr VkPipelineStageFlags ATTACHMENT_STAGES = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT |
+		VK_PIPELINE_STAGE_EARLY_FRAGMENT_TESTS_BIT | VK_PIPELINE_STAGE_LATE_FRAGMENT_TESTS_BIT;
+	constexpr VkAccessFlags ATTACHMENT_WRITES = VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT | VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT;
+	constexpr VkAccessFlags ATTACHMENT_ACCESS = VK_ACCESS_COLOR_ATTACHMENT_READ_BIT | VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT |
+		VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_READ_BIT | VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT;
+
+	/* Dependencies of a pass whose attachments are read by the next pass (and written again by the next frame):
+	 *  - before: the previous frame's reads of the images (by the shaders or the depth test of the next pass)
+	 *    and its writes must be complete before this pass writes them again;
+	 *  - after: the writes must be complete before the next pass samples them or tests against them. */
+	std::vector<VkSubpassDependency> producerDependencies() {
+		return {
+			{
+				.srcSubpass      = VK_SUBPASS_EXTERNAL,
+				.dstSubpass      = 0,
+				.srcStageMask    = ATTACHMENT_STAGES | VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT,
+				.dstStageMask    = ATTACHMENT_STAGES,
+				.srcAccessMask   = ATTACHMENT_WRITES,
+				.dstAccessMask   = ATTACHMENT_ACCESS,
+				.dependencyFlags = 0
+			},
+			{
+				.srcSubpass      = 0,
+				.dstSubpass      = VK_SUBPASS_EXTERNAL,
+				.srcStageMask    = ATTACHMENT_STAGES,
+				.dstStageMask    = VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT | VK_PIPELINE_STAGE_EARLY_FRAGMENT_TESTS_BIT |
+								   VK_PIPELINE_STAGE_LATE_FRAGMENT_TESTS_BIT,
+				.srcAccessMask   = ATTACHMENT_WRITES,
+				.dstAccessMask   = VK_ACCESS_SHADER_READ_BIT | VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_READ_BIT,
+				.dependencyFlags = 0
+			}
+		};
+	}
+
+	/* The attachments are read texel by texel (texelFetch): the sampler does not filter */
+	void nearestSampler(FrameBufferAttachment &a) {
+		a.createTextureSampler(VK_FILTER_NEAREST, VK_FILTER_NEAREST, VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE,
+							   VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE, VK_SAMPLER_MIPMAP_MODE_NEAREST, VK_FALSE, 1.0f, 0.0f);
+		a.freeSampler = true;
+	}
+}
+
 void PostProcess::init(BaseProject *bp) {
 	BP = bp;
+	const VkFormat depthFormat = bp->findDepthFormat();
 
-	// ----- SCENE PASS: HDR color with MSAA + depth, resolved by the hardware into a single-sample HDR image -----
-	// The multisampled images are only needed during the pass (transient, not stored); the resolved image is
-	// stored and sampled by the final pass.
+	// ----- SCENE PASS: HDR color + depth with MSAA, both stored and sampled by the resolve pass -----
 	std::vector<AttachmentProperties> sceneProps = {
 		{
 			.type        = COLOR_AT,
 			.format      = HDR_FORMAT,
-			.usage       = VK_IMAGE_USAGE_TRANSIENT_ATTACHMENT_BIT | VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT,
+			.usage       = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT,
 			.aspect      = VK_IMAGE_ASPECT_COLOR_BIT,
 			.clearValue  = {.color = {.float32 = {0.5f, 0.5f, 0.5f, 1.0f}}},	// grey, as before (behind the sky)
 			.samples     = bp->msaaSamples,
 			.loadOp      = VK_ATTACHMENT_LOAD_OP_CLEAR,
+			.storeOp     = VK_ATTACHMENT_STORE_OP_STORE,
 			.refLayout   = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
-			.finalLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL
+			.finalLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL
 		},
 		{
 			.type        = DEPTH_AT,
-			.format      = bp->findDepthFormat(),
-			.usage       = VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT,
+			.format      = depthFormat,
+			.usage       = VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT,
 			.aspect      = VK_IMAGE_ASPECT_DEPTH_BIT,
 			.clearValue  = {.depthStencil = {.depth = 1.0f, .stencil = 0}},
 			.samples     = bp->msaaSamples,
 			.loadOp      = VK_ATTACHMENT_LOAD_OP_CLEAR,
+			.storeOp     = VK_ATTACHMENT_STORE_OP_STORE,
 			.refLayout   = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL,
-			.finalLayout = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL
-		},
+			.finalLayout = VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL
+		}
+	};
+	std::vector<VkSubpassDependency> deps = producerDependencies();
+	RPscene.init(bp, -1, -1, -1, &sceneProps, &deps, false);
+	nearestSampler(RPscene.attachments[SCENE_COLOR]);
+	nearestSampler(RPscene.attachments[SCENE_DEPTH]);
+
+	// ----- RESOLVE PASS: single-sample color (sampled by the final pass) and depth (tested by its overlays) -----
+	// The fullscreen triangle writes every pixel: nothing is loaded
+	std::vector<AttachmentProperties> resolveProps = {
 		{
-			.type        = RESOLVE_AT,
+			.type        = COLOR_AT,
 			.format      = HDR_FORMAT,
 			.usage       = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT,
 			.aspect      = VK_IMAGE_ASPECT_COLOR_BIT,
@@ -39,57 +93,49 @@ void PostProcess::init(BaseProject *bp) {
 			.storeOp     = VK_ATTACHMENT_STORE_OP_STORE,
 			.refLayout   = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
 			.finalLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL
-		}
-	};
-	/* The images are shared by the frames in flight:
-	 *  - before: the previous frame's final pass must have read the resolved image (fragment shader) and its
-	 *    scene pass written color and depth, before this frame writes them again;
-	 *  - after: the resolved image must be written before the final pass samples it. */
-	std::vector<VkSubpassDependency> sceneDeps = {
-		{
-			.srcSubpass      = VK_SUBPASS_EXTERNAL,
-			.dstSubpass      = 0,
-			.srcStageMask    = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT | VK_PIPELINE_STAGE_EARLY_FRAGMENT_TESTS_BIT |
-							   VK_PIPELINE_STAGE_LATE_FRAGMENT_TESTS_BIT | VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT,
-			.dstStageMask    = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT | VK_PIPELINE_STAGE_EARLY_FRAGMENT_TESTS_BIT |
-							   VK_PIPELINE_STAGE_LATE_FRAGMENT_TESTS_BIT,
-			.srcAccessMask   = VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT | VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT,
-			.dstAccessMask   = VK_ACCESS_COLOR_ATTACHMENT_READ_BIT | VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT |
-							   VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_READ_BIT | VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT,
-			.dependencyFlags = 0
 		},
 		{
-			.srcSubpass      = 0,
-			.dstSubpass      = VK_SUBPASS_EXTERNAL,
-			.srcStageMask    = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT,
-			.dstStageMask    = VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT,
-			.srcAccessMask   = VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT,
-			.dstAccessMask   = VK_ACCESS_SHADER_READ_BIT,
-			.dependencyFlags = 0
+			.type        = DEPTH_AT,
+			.format      = depthFormat,
+			.usage       = VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT,
+			.aspect      = VK_IMAGE_ASPECT_DEPTH_BIT,
+			.clearValue  = {.depthStencil = {.depth = 1.0f, .stencil = 0}},
+			.loadOp      = VK_ATTACHMENT_LOAD_OP_DONT_CARE,
+			.storeOp     = VK_ATTACHMENT_STORE_OP_STORE,
+			.refLayout   = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL,
+			.finalLayout = VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL
 		}
 	};
-	RPscene.init(bp, -1, -1, -1, &sceneProps, &sceneDeps, false);
-	// The final pass reads the resolved image texel by texel (texelFetch): the sampler does not filter
-	FrameBufferAttachment &resolved = RPscene.attachments[SCENE_RESOLVED];
-	resolved.createTextureSampler(VK_FILTER_NEAREST, VK_FILTER_NEAREST, VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE,
-								  VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE, VK_SAMPLER_MIPMAP_MODE_NEAREST, VK_FALSE, 1.0f, 0.0f);
-	resolved.freeSampler = true;
+	RPresolve.init(bp, -1, -1, -1, &resolveProps, &deps, false);
+	nearestSampler(RPresolve.attachments[RESOLVED_COLOR]);
 
-	// ----- FINAL PASS: the swap chain, single sample, no depth -----
-	// The fullscreen triangle writes every pixel: the previous content is not loaded
+	// ----- FINAL PASS: the swap chain + the resolved depth, read-only -----
 	std::vector<AttachmentProperties> finalProps = {
 		{
 			.type        = COLOR_AT,
 			.format      = bp->swapChainImageFormat,
 			.swapChain   = true,
 			.clearValue  = {.color = {.float32 = {0.0f, 0.0f, 0.0f, 1.0f}}},
-			.loadOp      = VK_ATTACHMENT_LOAD_OP_DONT_CARE,
+			.loadOp      = VK_ATTACHMENT_LOAD_OP_DONT_CARE,		// the fullscreen triangle writes every pixel
 			.storeOp     = VK_ATTACHMENT_STORE_OP_STORE,
 			.refLayout   = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
 			.finalLayout = VK_IMAGE_LAYOUT_PRESENT_SRC_KHR
+		},
+		{
+			// The image of the resolve pass: loaded, tested against, never written (STORE keeps it as it is)
+			.type          = DEPTH_AT,
+			.format        = depthFormat,
+			.clearValue    = {.depthStencil = {.depth = 1.0f, .stencil = 0}},
+			.loadOp        = VK_ATTACHMENT_LOAD_OP_LOAD,
+			.storeOp       = VK_ATTACHMENT_STORE_OP_STORE,
+			.initialLayout = VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL,
+			.refLayout     = VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL,
+			.finalLayout   = VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL,
+			.shared        = &RPresolve.attachments[RESOLVED_DEPTH]
 		}
 	};
-	// The swap-chain image is written after the acquire semaphore (waited at the color output stage)
+	// The swap-chain image is written after the acquire semaphore (waited at the color output stage); the
+	// inputs from the resolve pass are ordered by its own dependencies
 	std::vector<VkSubpassDependency> finalDeps = {
 		{
 			.srcSubpass      = VK_SUBPASS_EXTERNAL,
@@ -103,50 +149,81 @@ void PostProcess::init(BaseProject *bp) {
 	};
 	RPfinal.init(bp, -1, -1, -1, &finalProps, &finalDeps, false);
 
-	// ----- FINAL PIPELINE: fullscreen triangle sampling the HDR image -----
+	// ----- PIPELINES: fullscreen triangles -----
 	VDnone.init(bp, {}, {});
-	DSLfinal.init(bp, {
-		{0, VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, VK_SHADER_STAGE_FRAGMENT_BIT, 1}
+	DSLresolve.init(bp, {
+		{0, VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, VK_SHADER_STAGE_FRAGMENT_BIT, 1},	// MSAA color
+		{1, VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, VK_SHADER_STAGE_FRAGMENT_BIT, 1}		// MSAA depth
 	});
+	DSLfinal.init(bp, {
+		{0, VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, VK_SHADER_STAGE_FRAGMENT_BIT, 1}		// resolved color
+	});
+	Presolve.init(bp, &VDnone, "shaders/post/fullscreen.vert.spv", "shaders/post/resolve.frag.spv", {&DSLresolve});
 	Pfinal.init(bp, &VDnone, "shaders/post/fullscreen.vert.spv", "shaders/post/final.frag.spv", {&DSLfinal});
-	Pfinal.setCullMode(VK_CULL_MODE_NONE);
-	Pfinal.setCompareOp(VK_COMPARE_OP_ALWAYS);
-	Pfinal.setDepthWrite(false);
+	for(Pipeline *P : {&Presolve, &Pfinal}) {
+		P->setCullMode(VK_CULL_MODE_NONE);
+		P->setCompareOp(VK_COMPARE_OP_ALWAYS);
+	}
+	Presolve.setDepthWrite(true);		// writes gl_FragDepth
+	Pfinal.setDepthWrite(false);		// the depth is read-only in the final pass
 
-	BP->DPSZs.setsInPool += 1;
-	BP->DPSZs.texturesInPool += 1;
+	BP->DPSZs.setsInPool += 2;
+	BP->DPSZs.texturesInPool += 3;
 }
 
 void PostProcess::create() {
 	RPscene.create();
-	RPfinal.create();
+	RPresolve.create();
+	RPfinal.create();		// after the resolve pass: it uses its depth image
+	Presolve.create(&RPresolve);
 	Pfinal.create(&RPfinal);
-	DSfinal = BP->allocateDescriptorSet(&DSLfinal, {RPscene.attachments[SCENE_RESOLVED].getViewAndSampler()});
+	DSresolve = BP->allocateDescriptorSet(&DSLresolve, {
+		RPscene.attachments[SCENE_COLOR].getViewAndSampler(),
+		RPscene.attachments[SCENE_DEPTH].getViewAndSampler()
+	});
+	DSfinal = BP->allocateDescriptorSet(&DSLfinal, {RPresolve.attachments[RESOLVED_COLOR].getViewAndSampler()});
 }
 
 void PostProcess::cleanup() {
+	Presolve.cleanup();
 	Pfinal.cleanup();
-	RPscene.cleanup();
 	RPfinal.cleanup();
-	DSfinal = VK_NULL_HANDLE;		// (returned to the pool when it is reset)
+	RPresolve.cleanup();
+	RPscene.cleanup();
+	DSresolve = DSfinal = VK_NULL_HANDLE;		// (returned to the pool when it is reset)
 }
 
 void PostProcess::destroy() {
+	Presolve.destroy();
 	Pfinal.destroy();
+	DSLresolve.cleanup();
 	DSLfinal.cleanup();
 	VDnone.cleanup();
 	RPscene.destroy();
+	RPresolve.destroy();
 	RPfinal.destroy();
 }
 
 void PostProcess::resize(int w, int h) {
-	RPscene.width = RPfinal.width = w;
-	RPscene.height = RPfinal.height = h;
+	for(RenderPass *RP : {&RPscene, &RPresolve, &RPfinal}) {
+		RP->width = w;
+		RP->height = h;
+	}
+}
+
+void PostProcess::drawFullscreen(VkCommandBuffer cb, Pipeline &P, VkDescriptorSet ds) {
+	P.bind(cb);
+	vkCmdBindDescriptorSets(cb, VK_PIPELINE_BIND_POINT_GRAPHICS, P.pipelineLayout, 0, 1, &ds, 0, nullptr);
+	vkCmdDraw(cb, 3, 1, 0, 0);
+}
+
+void PostProcess::resolve(VkCommandBuffer cb, uint32_t currentImage) {
+	RPresolve.begin(cb, currentImage);
+	drawFullscreen(cb, Presolve, DSresolve);
+	RPresolve.end(cb);
 }
 
 void PostProcess::beginFinal(VkCommandBuffer cb, uint32_t currentImage) {
 	RPfinal.begin(cb, currentImage);
-	Pfinal.bind(cb);
-	vkCmdBindDescriptorSets(cb, VK_PIPELINE_BIND_POINT_GRAPHICS, Pfinal.pipelineLayout, 0, 1, &DSfinal, 0, nullptr);
-	vkCmdDraw(cb, 3, 1, 0, 0);
+	drawFullscreen(cb, Pfinal, DSfinal);
 }

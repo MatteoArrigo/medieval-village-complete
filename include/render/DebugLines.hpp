@@ -4,16 +4,17 @@
 #include "modules/Starter.hpp"
 
 /*
- * DEBUG LINES: colored line segments drawn on top of the scene, at the end of the scene pass (they need its depth).
+ * DEBUG LINES: colored line segments drawn on top of the scene, in the final pass (display colors: they are not
+ * tone mapped), depth-tested against the resolved scene depth, which is bound read-only there.
  * Used by the debug tools to show the frustum used for culling and the shadow map's box (see main.cpp).
  *
  * The lines are rebuilt every frame on the CPU (clear / addLine / addFrustum, then upload) and drawn with
  * one draw call, through a small pipeline of their own:
  *  - LINE_LIST topology, a vertex format with position and color;
  *  - no descriptor set: the only inputs, the view-projection matrix and a color factor, are push constants;
- *  - drawn twice, "x-ray" style, so that the depth of the lines can be read: first the VISIBLE parts
- *    (depth compare LESS_OR_EQUAL) at full color, then the parts HIDDEN by the scene (GREATER), dimmed.
- *    (This order, because the pipelines also write depth: see draw().) A line
+ *  - drawn twice, "x-ray" style, so that the depth of the lines can be read: the VISIBLE parts (depth compare
+ *    LESS_OR_EQUAL) at full color, and the parts HIDDEN by the scene (GREATER), dimmed. Neither writes depth
+ *    (the depth is read-only), so the two tests split every fragment of a line exactly in two. A line
  *    under the ground looks faint, a line in front of it bright. (With a single pass visible through
  *    everything, a segment hundreds of units below the ground looked painted on it, and seemed to slide
  *    over the terrain when the camera moved, because of the parallax.)
@@ -25,7 +26,7 @@
  *
  * Usage (like the other components of the application):
  *  init()                               in localInit
- *  pipelinesAndDescriptorSetsInit(RP)   after the scene render pass has been created
+ *  pipelinesAndDescriptorSetsInit(RP)   after the final render pass has been created
  *  pipelinesAndDescriptorSetsCleanup()  on swap-chain re-creation
  *  localCleanup()                       at exit
  */
@@ -59,7 +60,7 @@ public:
 	void addFrustumFaces(const glm::mat4 &viewPrj, const glm::vec3 &color, float alpha);
 	/** Copies the lines into the vertex buffer of this frame in flight */
 	void upload(int frameIndex);
-	/** Records the draw call (inside the scene render pass); nothing if there are no lines */
+	/** Records the draw call (inside the final render pass); nothing if there are no lines */
 	void draw(VkCommandBuffer commandBuffer, int frameIndex, const glm::mat4 &viewPrj);
 
 private:

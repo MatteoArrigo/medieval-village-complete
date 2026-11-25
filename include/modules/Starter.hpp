@@ -345,6 +345,9 @@ struct AttachmentProperties {
     VkImageLayout         initialLayout = VK_IMAGE_LAYOUT_UNDEFINED;
     VkImageLayout         refLayout;
     VkImageLayout         finalLayout;
+    /* Uses the image of an attachment of ANOTHER render pass instead of creating one (e.g. a depth buffer
+     * written by one pass and read by the next). That pass owns the image, and must be created first */
+    struct FrameBufferAttachment *shared = nullptr;
 };
 
 struct RenderPass;
@@ -3783,6 +3786,8 @@ VkImageView FrameBufferAttachment::getView(int currentImage) {
 	
 	if(properties->swapChain) {
 		return BP->swapChainImageViews[currentImage];
+	} else if(properties->shared) {
+		return properties->shared->view;
 	} else {
 		return view;
 	}
@@ -3799,7 +3804,7 @@ void FrameBufferAttachment::cleanup() {
 
 //std::cout << "Cleaning up render pass attchment " << properties->swapChain << " " << properties->type << " " << properties->usage << "\n";
 
-	if(!properties->swapChain) {
+	if(!properties->swapChain && !properties->shared) {
 		vkDestroyImageView(BP->device, view, nullptr);
 		vkDestroyImage(BP->device, image, nullptr);
 		vkFreeMemory(BP->device, mem, nullptr);
@@ -3936,7 +3941,7 @@ void RenderPass::create() {
 
 	for(int i = 0; i < attachments.size(); i++) {
 //		if(properties[i].type != RESOLVE_AT) {
-		if(!properties[i].swapChain) {
+		if(!properties[i].swapChain && !properties[i].shared) {
 			attachments[i].createResources();
 		}
 	}	

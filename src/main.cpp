@@ -141,7 +141,7 @@ class CGProject : public BaseProject {
         // --------- RENDER PASSES AND TECHNIQUES ---------
         shadows.init(this);
         post.init(this);	// HDR scene pass (MSAA) + final pass on the swap chain
-		gpuSectionNames = {"shadow", "scene", "final"};	// the sections of recordCommandBuffer
+		gpuSectionNames = {"shadow", "scene", "resolve", "final"};	// the sections of recordCommandBuffer
         techniques.init(this, sunLightManager.getNumLights(), SAMPLE_SHADING_VEGETATION);
 
         // --------- SCENE FILE ---------
@@ -289,7 +289,7 @@ class CGProject : public BaseProject {
 		imgui.createPipelines(post.finalPass());	// (its pipeline is re-created here after a swap-chain re-creation)
 		renderer.pipelinesAndDescriptorSetsInit();
 		hud.pipelinesAndDescriptorSetsInit();
-		debugLines.pipelinesAndDescriptorSetsInit(post.scenePass());	// depth-tested against the scene
+		debugLines.pipelinesAndDescriptorSetsInit(post.finalPass());	// depth-tested against the resolved scene depth
     }
 
 	void pipelinesAndDescriptorSetsCleanup() {
@@ -325,18 +325,19 @@ class CGProject : public BaseProject {
 		// The captures are clean images: no debug lines, text or UI
 		post.beginScene(commandBuffer, currentImage);
 		renderer.recordPass(commandBuffer, PASS_MAIN, (int)currentFrame);
-		// (The debug lines need the scene's depth: drawn here for now, their colors pass unchanged through the clamp)
-		if(!capture.active()) debugLines.draw(commandBuffer, (int)currentFrame, viewControls->getViewPrj());
 		post.endScene(commandBuffer);
         gpuTimestamp(commandBuffer, 2);		// section 2: scene pass
+		post.resolve(commandBuffer, currentImage);		// MSAA color and depth -> single sample
+        gpuTimestamp(commandBuffer, 3);		// section 3: resolve
 
-		post.beginFinal(commandBuffer, currentImage);	// HDR image -> display
+		post.beginFinal(commandBuffer, currentImage);	// HDR image -> display, then the overlays in display colors
 		if(!capture.active()) {
+			debugLines.draw(commandBuffer, (int)currentFrame, viewControls->getViewPrj());	// (tested against the scene depth)
 			hud.draw(commandBuffer, (int)currentFrame);
 			imgui.draw(commandBuffer);
 		}
 		post.endFinal(commandBuffer);
-        gpuTimestamp(commandBuffer, 3);		// section 3: final pass (and overlays)
+        gpuTimestamp(commandBuffer, 4);		// section 4: final pass (and overlays)
 	}
 
 	/* Game logic and data of the frame (called every frame, before recordCommandBuffer) */

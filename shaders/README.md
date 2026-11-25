@@ -32,6 +32,7 @@ A pipeline is one vertex shader + one fragment shader. Pipelines are created in 
 | `PshadowMapSkinned` | shadow pass of the characters | `shadow/skinned.vert` | `shadow/alphaTest.frag` | common, skinning |
 | debug lines (`DebugLines.cpp`) | F2/F3 culling view | `overlay/debugLines.vert` | `overlay/debugLines.frag` | — |
 | text (`TextMaker.hpp`) | HUD text | `overlay/text.vert` | `overlay/text.frag` | — |
+| resolve (`PostProcess.cpp`) | resolve pass: MSAA color and depth to single sample | `post/fullscreen.vert` | `post/resolve.frag` | — |
 | final (`PostProcess.cpp`) | final pass: HDR scene image to the swap chain | `post/fullscreen.vert` | `post/final.frag` | — |
 
 ## Naming convention
