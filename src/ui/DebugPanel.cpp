@@ -221,7 +221,8 @@ void DebugPanel::toneMappingSection() {
 			   "Reinhard: x / (1 + x), white only at infinity: low contrast, greyish.\n"
 			   "Reinhard extended: reaches white at the white point.\n"
 			   "Hable (Uncharted 2): the first filmic game curve; toe (deeper shadows) and soft shoulder.\n"
-			   "ACES (Narkowicz): a cheap fit of the film-industry ACES look: contrasty and saturated.");
+			   "ACES (Narkowicz): a cheap fit of the film-industry ACES look: contrasty and saturated.\n"
+			   "ACES (Hill): a closer fit, in ACES' own color space (two matrices around the curve).");
 	if(settings.toneMapper == (int)Op::ReinhardExtended) {
 		ImGui::SliderFloat("White point", &settings.whitePoint, 1.0f, 32.0f, "%.1f", ImGuiSliderFlags_Logarithmic);
 		helpMarker("The exposed value that becomes white: everything above it is clipped.");
@@ -233,7 +234,8 @@ void DebugPanel::toneMappingSection() {
 	ImGui::RadioButton("luminance", &settings.toneMapMode, (int)PostProcess::ToneMapMode::Luminance);
 	ImGui::SameLine();
 	ImGui::RadioButton("mix", &settings.toneMapMode, (int)PostProcess::ToneMapMode::Mix);
-	helpMarker("per channel: the curve on R, G and B separately. Bright colors go to white, but their hue drifts.\n"
+	helpMarker("per channel: the operator's own form: the curve on R, G and B separately (with its color matrices,\n"
+			   "  for ACES Hill). Bright colors go to white, but their hue drifts.\n"
 			   "luminance: the color is scaled by T(Y)/Y. The hue is kept exactly, but bright saturated colors\n"
 			   "  never reach white and clip on their strongest channel.\n"
 			   "mix: a blend of the two (0 = luminance, 1 = per channel).");

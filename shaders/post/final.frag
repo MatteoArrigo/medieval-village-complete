@@ -37,7 +37,7 @@ layout(location = 0) out vec4 outColor;
 
 const int VIEW_PASS_THROUGH = 1, VIEW_INVALID = 2, VIEW_FALSE_COLOR = 3;
 const int OP_CLAMP = 0, OP_REINHARD = 1, OP_REINHARD_EXTENDED = 2, OP_HABLE = 3,
-          OP_ACES_NARKOWICZ = 4;
+          OP_ACES_NARKOWICZ = 4, OP_ACES_HILL = 5;
 const int MODE_PER_CHANNEL = 0, MODE_LUMINANCE = 1, MODE_MIX = 2;
 
 const vec3 LUMA = vec3(0.2126, 0.7152, 0.0722);     // Rec. 709 luminance weights
@@ -67,7 +67,30 @@ float acesNarkowicz(float x) {
     return clamp(x * (2.51 * x + 0.03) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0);
 }
 
-/* The operator's curve T(x), for an exposed value x >= 0 */
+/* S. Hill's fit of ACES (2016, MJP's "BakingLab"): the colour goes into ACES' working space (AP1, with the
+ * saturation change of the RRT), a per-channel fit of RRT + ODT is applied there, and the result comes back to
+ * sRGB primaries. Closer to the reference than Narkowicz's fit, with fewer hue skews.
+ * The matrices are written as in the HLSL original (rows): GLSL fills mat3 by columns, so these are the
+ * transposes, applied as c * M (row vector) to get the original M * c */
+const mat3 ACES_INPUT = mat3(
+    0.59719, 0.35458, 0.04823,
+    0.07600, 0.90834, 0.01566,
+    0.02840, 0.13383, 0.83777);
+const mat3 ACES_OUTPUT = mat3(
+     1.60475, -0.53108, -0.07367,
+    -0.10208,  1.10813, -0.00605,
+    -0.00327, -0.07276,  1.07602);
+float acesHillCurve(float v) {
+    return (v * (v + 0.0245786) - 0.000090537) / (v * (0.983729 * v + 0.4329510) + 0.238081);
+}
+vec3 acesHill(vec3 c) {
+    c = c * ACES_INPUT;
+    c = vec3(acesHillCurve(c.r), acesHillCurve(c.g), acesHillCurve(c.b));
+    return clamp(c * ACES_OUTPUT, 0.0, 1.0);
+}
+
+/* The operator's curve T(x), for an exposed value x >= 0 (the 1D part of the operators that also have color
+ * matrices: the luminance mode uses only this) */
 float curve(float x) {
     switch (pc.op) {
         case OP_REINHARD:
@@ -80,15 +103,23 @@ float curve(float x) {
             return hable(x);                        // mid-grey 0.18 -> 0.13, white at 11.2 / 2 = 5.6
         case OP_ACES_NARKOWICZ:
             return acesNarkowicz(x);                // mid-grey 0.18 -> 0.14, white (0.99) at ~10
+        case OP_ACES_HILL:
+            return clamp(acesHillCurve(x), 0.0, 1.0);   // mid-grey 0.18 -> 0.11, white (0.99) at ~16
         default:
             return min(x, 1.0);                     // clamp
     }
 }
 
-/* T on R, G and B separately: bright colors desaturate towards white, but the ratios between the channels,
- * hence the hue, change along the way */
+/* The operator's own form: T on R, G and B separately (in its own color space, for the operators that have
+ * one). Bright colors desaturate towards white, but the ratios between the channels, hence the hue, change
+ * along the way */
 vec3 toneMapPerChannel(vec3 c) {
-    return vec3(curve(c.r), curve(c.g), curve(c.b));
+    switch (pc.op) {
+        case OP_ACES_HILL:
+            return acesHill(c);
+        default:
+            return vec3(curve(c.r), curve(c.g), curve(c.b));
+    }
 }
 
 /* The color scaled by T(n)/n, with n the luminance Y (or the largest channel): hue and saturation are kept.
