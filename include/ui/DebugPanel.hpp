@@ -28,6 +28,7 @@ struct DebugSettings {
 	float toneMapMix = 0.5f;
 	float whitePoint = 4.0f;
 	bool agxPunchy = false;
+	bool dither = true;					// PostProcess::dither
 };
 
 /**

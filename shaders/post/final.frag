@@ -5,8 +5,10 @@
  *   1. exposure: the radiance is multiplied by 2^EV (pc.exposure), which places the scene's mid-tones
  *   2. tone mapping: a curve T(x) compresses the exposed values into [0, 1], applied per channel, on the
  *      luminance or a mix of the two (toneMap())
+ *   3. dithering: noise of about one step of the 8-bit output, against banding (dither())
  * The output is LINEAR: the swap chain is _SRGB, so the hardware applies the sRGB encoding when storing.
- * With the Clamp operator per channel and exposure 0 EV, this is the old pipeline: each channel cut to [0, 1].
+ * With the Clamp operator per channel, exposure 0 EV and no dithering, this is the old pipeline: each channel cut
+ * to [0, 1].
  *
  * Display views (pc.view), to inspect the HDR image itself:
  *   0  normal: exposure + tone mapping
@@ -31,6 +33,8 @@ layout(push_constant) uniform PushConstants {
     float mixFactor;    // mix mode: 0 = luminance, 1 = per channel
     float whitePoint;   // Reinhard extended: the exposed value that maps to 1
     int agxPunchy;      // AgX: 1 = the Punchy look
+    int dither;         // 1 = dithering
+    uint frame;         // frame number: seed of the dithering noise
 } pc;
 
 layout(location = 0) in vec2 fragUV;
@@ -207,6 +211,46 @@ vec3 toneMap(vec3 c) {
 }
 
 // ---------------------------------------------------------------------------------------------------
+// Dithering
+// ---------------------------------------------------------------------------------------------------
+
+/* The output is quantized to 8 bits per channel by the swap chain. In smooth dark gradients (the night sky) the
+ * steps between two levels are visible as bands. Adding noise of about one step before the quantization turns
+ * them into a fine grain. The step is one unit of the ENCODED (sRGB) signal, while this shader writes linear
+ * values: so the color is encoded here, the noise added, and the result decoded again (the hardware then encodes
+ * it when storing, and the noise survives). The noise has a triangular distribution in [-1, +1] steps (the sum
+ * of two uniform values): its error does not depend on the signal, unlike uniform noise */
+
+/* PCG hash (Jarzynski and Olano, "Hash Functions for GPU Rendering", 2020) */
+uint pcg(uint v) {
+    uint state = v * 747796405u + 2891336453u;
+    uint word = ((state >> ((state >> 28u) + 4u)) ^ state) * 277803737u;
+    return (word >> 22u) ^ word;
+}
+float uniform01(inout uint seed) {
+    seed = pcg(seed);
+    return float(seed) * (1.0 / 4294967296.0);
+}
+
+vec3 srgbEncode(vec3 c) {
+    return mix(12.92 * c, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(vec3(0.0031308), c));
+}
+vec3 srgbDecode(vec3 e) {
+    return mix(e / 12.92, pow((e + 0.055) / 1.055, vec3(2.4)), step(vec3(0.04045), e));
+}
+
+/* c: linear display value in [0, 1] */
+vec3 dither(vec3 c) {
+    // A different noise for every pixel, frame and channel (the frame number makes it change over time, which
+    // the eye averages; the captures are still deterministic, their frames being fixed)
+    uint seed = pcg(uint(gl_FragCoord.x) + pcg(uint(gl_FragCoord.y) + pcg(pc.frame)));
+    vec3 noise;
+    for (int i = 0; i < 3; ++i) noise[i] = uniform01(seed) + uniform01(seed) - 1.0;
+    vec3 e = srgbEncode(c) + noise / 255.0;
+    return srgbDecode(clamp(e, 0.0, 1.0));
+}
+
+// ---------------------------------------------------------------------------------------------------
 // Debug views
 // ---------------------------------------------------------------------------------------------------
 
@@ -249,5 +293,7 @@ void main() {
         return;
     }
     // The luminance mode can leave a channel above 1, Reinhard extended everything above the white point
-    outColor = vec4(clamp(toneMap(exposed), 0.0, 1.0), 1.0);
+    vec3 display = clamp(toneMap(exposed), 0.0, 1.0);
+    if (pc.dither != 0) display = dither(display);
+    outColor = vec4(display, 1.0);
 }

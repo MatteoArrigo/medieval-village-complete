@@ -256,6 +256,10 @@ void DebugPanel::toneMappingSection() {
 	if(settings.toneMapMode == (int)PostProcess::ToneMapMode::Mix) {
 		ImGui::SliderFloat("Mix", &settings.toneMapMix, 0.0f, 1.0f, "%.2f");
 	}
+
+	ImGui::Checkbox("Dithering", &settings.dither);
+	helpMarker("Adds noise of about one 8-bit step before the output is quantized: the steps (banding) of\n"
+			   "smooth dark gradients, such as the night sky, turn into an invisible fine grain.");
 }
 
 void DebugPanel::cameraSection() {

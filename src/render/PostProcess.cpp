@@ -239,7 +239,9 @@ void PostProcess::beginFinal(VkCommandBuffer cb, uint32_t currentImage) {
 		.exposure   = exp2f(t.exposureEV),
 		.mixFactor  = t.mixFactor,
 		.whitePoint = std::max(t.whitePoint, 1e-3f),
-		.agxPunchy  = t.agxPunchy ? 1 : 0
+		.agxPunchy  = t.agxPunchy ? 1 : 0,
+		.dither     = dither ? 1 : 0,
+		.frame      = frameIndex
 	};
 	vkCmdPushConstants(cb, Pfinal.pipelineLayout, VK_SHADER_STAGE_FRAGMENT_BIT, 0, sizeof(pc), &pc);
 	drawFullscreen(cb, Pfinal, DSfinal);

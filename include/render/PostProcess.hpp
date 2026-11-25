@@ -61,6 +61,10 @@ public:
 		bool agxPunchy = false;					// AgX: the "Punchy" look (more contrast and saturation)
 	};
 	ToneMapping toneMapping;
+	/** Dithering of the 8-bit output (hides the banding of smooth dark gradients) */
+	bool dither = true;
+	/** Frame number: seeds the dithering noise (deterministic in capture mode, where the frames are fixed) */
+	uint32_t frameIndex = 0;
 
 	void init(BaseProject *bp);
 	void create();
@@ -106,5 +110,7 @@ private:
 		float mixFactor;
 		float whitePoint;
 		int agxPunchy;
+		int dither;
+		uint32_t frame;
 	};
 };

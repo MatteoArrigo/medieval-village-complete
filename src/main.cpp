@@ -285,6 +285,9 @@ class CGProject : public BaseProject {
 		capture.addSetting("agxPunchy", {
 			[this]() { return Capture::json(debugPanel.settings.agxPunchy); },
 			[this](const Capture::json &v) { debugPanel.settings.agxPunchy = v.get<bool>(); }});
+		capture.addSetting("dither", {
+			[this]() { return Capture::json(debugPanel.settings.dither); },
+			[this](const Capture::json &v) { debugPanel.settings.dither = v.get<bool>(); }});
 		capture.addSetting("exposureEV", {
 			[this]() { return Capture::json(debugPanel.settings.exposureOffsetEV); },
 			[this](const Capture::json &v) { debugPanel.settings.exposureOffsetEV = v.get<float>(); }});
@@ -429,6 +432,8 @@ class CGProject : public BaseProject {
         		.whitePoint = s.whitePoint,
         		.agxPunchy  = s.agxPunchy
         	};
+        	post.dither = s.dither;
+        	post.frameIndex = (uint32_t)frameCounter;
         }
         frameUbo.params = glm::vec4(time, 0.0f, 0.0f, 0.0f);
         frameUbo.shadowFocus = glm::vec4(shadowFocus, SunLightManager::SHADOW_DISTANCE);
