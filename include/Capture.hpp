@@ -36,6 +36,7 @@ public:
 		std::function<void(const std::string &file)> screenshot;	// saves the image of the current frame
 		std::function<const std::vector<double> &()> frameTimes;	// frame times (ms), one per frame
 		std::function<const std::vector<double> &(int)> gpuSection;	// GPU ms per frame of a profiled section
+		std::vector<std::string> gpuSectionNames;					// names of the sections 1, 2, ... (0 is the total)
 		std::function<void()> quit;
 	};
 	/** A setting a shot can change (a feature toggle, a debug view): its current value and a setter */

@@ -1,6 +1,6 @@
 #pragma once
 /*
- * TextMaker: text drawn over the scene, inside the main render pass (see Hud for its use).
+ * TextMaker: text drawn over the scene, inside the final render pass (see Hud for its use).
  *
  * The glyphs come from TrueType fonts (.ttf), rendered once at start-up with stb_truetype into one atlas
  * texture as SIGNED DISTANCE FIELDS: each texel stores the distance to the glyph's outline (0.5 = on the
@@ -115,7 +115,7 @@ struct TextMaker {
 	};
 	std::vector<FrameMesh> frameMeshes;
 
-	/* The text is drawn inside the render pass RP (normally the main render pass of the application) */
+	/* The text is drawn inside the render pass RP (normally the final render pass of the application) */
 	void init(BaseProject *bp, int width, int height, RenderPass *RP, const std::vector<std::string> &fontFiles);
 	void resizeScreen(int width, int height);
 	/* Creates or replaces text block `id`. Cheap when nothing changed (the mesh is rebuilt only on changes) */

@@ -10,13 +10,14 @@ shaders/
 ├─ surface/        the lit scene surfaces: every stage here shares lib/surface.glsl
 ├─ shadow/         the shadow pass (depth from the sun)
 ├─ environment/    sky and water
-└─ overlay/        drawn over the scene, outside the scene's descriptor sets: debug lines, text
+├─ overlay/        drawn over the scene, outside the scene's descriptor sets: debug lines, text
+└─ post/           fullscreen passes after the scene (render/PostProcess): HDR image -> display
 ```
 
 ## Which files make each pipeline
 
 A pipeline is one vertex shader + one fragment shader. Pipelines are created in `TechniqueLibrary::init`
-(`src/render/TechniqueLibrary.cpp`), except the two overlays.
+(`src/render/TechniqueLibrary.cpp`), except the two overlays and the post-processing passes.
 
 | Pipeline | Used by | Vertex shader | Fragment shader | Includes |
 |---|---|---|---|---|
@@ -31,6 +32,7 @@ A pipeline is one vertex shader + one fragment shader. Pipelines are created in 
 | `PshadowMapSkinned` | shadow pass of the characters | `shadow/skinned.vert` | `shadow/alphaTest.frag` | common, skinning |
 | debug lines (`DebugLines.cpp`) | F2/F3 culling view | `overlay/debugLines.vert` | `overlay/debugLines.frag` | — |
 | text (`TextMaker.hpp`) | HUD text | `overlay/text.vert` | `overlay/text.frag` | — |
+| final (`PostProcess.cpp`) | final pass: HDR scene image to the swap chain | `post/fullscreen.vert` | `post/final.frag` | — |
 
 ## Naming convention
 

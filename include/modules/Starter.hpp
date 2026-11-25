@@ -497,6 +497,7 @@ class BaseProject {
 	friend class Scene;
 	friend struct TextMaker;
 	friend class ImGuiLayer;
+	friend class PostProcess;
 
 public:
 	virtual void setWindowParameters() = 0;
@@ -811,6 +812,8 @@ protected:
 	double cpuLastMs[PH_COUNT] = {};
 	double gpuLastMs[MAX_GPU_TIMESTAMPS] = {};
 	int gpuLastSections = 0;
+	/* Names of the sections 1, 2, ... (set by the application; shown by the debug UI, keys of the capture metrics) */
+	std::vector<std::string> gpuSectionNames;
 	void gpuTimestamp(VkCommandBuffer commandBuffer, int slot);
 };
 

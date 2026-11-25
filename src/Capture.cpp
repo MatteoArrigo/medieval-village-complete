@@ -184,8 +184,10 @@ void Capture::finishShot(Item &it) {
 	json m;
 	m["frame_ms"] = mean(ft, measureStart);
 	m["frame_ms_p95"] = percentile(ft, measureStart, 0.95);
-	const char *sections[] = {"gpu_total_ms", "gpu_shadow_ms", "gpu_main_ms"};
-	for(int k = 0; k < 3; k++) m[sections[k]] = mean(ctx.gpuSection(k), gpuStart[k]);
+	for(size_t k = 0; k < gpuStart.size(); k++) {
+		const std::string key = k == 0 ? "total" : ctx.gpuSectionNames[k - 1];
+		m["gpu_" + key + "_ms"] = mean(ctx.gpuSection((int)k), gpuStart[k]);
+	}
 	m["sun"] = it.sun;
 	if(!it.settings.empty()) m["settings"] = it.settings;
 	metrics[it.name] = m;
@@ -203,7 +205,7 @@ void Capture::update() {
 		if(frame == settleFrames) {
 			measureStart = ctx.frameTimes().size();
 			gpuStart.clear();
-			for(int k = 0; k < 3; k++) gpuStart.push_back(ctx.gpuSection(k).size());
+			for(size_t k = 0; k <= ctx.gpuSectionNames.size(); k++) gpuStart.push_back(ctx.gpuSection((int)k).size());
 		}
 		if(frame == settleFrames + measureFrames) {
 			finishShot(it);

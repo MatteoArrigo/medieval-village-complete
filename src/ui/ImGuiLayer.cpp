@@ -54,11 +54,11 @@ void ImGuiLayer::resize(int w, int h) {
 	height = (float)h;
 }
 
-void ImGuiLayer::createPipelines(RenderPass *mainRP) {
+void ImGuiLayer::createPipelines(RenderPass *targetRP) {
 	ImGui_ImplVulkan_PipelineInfo pipelineInfo{};
-	pipelineInfo.RenderPass = mainRP->renderPass;
+	pipelineInfo.RenderPass = targetRP->renderPass;
 	pipelineInfo.Subpass = 0;
-	pipelineInfo.MSAASamples = BP->msaaSamples;
+	pipelineInfo.MSAASamples = targetRP->attachments[targetRP->firstColorAttIdx].properties->samples;	// (the final pass: single sample)
 
 	if(backendReady) {
 		// Swap-chain re-creation: same backend, new render pass

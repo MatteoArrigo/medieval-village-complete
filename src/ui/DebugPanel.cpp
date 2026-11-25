@@ -121,8 +121,9 @@ void DebugPanel::performanceSection() {
 		ImGui::TableNextColumn(); ImGui::TextDisabled("GPU");
 		if(ctx.app->gpuLastSections > 1) {
 			// Sections marked with gpuTimestamp() in recordCommandBuffer
-			row("shadow pass", "%.2f ms", gpuSmooth[1]);
-			if(ctx.app->gpuLastSections > 2) row("main pass", "%.2f ms", gpuSmooth[2]);
+			for(int k = 1; k < ctx.app->gpuLastSections && k <= (int)ctx.app->gpuSectionNames.size(); k++) {
+				row((ctx.app->gpuSectionNames[k - 1] + " pass").c_str(), "%.2f ms", gpuSmooth[k]);
+			}
 			row("total", "%.2f ms", gpuSmooth[0]);
 		} else {
 			row("(no timestamps on this device)", "");

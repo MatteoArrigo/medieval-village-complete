@@ -4,7 +4,7 @@
 #include "modules/Starter.hpp"
 
 /*
- * DEBUG LINES: colored line segments drawn on top of the scene, in the main pass.
+ * DEBUG LINES: colored line segments drawn on top of the scene, at the end of the scene pass (they need its depth).
  * Used by the debug tools to show the frustum used for culling and the shadow map's box (see main.cpp).
  *
  * The lines are rebuilt every frame on the CPU (clear / addLine / addFrustum, then upload) and drawn with
@@ -25,7 +25,7 @@
  *
  * Usage (like the other components of the application):
  *  init()                               in localInit
- *  pipelinesAndDescriptorSetsInit(RP)   after the main render pass has been created
+ *  pipelinesAndDescriptorSetsInit(RP)   after the scene render pass has been created
  *  pipelinesAndDescriptorSetsCleanup()  on swap-chain re-creation
  *  localCleanup()                       at exit
  */
@@ -59,7 +59,7 @@ public:
 	void addFrustumFaces(const glm::mat4 &viewPrj, const glm::vec3 &color, float alpha);
 	/** Copies the lines into the vertex buffer of this frame in flight */
 	void upload(int frameIndex);
-	/** Records the draw call (inside the main render pass); nothing if there are no lines */
+	/** Records the draw call (inside the scene render pass); nothing if there are no lines */
 	void draw(VkCommandBuffer commandBuffer, int frameIndex, const glm::mat4 &viewPrj);
 
 private:

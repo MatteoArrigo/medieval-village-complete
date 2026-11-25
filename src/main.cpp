@@ -28,6 +28,7 @@
 #include "PlayerDebug.hpp"
 #include "FootIK.hpp"
 #include "render/DebugLines.hpp"
+#include "render/PostProcess.hpp"
 #include "ui/ImGuiLayer.hpp"
 #include "ui/DebugPanel.hpp"
 #include "ui/PlacementTool.hpp"
@@ -58,7 +59,8 @@ const bool SAMPLE_SHADING_VEGETATION = false;
  *                        CharacterSystem (character), PlayerSystem (player), AnimationSystem (animation)
  *  - Renderer          instanced, culled drawing of the render objects; ShadowRenderer for the sun's shadows
  *  - Hud               the game's text on screen
- *  - ImGuiLayer        Dear ImGui on the main render pass
+ *  - PostProcess       the HDR scene pass and the final pass to the display (overlays drawn there)
+ *  - ImGuiLayer        Dear ImGui on the final render pass
  *  - DebugPanel        the debug window (F1): measures and every debug tool (fly mode, free camera, frozen
  *                      culling, frustum volumes, lighting debug views, ...)
  * This class creates everything in the right order and runs the frame:
@@ -75,10 +77,10 @@ class CGProject : public BaseProject {
 	// --- RENDERING ---
 	Renderer renderer;				// instanced drawing of the render objects
 	ShadowRenderer shadows;			// pass 0: shadow map
-	RenderPass RP;					// pass 1: main pass (scene + text)
+	PostProcess post;				// pass 1: scene (HDR), pass 2: final (display + overlays)
 	Hud hud;						// text on screen
 	DebugLines debugLines;			// frustum lines of the debug tools
-	ImGuiLayer imgui;				// Dear ImGui (drawn last in the main pass)
+	ImGuiLayer imgui;				// Dear ImGui (drawn last in the final pass)
 	DebugPanel debugPanel;			// the debug window: its settings are read every frame
 	PlacementTool placementTool;	// moves entities live and saves them into scene.json (opened from the debug panel)
     FrameUBO frameUbo{};			// data of the frame, shared by all the shaders
@@ -124,8 +126,7 @@ class CGProject : public BaseProject {
 	void onWindowResize(int w, int h) {
 		std::cout << "Window resized to: " << w << " x " << h << "\n";
         ar = (float)w / (float)h;
-		RP.width = w;
-		RP.height = h;
+		post.resize(w, h);
         // Note: the shadow render pass has fixed square resolution, doesn't need to be resized
 		hud.resize(w, h);
 		imgui.resize(w, h);
@@ -139,8 +140,8 @@ class CGProject : public BaseProject {
 	void localInit() {
         // --------- RENDER PASSES AND TECHNIQUES ---------
         shadows.init(this);
-        RP.init(this);	// default: color with MSAA + depth, resolved on the swap chain
-		RP.properties[0].clearValue = {0.5f,0.5f,0.5f,1.0f};	// Grey as default clear value
+        post.init(this);	// HDR scene pass (MSAA) + final pass on the swap chain
+		gpuSectionNames = {"shadow", "scene", "final"};	// the sections of recordCommandBuffer
         techniques.init(this, sunLightManager.getNumLights(), SAMPLE_SHADING_VEGETATION);
 
         // --------- SCENE FILE ---------
@@ -183,7 +184,7 @@ class CGProject : public BaseProject {
         if(characterSystem.init(world, assets) != 0) fail("loading the characters");
         if(!playerSystem.init(world, physicsWorld)) fail("finding the player");	// needs the characters
 
-		hud.init(this, windowWidth, windowHeight, &RP);
+		hud.init(this, windowWidth, windowHeight, post.finalPass());	// text: display space, after tone mapping
 
 		// Physics: the player's capsule at its spawn point (the transform of the player's entity),
 		// then the static colliders
@@ -252,6 +253,7 @@ class CGProject : public BaseProject {
 		c.screenshot = [this](const std::string &file) { benchShot = file; benchShotFrame = (int)frameCounter; };
 		c.frameTimes = [this]() -> const std::vector<double> & { return frameTimes; };
 		c.gpuSection = [this](int k) -> const std::vector<double> & { return gpuSectionMs[k]; };
+		c.gpuSectionNames = gpuSectionNames;
 		c.quit = [this]() { glfwSetWindowShouldClose(window, GLFW_TRUE); };
 		if(!capture.init(getenv("CG_CAPTURE"), getenv("CG_CAPTURE_OUT"), c)) {
 			if(getenv("CG_CAPTURE") && getenv("CG_CAPTURE")[0]) fail("reading the capture's shot list");
@@ -282,18 +284,18 @@ class CGProject : public BaseProject {
         std::cout << "Creating render passes, pipelines and descriptor sets\n";
         // The shadow map must exist before the descriptor sets that sample it are created
         shadows.create();
-        RP.create();
-        techniques.createPipelines(&RP, shadows.renderPass());
-		imgui.createPipelines(&RP);	// (its pipeline is re-created here after a swap-chain re-creation)
+        post.create();
+        techniques.createPipelines(post.scenePass(), shadows.renderPass());
+		imgui.createPipelines(post.finalPass());	// (its pipeline is re-created here after a swap-chain re-creation)
 		renderer.pipelinesAndDescriptorSetsInit();
 		hud.pipelinesAndDescriptorSetsInit();
-		debugLines.pipelinesAndDescriptorSetsInit(&RP);
+		debugLines.pipelinesAndDescriptorSetsInit(post.scenePass());	// depth-tested against the scene
     }
 
 	void pipelinesAndDescriptorSetsCleanup() {
 		techniques.cleanupPipelines();
 		shadows.cleanup();
-        RP.cleanup();
+        post.cleanup();
 		renderer.pipelinesAndDescriptorSetsCleanup();
 		hud.pipelinesAndDescriptorSetsCleanup();
 		debugLines.pipelinesAndDescriptorSetsCleanup();
@@ -305,14 +307,14 @@ class CGProject : public BaseProject {
 		characterSystem.cleanup();
 		techniques.destroy();
 		shadows.destroy();
-		RP.destroy();
+		post.destroy();
 		renderer.cleanup();
 		assets.cleanup();
 		hud.localCleanup();
 		imgui.cleanup();
 	}
 
-	/* Records the GPU commands of the frame: shadow map, then scene and text in the main pass.
+	/* Records the GPU commands of the frame: shadow map, scene (HDR), then the final pass with the overlays.
 	 * Only the visible objects are drawn, with one instanced draw call per group of objects
 	 * sharing the same mesh and material (prepared by renderer.update()). */
 	void recordCommandBuffer(VkCommandBuffer commandBuffer, uint32_t currentImage) {
@@ -320,15 +322,21 @@ class CGProject : public BaseProject {
         shadows.record(commandBuffer, currentImage, (int)currentFrame, renderer);
         gpuTimestamp(commandBuffer, 1);		// section 1: shadow map
 
-		RP.begin(commandBuffer, currentImage);
+		// The captures are clean images: no debug lines, text or UI
+		post.beginScene(commandBuffer, currentImage);
 		renderer.recordPass(commandBuffer, PASS_MAIN, (int)currentFrame);
-		if(!capture.active()) {		// the captures are clean images: no debug lines, text or UI
-			debugLines.draw(commandBuffer, (int)currentFrame, viewControls->getViewPrj());
+		// (The debug lines need the scene's depth: drawn here for now, their colors pass unchanged through the clamp)
+		if(!capture.active()) debugLines.draw(commandBuffer, (int)currentFrame, viewControls->getViewPrj());
+		post.endScene(commandBuffer);
+        gpuTimestamp(commandBuffer, 2);		// section 2: scene pass
+
+		post.beginFinal(commandBuffer, currentImage);	// HDR image -> display
+		if(!capture.active()) {
 			hud.draw(commandBuffer, (int)currentFrame);
 			imgui.draw(commandBuffer);
 		}
-        RP.end(commandBuffer);
-        gpuTimestamp(commandBuffer, 2);		// section 2: main pass
+		post.endFinal(commandBuffer);
+        gpuTimestamp(commandBuffer, 3);		// section 3: final pass (and overlays)
 	}
 
 	/* Game logic and data of the frame (called every frame, before recordCommandBuffer) */

@@ -7,13 +7,13 @@
 /**
  * Head-up display: the game's text on screen (view mode, interaction prompts, dialogues).
  * (The debug information, e.g. FPS and coordinates, is in the Dear ImGui debug panel: ui/DebugPanel.hpp)
- * It wraps the TextMaker, whose text is drawn inside the main render pass.
+ * It wraps the TextMaker, whose text is drawn inside the final render pass (display space, after the HDR conversion).
  *
  * Usage:
- *  init()                               in localInit (the main render pass must already be initialized)
- *  pipelinesAndDescriptorSetsInit()     after the main render pass has been created
+ *  init()                               in localInit (the final render pass must already be initialized)
+ *  pipelinesAndDescriptorSetsInit()     after the final render pass has been created
  *  update()                             every frame, with the current game state
- *  draw()                               every frame, inside the main render pass, after the scene
+ *  draw()                               every frame, inside the final render pass, after the scene image
  */
 class Hud {
 public:
