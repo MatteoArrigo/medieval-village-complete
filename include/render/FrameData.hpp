@@ -63,7 +63,7 @@ struct FrameUBO {
 	alignas(16) glm::vec4 lightColor;
 	alignas(16) glm::vec4 eyePos;
 	alignas(16) glm::vec4 debug;
-	alignas(16) glm::vec4 params;		// x: time
+	alignas(16) glm::vec4 params;		// x: time, y: emission on (1) / off (0)
 	alignas(16) glm::vec4 shadowFocus;	// xyz: point the shadow map is centered on, w: shadow distance
 	alignas(16) glm::ivec4 iparams;		// x: sun light index, y: number of point lights
 	alignas(16) glm::vec4 sky;			// x: 1 = HDR sky maps, 0 = the old 8-bit ones; y: HDR radiance scale; z: yaw (radians)

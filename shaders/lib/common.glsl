@@ -35,7 +35,7 @@ layout(set = 0, binding = 0) uniform FrameUBO {
      * If debug.x == 1.0, the terrain and buildings render only white if lit and black if in shadow
      * If debug.x == 2.0, the terrain and buildings show only the point lights illumination */
     vec4 debug;
-    vec4 params;        // x: time
+    vec4 params;        // x: time, y: 1 = emissive materials on, 0 = off (comparisons)
     vec4 shadowFocus;   // xyz: point the shadow map is centered on (the camera), w: shadow distance
     ivec4 iparams;      // x: index of the current sun light (sky / environment textures), y: number of point lights
     vec4 sky;           // x: 1 = HDR sky maps (radiance), 0 = the old 8-bit ones; y: HDR radiance scale; z: yaw (radians)

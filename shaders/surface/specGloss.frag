@@ -12,9 +12,14 @@
  *   specGlossMap  specular color = F0 (rgb) and glossiness (a)
  *   aoMap         ambient occlusion (r), scales the ambient term
  *   shadowMap     the sun's shadow map (comparison sampler)
+ *   emissiveMap   emitted color (sRGB texture: linear here); white when the material has none
  * Material parameters (see specGlossParams in TechniqueLibrary.cpp), multiplied by the textures:
  *   matF0 = (diffuseFactor.rgb, glossinessFactor), matF1 = (specularFactor.rgb, aoFactor)
  *   aoFactor is the material's response to the ambient light (0.5 = reference), times the sky's ambient color.
+ *   matF2 = (emissiveFactor.rgb, emissiveStrength), matF3.x = emissiveFollowsLight
+ *   Emission L_e = factor * strength * emissiveMap is added to the reflected light. It lights nothing: a glowing
+ *   lantern needs its point light too. With emissiveFollowsLight, it is on only while the object's point light
+ *   (userInt) is on: a lantern's glass goes dark when its light is switched off.
  */
 
 #include "../lib/common.glsl"
@@ -28,11 +33,15 @@ layout(set = 1, binding = 1) uniform sampler2D normalMap;
 layout(set = 1, binding = 2) uniform sampler2D specGlossMap;
 layout(set = 1, binding = 3) uniform sampler2D aoMap;
 layout(set = 1, binding = 4) uniform sampler2DShadow shadowMap;
+layout(set = 1, binding = 5) uniform sampler2D emissiveMap;
 
 #define DIFFUSE_FACTOR    (matF0.rgb)
 #define GLOSSINESS_FACTOR (matF0.a)
 #define SPECULAR_FACTOR   (matF1.rgb)
 #define AO_FACTOR         (matF1.a)
+#define EMISSIVE_FACTOR   (matF2.rgb)
+#define EMISSIVE_STRENGTH (matF2.a)
+#define EMISSIVE_FOLLOWS_LIGHT (matF3.x != 0.0)
 
 /* Cook-Torrance microfacet BRDF: specular D * G * F / (4 NdotV NdotL) with a normalized Blinn-Phong
  * distribution (exponent = 256 * glossiness), plus a Lambertian diffuse scaled by the light not
@@ -74,5 +83,11 @@ void main() {
     s.glossiness = specGloss.a * GLOSSINESS_FACTOR;
 
     vec3 ambient = AO_FACTOR * texture(aoMap, fragUV).r * s.diffuse * frame.ambient.rgb;
-    outColor = vec4(ambient + directLighting(s, shadow), 1.0);
+    vec3 emission = vec3(0.0);
+    if (EMISSIVE_FACTOR != vec3(0.0)) {
+        emission = EMISSIVE_FACTOR * EMISSIVE_STRENGTH * texture(emissiveMap, fragUV).rgb * frame.params.y;
+        if (EMISSIVE_FOLLOWS_LIGHT && frame.pointLightColors[userInt].rgb == vec3(0.0))
+            emission = vec3(0.0);       // its light is off
+    }
+    outColor = vec4(emission + ambient + directLighting(s, shadow), 1.0);
 }

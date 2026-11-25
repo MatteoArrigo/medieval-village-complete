@@ -95,12 +95,13 @@ void TechniqueLibrary::init(BaseProject *bp, int nSunLights, bool sampleShadingV
 		{.binding = 0, .type = TEX, .flags = FS},
 		{.binding = 1, .type = TEX, .flags = FS}
 	});
-	DescriptorSetLayout *DSLmatSpecGloss = addLayout({		// albedo, normal, specGloss, ao, shadow map
+	DescriptorSetLayout *DSLmatSpecGloss = addLayout({		// albedo, normal, specGloss, ao, shadow map, emissive
 		{.binding = 0, .type = TEX, .flags = FS},
 		{.binding = 1, .type = TEX, .flags = FS},
 		{.binding = 2, .type = TEX, .flags = FS},
 		{.binding = 3, .type = TEX, .flags = FS},
-		{.binding = 4, .type = TEX, .flags = FS}
+		{.binding = 4, .type = TEX, .flags = FS},
+		{.binding = 5, .type = TEX, .flags = FS}
 	});
 	DescriptorSetLayout *DSLmatTorches = addLayout({
 		{.binding = 0, .type = TEX, .flags = FS}
@@ -166,18 +167,25 @@ void TechniqueLibrary::init(BaseProject *bp, int nSunLights, bool sampleShadingV
 	// --------- TECHNIQUES (the registry used by the materials) ---------
 	// Specular-glossiness techniques (surface/specGloss.frag): same textures and parameters, packed as in the shader:
 	//   p[0] = (diffuseFactor.rgb, glossinessFactor), p[1] = (specularFactor.rgb, aoFactor)
+	//   p[2] = (emissiveFactor.rgb, emissiveStrength), p[3].x = emissiveFollowsLight
+	// Emission = emissiveFactor * emissiveStrength * emissive texture (white when the material has none: a factor
+	// alone makes a uniform glow); with emissiveFollowsLight it is on only while the object's light is on (see the
+	// light component's "glow")
 	auto addSpecGloss = [&](const std::string &name, bool skinned, bool twoSided = false) {
 		TechniqueDef &T = add(name, RenderQueue::Opaque, skinned ? VDchar : VDtan);
-		T.textureSlots = {"albedo", "normal", "specGloss", "ao"};
+		T.textureSlots = {"albedo", "normal", "specGloss", "ao", "emissive"};
 		T.params = {
 			{"diffuseFactor", 0, 3, {1.0f, 1.0f, 1.0f}},
 			{"glossinessFactor", 3, 1, {0.5f}},
 			{"specularFactor", 4, 3, {1.0f, 1.0f, 1.0f}},
 			{"aoFactor", 7, 1, {0.5f}},
+			{"emissiveFactor", 8, 3, {0.0f, 0.0f, 0.0f}},
+			{"emissiveStrength", 11, 1, {1.0f}},
+			{"emissiveFollowsLight", 12, 1, {0.0f}},
 		};
 		T.passes[PASS_SHADOW] = {skinned ? PshadowMapSkinned : (twoSided ? PshadowMapTwoSided : PshadowMap), {"albedo"}};
 		T.passes[PASS_MAIN] = {skinned ? PspecGlossSkinned : (twoSided ? PspecGlossTwoSided : PspecGloss),
-							   {"albedo", "normal", "specGloss", "ao", IMAGE_SHADOW_MAP}};
+							   {"albedo", "normal", "specGloss", "ao", IMAGE_SHADOW_MAP, "emissive"}};
 		T.skinned = skinned;
 		T.cullable = !skinned;		// the extent of a skinned mesh depends on the animation
 	};
@@ -235,13 +243,14 @@ void TechniqueLibrary::init(BaseProject *bp, int nSunLights, bool sampleShadingV
 	// A slot left empty by a material uses a built-in texture that means "no effect" for that kind of slot:
 	//   normal maps (normal, mainNormal, detailNormal, normal0, ...)  @flatNormal  the surface's own normal
 	//   ambient occlusion (ao, aoHighPass)                              @white       no occlusion
+	//   emission (emissive)                                             @white       the factor alone (0 by default)
 	//   anything else (albedo, specGloss, mask, ...)                    @black
 	for(TechniqueDef *T : techniques) {
 		T->slotDefaults.clear();
 		for(const std::string &slot : T->textureSlots) {
 			if(slot.find("normal") != std::string::npos || slot.find("Normal") != std::string::npos) {
 				T->slotDefaults.push_back("@flatNormal");
-			} else if(slot.rfind("ao", 0) == 0) {
+			} else if(slot.rfind("ao", 0) == 0 || slot == "emissive") {
 				T->slotDefaults.push_back("@white");
 			} else {
 				T->slotDefaults.push_back("@black");

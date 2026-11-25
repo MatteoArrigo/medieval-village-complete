@@ -166,6 +166,9 @@ void DebugPanel::lightingSection() {
 	ImGui::Checkbox("Sun and ambient from the sky", &settings.skyLighting);
 	helpMarker("The sun's direction, color and intensity and the ambient light derived from the HDR sky map\n"
 			   "(measured at start-up). Off: the original hand-set sun lights and constant ambient.");
+	ImGui::Checkbox("Emissive materials", &settings.emissive);
+	helpMarker("Light emitted by the materials themselves: the statue's glow, the lanterns' glass (only while\n"
+			   "their light is on). It lights nothing else: the lanterns have their point lights for that.");
 	if(settings.skyLighting && ctx.sun->isCalibrated()) {
 		const SkyMeasurement &m = ctx.sun->getMeasurement();
 		const glm::vec3 amb = ctx.sun->getAmbient();

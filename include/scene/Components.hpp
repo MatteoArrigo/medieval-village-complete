@@ -65,6 +65,7 @@ struct LightComponent {
 	glm::vec3 offset = glm::vec3(0.0f);
 	bool flicker = false;
 	bool nightAuto = false;
+	std::string glow;		// entity whose emissive surfaces follow this light (on/off), e.g. a lantern's glass
 	int index = -1;			// index in the point light arrays of the shaders (assigned by the LightSystem)
 };
 

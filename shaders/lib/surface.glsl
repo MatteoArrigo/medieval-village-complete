@@ -27,6 +27,8 @@ layout(location = 4) SURFACE_IO vec4 fragPosLightSpace;  // clip space of the su
 layout(location = 5) flat SURFACE_IO vec4 matF0;         // material parameters p[0] (meaning: see the technique)
 layout(location = 6) flat SURFACE_IO vec4 matF1;         // material parameters p[1]
 layout(location = 7) flat SURFACE_IO int userInt;        // user integer of the object (e.g. index of a torch)
+layout(location = 8) flat SURFACE_IO vec4 matF2;         // material parameters p[2]
+layout(location = 9) flat SURFACE_IO vec4 matF3;         // material parameters p[3]
 
 #ifdef SURFACE_VERTEX
 /* Writes gl_Position and all the outputs from the vertex in world space.
@@ -42,6 +44,8 @@ void emitSurface(ObjectData obj, vec4 worldPos, vec3 worldNorm, vec3 worldTan, f
     MaterialData mat = materials[obj.i0.w];
     matF0 = mat.p[0];
     matF1 = mat.p[1];
+    matF2 = mat.p[2];
+    matF3 = mat.p[3];
     userInt = obj.i0.z;
 }
 #endif

@@ -268,6 +268,9 @@ class CGProject : public BaseProject {
 		capture.addSetting("skyLighting", {
 			[this]() { return Capture::json(debugPanel.settings.skyLighting); },
 			[this](const Capture::json &v) { debugPanel.settings.skyLighting = v.get<bool>(); }});
+		capture.addSetting("emissive", {
+			[this]() { return Capture::json(debugPanel.settings.emissive); },
+			[this](const Capture::json &v) { debugPanel.settings.emissive = v.get<bool>(); }});
 		capture.addSetting("hdrSky", {
 			[this]() { return Capture::json(debugPanel.settings.hdrSky); },
 			[this](const Capture::json &v) { debugPanel.settings.hdrSky = v.get<bool>(); }});
@@ -472,7 +475,7 @@ class CGProject : public BaseProject {
         	post.karisResolve = s.karisResolve;
         	post.frameIndex = (uint32_t)frameCounter;
         }
-        frameUbo.params = glm::vec4(time, 0.0f, 0.0f, 0.0f);
+        frameUbo.params = glm::vec4(time, debugPanel.settings.emissive ? 1.0f : 0.0f, 0.0f, 0.0f);
         frameUbo.shadowFocus = glm::vec4(shadowFocus, SunLightManager::SHADOW_DISTANCE);
         frameUbo.iparams.x = sunLightManager.getIndex();
         {

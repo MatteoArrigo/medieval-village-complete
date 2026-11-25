@@ -22,7 +22,7 @@ The other sections (`assetfiles`, `textures`, `materials`, `models`) are describ
  "translate": [-13.47, 5.71, -10.46], "eulerAngles": [-26.4, 76.8, -3.0],
  "active": false,
  "render": {"model": "prop_torch_01-00"},
- "light": {"color": [5.0, 0.4, 0.3], "flicker": true, "nightAuto": true},
+ "light": {"color": [3.5, 1.4, 0.35], "flicker": true, "nightAuto": true},
  "interactable": {"label": "torch"}}
 ```
 
@@ -124,15 +124,16 @@ A **piece** is a group of triangles connected by shared vertices. The models of 
 A point light, lit while the entity is `active`.
 
 ```json
-"light": {"color": [5.0, 0.4, 0.3], "offset": [0.179, 0.393, -0.129], "flicker": true, "nightAuto": true}
+"light": {"color": [3.5, 1.4, 0.35], "offset": [0.179, 0.393, -0.129], "flicker": true, "nightAuto": true}
 ```
 
 | Field | Type | Default | Meaning |
 |---|---|---|---|
-| `color` | vec3 | `[1,1,1]` | Linear RGB intensity. Values above 1 are allowed and make the light brighter (the torches use `[5.0, 0.4, 0.3]`). |
+| `color` | vec3 | `[1,1,1]` | Linear RGB intensity. Values above 1 are allowed and make the light brighter (the torches use `[3.5, 1.4, 0.35]`). |
 | `offset` | vec3 | `[0,0,0]` | Light position = entity position + `offset`, in **world** axes: the offset is not rotated or scaled with the entity. |
 | `flicker` | bool | `false` | Slow flicker: red + `0.1·sin(1.5t + i)`, green + `0.15·cos(0.8t + i)`, where *i* is the light's index, so each light has a different phase. |
 | `nightAuto` | bool | `false` | The entity is set **active** when night starts and **inactive** when day starts. In between, the player can still toggle it. |
+| `glow` | string | — | Id of an entity whose emissive materials with `emissiveFollowsLight` glow only while this light is on (a lantern's glass, when the light is a separate entity placed on the lantern). |
 
 - At most **64** lights in the whole scene (`MAX_POINT_LIGHTS` in `render/FrameData.hpp` and `shaders/lib/common.glsl`). Every lit fragment loops over all the active lights: at night, with ~40 lights on, the main pass costs about 1.8 ms more. **Error:** `too many point lights`.
 - An inactive light is sent to the shaders as black, and they skip it.

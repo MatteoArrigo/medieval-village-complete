@@ -47,6 +47,11 @@
    "id": "sc_astravyne_material_0_normal",
    "texture": "assets/models/showcase/astravyne/textures/sc_astravyne_material_0_normal.jpg",
    "format": "D"
+  },
+  {
+   "id": "sc_astravyne_material_0_emissive",
+   "texture": "assets/models/showcase/astravyne/textures/sc_astravyne_material_0_emissive.jpg",
+   "format": "C"
   }
  ],
  "materials": [
@@ -56,10 +61,17 @@
    "textures": {
     "albedo": "sc_astravyne_material_0_albedo",
     "specGloss": "sc_astravyne_material_0_specGloss",
-    "normal": "sc_astravyne_material_0_normal"
+    "normal": "sc_astravyne_material_0_normal",
+    "emissive": "sc_astravyne_material_0_emissive"
    },
    "params": {
-    "aoFactor": 0.55
+    "aoFactor": 0.55,
+    "emissiveFactor": [
+     1,
+     1,
+     1
+    ],
+    "emissiveStrength": 1
    }
   }
  ],
