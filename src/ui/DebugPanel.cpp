@@ -162,14 +162,11 @@ void DebugPanel::lightingSection() {
 	helpMarker("Also key 0 (next sun). The torches switch on at night.");
 	ImGui::Checkbox("HDR sky", &settings.hdrSky);
 	helpMarker("The sky and its reflection on the water from HDR radiance maps (Poly Haven .hdr),\n"
-			   "with the real brightness of the sun. Off: the old 8-bit photographs.");
-	ImGui::Checkbox("Sun and ambient from the sky", &settings.skyLighting);
-	helpMarker("The sun's direction, color and intensity and the ambient light derived from the HDR sky map\n"
-			   "(measured at start-up). Off: the original hand-set sun lights and constant ambient.");
+			   "with the real brightness of the sun. Off: their 8-bit versions (tone-mapped images), for comparisons.");
 	ImGui::Checkbox("Emissive materials", &settings.emissive);
 	helpMarker("Light emitted by the materials themselves: the statue's glow, the lanterns' glass (only while\n"
 			   "their light is on). It lights nothing else: the lanterns have their point lights for that.");
-	if(settings.skyLighting && ctx.sun->isCalibrated()) {
+	if(ctx.sun->isCalibrated()) {
 		const SkyMeasurement &m = ctx.sun->getMeasurement();
 		const glm::vec3 amb = ctx.sun->getAmbient();
 		const glm::vec4 col = ctx.sun->getColor();

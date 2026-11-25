@@ -77,8 +77,8 @@ private:
  *    map's, and the sky is turned around the vertical axis to bring the map's sun there
  *  - the sun's color (the map's disc) and illuminance
  *  - the ambient light: the sky's illuminance on the ground (a constant stand-in for image-based lighting)
- * With setSkyLighting(false), or before calibrate(), the lights are the original hand-set ones (constant
- * ambient, skies matched to the old 8-bit photographs).
+ * The hand-set lights (lights) are the presets' definitions: their azimuth always, their elevation and color
+ * where the sun does not come from the map. Before calibrate() they are used as they are.
  */
 class SunLightManager {
 public:
@@ -175,15 +175,6 @@ public:
     bool isCalibrated() const { return !skyLights.empty(); }
     /** Default exposure of the i-th light, in EV */
     static float defaultExposureEV(int i) { return i >= 0 && i < 4 ? CALIBRATION[i].exposureEV : 0.0f; }
-    /** True when the calibrated lights are in use */
-    bool isSkyLit() const { return usingSky(); }
-    /** Sky lighting (calibrated lights) on or off (the original lights) */
-    void setSkyLighting(bool on) {
-        if(on != skyLighting) {
-            skyLighting = on;
-            boxIndex = -1;
-        }
-    }
 
     /**
      * Changes the current light to the next one in the vector, in circular fashion.
@@ -208,8 +199,8 @@ public:
 
     const glm::vec3& getDirection() const { return current().getDirection(); }
     const glm::vec4& getColor() const { return current().getColor(); }
-    /** Ambient light (rgb): multiplies the materials' ambient term. 1 with the original lights */
-    glm::vec3 getAmbient() const { return usingSky() ? ambients[index] : glm::vec3(1.0f); }
+    /** Ambient light (rgb): multiplies the materials' ambient term (1 before calibrate()) */
+    glm::vec3 getAmbient() const { return isCalibrated() ? ambients[index] : glm::vec3(1.0f); }
     /** The measurement of the current light's HDR sky (valid only after calibrate()) */
     const SkyMeasurement &getMeasurement() const { static const SkyMeasurement none; return isCalibrated() ? measurements[index] : none; }
     const glm::mat4& getLightVP() const { return lightVP; }
@@ -220,7 +211,7 @@ public:
         float scale;
         float yawDeg;
     };
-    const Sky &getSky() const { return usingSky() ? calibratedSkies[index] : skies[index]; }
+    const Sky &getSky() const { static const Sky none{1.0f, 0.0f}; return isCalibrated() ? calibratedSkies[index] : none; }
     const int getIndex() const { return index; }
     const int getNumLights() const { return lights.size(); }
     /** Changes whenever getLightVP() changes (other light, or box re-centered): the static shadows must be redrawn */
@@ -270,22 +261,11 @@ private:
     };
     static constexpr bool NIGHT[4] = {false, false, false, true};
 
-    bool skyLighting = true;
     std::vector<SunLight> skyLights;			// the calibrated lights (empty before calibrate())
     std::vector<Sky> calibratedSkies;
     std::vector<glm::vec3> ambients;
     std::vector<SkyMeasurement> measurements;
-    bool usingSky() const { return skyLighting && isCalibrated(); }
-    const SunLight &current() const { return usingSky() ? skyLights[index] : lights[index]; }
-
-    /** HDR skies of the original lights: scales chosen so that each map's median brightness matches the old
-     *  8-bit sky of the same light */
-    const std::vector<Sky> skies{
-        {1.8f, 0.0f},       // day
-        {0.4f, 0.0f},       // sunset
-        {0.085f, 0.0f},     // night with moonlight
-        {0.05f, 0.0f}       // night full dark
-    };
+    const SunLight &current() const { return isCalibrated() ? skyLights[index] : lights[index]; }
     /** Current shadow box: center in light space, and the light it was computed for (-1: none yet) */
     glm::vec3 boxCenter{0.0f};
     int boxIndex = -1;

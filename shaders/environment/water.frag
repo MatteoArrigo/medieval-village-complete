@@ -88,12 +88,9 @@ void main() {
 
     // ---- Final color computation ----
 
-    // The water's own color, lit: with the sky lighting by the sun and the sky (a Lambertian body color: albedo / pi
-    // times the illuminance; frame.ambient is E_sky / (0.5 pi)), with the original lights by N.L only (its brightness
-    // did not depend on the sun's intensity, so the water glowed at night)
-    vec3 body = frame.ambient.w > 0.0
-        ? mainDiffColor * (frame.lightColor.rgb * diffuse / PI + 0.5 * frame.ambient.rgb)
-        : mainDiffColor * diffuse;
+    // The water's own color, lit by the sun and the sky: a Lambertian body color, albedo / pi times the illuminance
+    // (frame.ambient is E_sky / (0.5 pi))
+    vec3 body = mainDiffColor * (frame.lightColor.rgb * diffuse / PI + 0.5 * frame.ambient.rgb);
     vec3 finalColor = mix(body + specular, reflectionColor, fresnel);
     float alpha = mix(0.3, 0.9, fresnel); // more transparent at grazing angles
     outColor = vec4(finalColor, alpha);

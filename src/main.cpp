@@ -265,9 +265,6 @@ class CGProject : public BaseProject {
 		capture.addSetting("lightingView", {
 			[this]() { return Capture::json(debugPanel.settings.lightingView); },
 			[this](const Capture::json &v) { debugPanel.settings.lightingView = v.get<int>(); }});
-		capture.addSetting("skyLighting", {
-			[this]() { return Capture::json(debugPanel.settings.skyLighting); },
-			[this](const Capture::json &v) { debugPanel.settings.skyLighting = v.get<bool>(); }});
 		capture.addSetting("emissive", {
 			[this]() { return Capture::json(debugPanel.settings.emissive); },
 			[this](const Capture::json &v) { debugPanel.settings.emissive = v.get<bool>(); }});
@@ -451,7 +448,6 @@ class CGProject : public BaseProject {
         const glm::mat4 &viewPrj = viewControls->getViewPrj();
         // The shadow box follows the (culling) camera: every point closer than SHADOW_DISTANCE has shadows
         const glm::vec3 &shadowFocus = viewControls->getShadowFocus();
-        sunLightManager.setSkyLighting(debugPanel.settings.skyLighting);
         sunLightManager.update(shadowFocus, ShadowRenderer::SIZE);
         const glm::mat4 &lightVP = sunLightManager.getLightVP();
         frameUbo.viewProj = viewPrj;
@@ -486,7 +482,7 @@ class CGProject : public BaseProject {
         {
         	const SunLightManager::Sky &sky = sunLightManager.getSky();
         	frameUbo.sky = glm::vec4(debugPanel.settings.hdrSky ? 1.0f : 0.0f, sky.scale, glm::radians(sky.yawDeg), 0.0f);
-        	frameUbo.ambient = glm::vec4(sunLightManager.getAmbient(), sunLightManager.isSkyLit() ? 1.0f : 0.0f);
+        	frameUbo.ambient = glm::vec4(sunLightManager.getAmbient(), 0.0f);
         }
         lights.fill(world, frameUbo, time);
 
