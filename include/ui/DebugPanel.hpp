@@ -31,6 +31,7 @@ struct DebugSettings {
 	float whitePoint = 4.0f;
 	bool agxPunchy = true;
 	bool dither = true;					// PostProcess::dither
+	bool karisResolve = true;			// PostProcess::karisResolve
 };
 
 /**

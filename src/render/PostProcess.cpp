@@ -161,7 +161,8 @@ void PostProcess::init(BaseProject *bp) {
 	DSLfinal.init(bp, {
 		{0, VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, VK_SHADER_STAGE_FRAGMENT_BIT, 1}		// resolved color
 	});
-	Presolve.init(bp, &VDnone, "shaders/post/fullscreen.vert.spv", "shaders/post/resolve.frag.spv", {&DSLresolve});
+	Presolve.init(bp, &VDnone, "shaders/post/fullscreen.vert.spv", "shaders/post/resolve.frag.spv", {&DSLresolve},
+				  {{.stageFlags = VK_SHADER_STAGE_FRAGMENT_BIT, .offset = 0, .size = sizeof(ResolvePushConstants)}});
 	Pfinal.init(bp, &VDnone, "shaders/post/fullscreen.vert.spv", "shaders/post/final.frag.spv", {&DSLfinal},
 				{{.stageFlags = VK_SHADER_STAGE_FRAGMENT_BIT, .offset = 0, .size = sizeof(FinalPushConstants)}});
 	for(Pipeline *P : {&Presolve, &Pfinal}) {
@@ -224,6 +225,8 @@ void PostProcess::drawFullscreen(VkCommandBuffer cb, Pipeline &P, VkDescriptorSe
 
 void PostProcess::resolve(VkCommandBuffer cb, uint32_t currentImage) {
 	RPresolve.begin(cb, currentImage);
+	ResolvePushConstants pc{.karis = karisResolve ? 1 : 0, .exposure = exp2f(toneMapping.exposureEV)};
+	vkCmdPushConstants(cb, Presolve.pipelineLayout, VK_SHADER_STAGE_FRAGMENT_BIT, 0, sizeof(pc), &pc);
 	drawFullscreen(cb, Presolve, DSresolve);
 	RPresolve.end(cb);
 }

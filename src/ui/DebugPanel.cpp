@@ -272,6 +272,10 @@ void DebugPanel::toneMappingSection() {
 		ImGui::SliderFloat("Mix", &settings.toneMapMix, 0.0f, 1.0f, "%.2f");
 	}
 
+	ImGui::Checkbox("Karis-weighted MSAA resolve", &settings.karisResolve);
+	helpMarker("Averages the MSAA samples weighted by 1 / (1 + brightness) of their exposed value, so that edges\n"
+			   "against bright areas (the sky, fires) keep their antialiasing after tone mapping.\n"
+			   "Off: plain average, which lets the bright side dominate the edge pixels.");
 	ImGui::Checkbox("Dithering", &settings.dither);
 	helpMarker("Adds noise of about one 8-bit step before the output is quantized: the steps (banding) of\n"
 			   "smooth dark gradients, such as the night sky, turn into an invisible fine grain.");

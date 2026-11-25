@@ -9,8 +9,8 @@
  *   scene pass    the scene (lit surfaces, sky, water) into R16G16B16A16_SFLOAT color + depth, with MSAA.
  *                 Both multisampled images are stored for the resolve pass.
  *   resolve pass  a fullscreen triangle reads every sample (texelFetch on sampler2DMS) and writes:
- *                  - the single-sample HDR color: the average of the samples (the same as the hardware
- *                    resolve; a shader resolve makes the tone-mapped weighting of Karis 2013 possible later)
+ *                  - the single-sample HDR color: the average of the samples, either plain (as the hardware
+ *                    resolve) or weighted as in Karis 2013 (karisResolve, see shaders/post/resolve.frag)
  *                  - the single-sample depth (gl_FragDepth = sample 0), for the debug lines of the final pass
  *   final pass    a fullscreen triangle reads the HDR image and writes display values into the sRGB swap
  *                 chain. The resolved depth is bound READ-ONLY, so the overlays drawn after the triangle can be
@@ -61,6 +61,9 @@ public:
 		bool agxPunchy = false;					// AgX: the "Punchy" look (more contrast and saturation)
 	};
 	ToneMapping toneMapping;
+	/** MSAA resolve: samples weighted by 1 / (1 + max channel) of their exposed value (Karis 2013), so that edges
+	 *  between very bright and dark areas keep their antialiasing after tone mapping; false: plain average */
+	bool karisResolve = true;
 	/** Dithering of the 8-bit output (hides the banding of smooth dark gradients) */
 	bool dither = true;
 	/** Frame number: seeds the dithering noise (deterministic in capture mode, where the frames are fixed) */
@@ -100,6 +103,10 @@ private:
 	/* Fullscreen triangle with its descriptor set (the passes' single input set) */
 	static void drawFullscreen(VkCommandBuffer cb, Pipeline &P, VkDescriptorSet ds);
 
+	struct ResolvePushConstants {
+		int karis;
+		float exposure;			// 2^EV: the weights are computed on the exposed values
+	};
 	/* The final pass's parameters: scalars only, in the same order as the push_constant block of final.frag */
 	struct FinalPushConstants {
 		int view;

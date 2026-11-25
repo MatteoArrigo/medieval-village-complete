@@ -294,6 +294,9 @@ class CGProject : public BaseProject {
 		capture.addSetting("agxPunchy", {
 			[this]() { return Capture::json(debugPanel.settings.agxPunchy); },
 			[this](const Capture::json &v) { debugPanel.settings.agxPunchy = v.get<bool>(); }});
+		capture.addSetting("karisResolve", {
+			[this]() { return Capture::json(debugPanel.settings.karisResolve); },
+			[this](const Capture::json &v) { debugPanel.settings.karisResolve = v.get<bool>(); }});
 		capture.addSetting("dither", {
 			[this]() { return Capture::json(debugPanel.settings.dither); },
 			[this](const Capture::json &v) { debugPanel.settings.dither = v.get<bool>(); }});
@@ -466,6 +469,7 @@ class CGProject : public BaseProject {
         		.agxPunchy  = s.agxPunchy
         	};
         	post.dither = s.dither;
+        	post.karisResolve = s.karisResolve;
         	post.frameIndex = (uint32_t)frameCounter;
         }
         frameUbo.params = glm::vec4(time, 0.0f, 0.0f, 0.0f);
