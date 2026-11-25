@@ -59,11 +59,13 @@ struct FrameUBO {
 	alignas(16) glm::mat4 viewProj;
 	alignas(16) glm::mat4 lightVP;
 	alignas(16) glm::mat4 skyMVP;
+	// Light values (sun color, ambient, point light colors, sky scale) are photometric (lux, candela, nits), times
+	// the pre-exposure (params.z): see Environment and main.cpp
 	alignas(16) glm::vec4 lightDir;
 	alignas(16) glm::vec4 lightColor;
 	alignas(16) glm::vec4 eyePos;
 	alignas(16) glm::vec4 debug;
-	alignas(16) glm::vec4 params;		// x: time, y: emission on (1) / off (0)
+	alignas(16) glm::vec4 params;		// x: time, y: emission on (1) / off (0), z: pre-exposure multiplier
 	alignas(16) glm::vec4 shadowFocus;	// xyz: point the shadow map is centered on, w: shadow distance
 	alignas(16) glm::ivec4 iparams;		// x: sun light index, y: number of point lights
 	alignas(16) glm::vec4 sky;			// x: 1 = HDR sky maps, 0 = the old 8-bit ones; y: HDR radiance scale; z: yaw (radians)

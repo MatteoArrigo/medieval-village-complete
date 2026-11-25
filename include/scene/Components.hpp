@@ -57,11 +57,13 @@ struct ColliderComponent {
 	ColliderShape shape = ColliderShape::Mesh;
 };
 
-/* "light": {"color": [r,g,b], "offset": [x,y,z], "flicker": bool, "nightAuto": bool}
- * A point light at the entity position + offset, lit while the entity is active.
+/* "light": {"color": [r,g,b], "intensity": cd, "offset": [x,y,z], "flicker": bool, "nightAuto": bool}
+ * A point light at the entity position + offset, lit while the entity is active: luminous intensity in candela,
+ * color as a linear chromaticity (normalized to luminance 1 at load).
  * nightAuto: switched on/off automatically when the night starts/ends. */
 struct LightComponent {
-	glm::vec3 color = glm::vec3(1.0f);
+	glm::vec3 color = glm::vec3(1.0f);		// luminance 1
+	float intensity = 1.0f;					// candela
 	glm::vec3 offset = glm::vec3(0.0f);
 	bool flicker = false;
 	bool nightAuto = false;

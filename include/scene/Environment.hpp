@@ -16,7 +16,7 @@ class AssetLibrary;
 struct Sun {
 	float azimuthDeg = 0.0f;
 	float elevationDeg = 90.0f;
-	glm::vec3 color{0.0f};			// rgb illuminance on a surface facing the sun
+	glm::vec3 color{0.0f};			// rgb illuminance in lux on a surface facing the sun
 
 	/** Its frame: a rotation whose +z axis points towards the sun (the light looks along -z; for the shadow map) */
 	glm::mat4 frame() const {
@@ -32,11 +32,17 @@ struct Sun {
  * entry each (see docs/scene-reference.md). An environment is an HDR sky map, the sun derived from it, the ambient
  * light, and a default exposure; one is current at a time.
  *
+ * UNITS (photometric, physical): illuminance in lux, luminance in cd/m^2 (nits), the point lights' intensity in
+ * candela (scene.json "light"), emission in nits (the materials' emissiveStrength). Colors are linear Rec. 709
+ * chromaticities normalized to luminance 1, times one of these magnitudes. The exposure is a camera's EV100
+ * (higher = darker), applied as a PRE-EXPOSURE: the multiplier exposure(EV100) is folded into every light, the sky
+ * and every emission before shading, so the half-float render target holds values around 1 whether the scene is
+ * lit by 100000 lux or by 0.002 (see main.cpp, updateUniformBuffer).
+ *
  * load() MEASURES each sky map (measureSky: its sun disc's direction and illuminance, the sky's illuminance on the
- * ground) and derives, in relative units (docs/improvements/01.hdr/03, section 3.3: the absolute scale is
- * arbitrary, each environment's exposure adapts to it):
- *  - the scale of the map's radiance (each map has its own exposure): from the target sky illuminance
- *    ("skyIlluminance"), or else from the target sun illuminance
+ * ground) and derives:
+ *  - the scale that turns the map's pixels into luminance in nits (each map has its own arbitrary exposure): from
+ *    the entry's sky illuminance in lux ("skyIlluminance"), or else from its sun's illuminance in lux
  *  - the sun: it keeps the entry's azimuth (the composition of the shots); with "fromSky" its elevation and color
  *    are the map's disc's, and the sky is turned around the vertical axis to bring the map's sun to that azimuth
  *  - the ambient light: the sky's illuminance on the ground (a constant stand-in for image-based lighting): a
@@ -54,7 +60,11 @@ public:
 
 	int count() const { return (int)envs.size(); }
 	const std::string &name(int i) const { return envs[i].name; }
-	float defaultExposureEV(int i) const { return envs[i].exposureEV; }
+	float defaultEV100(int i) const { return envs[i].ev100; }
+
+	/** The pre-exposure multiplier of a camera exposure EV100: 1 / (1.2 * 2^EV100), i.e. the luminance that
+	 *  saturates the sensor (ISO 12232, Lagarde and de Rousiers 2014) becomes 1 */
+	static float exposure(float ev100) { return 1.0f / (1.2f * std::exp2(ev100)); }
 
 	void select(int i) { if(i >= 0 && i < count()) current = i; }
 	int index() const { return current; }
@@ -62,10 +72,10 @@ public:
 	/** At night the "nightAuto" lights (torches, lanterns) are on */
 	bool isNight() const { return envs[current].night; }
 	const Sun &sun() const { return envs[current].sun; }
-	/** Radiance scale of the current sky map, and its rotation around the vertical axis (degrees) */
+	/** Scale from the current sky map's pixels to nits, and its rotation around the vertical axis (degrees) */
 	float skyScale() const { return envs[current].skyScale; }
 	float skyYawDeg() const { return envs[current].skyYawDeg; }
-	/** Ambient light (rgb): the sky's illuminance on the ground, E_sky */
+	/** Ambient light (rgb): the sky's illuminance on the ground, E_sky, in lux */
 	const glm::vec3 &ambient() const { return envs[current].ambient; }
 	/** The measurement of the current sky map */
 	const SkyMeasurement &measurement() const { return envs[current].measurement; }
@@ -82,7 +92,7 @@ private:
 		Sun sun;
 		float skyScale = 1.0f, skyYawDeg = 0.0f;
 		glm::vec3 ambient{0.0f};
-		float exposureEV = 0.0f;
+		float ev100 = 0.0f;
 		bool night = false;
 		SkyMeasurement measurement;
 	};

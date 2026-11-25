@@ -93,7 +93,7 @@
      0.62,
      0.28
     ],
-    "emissiveStrength": 6.0,
+    "emissiveStrength": 400,
     "emissiveFollowsLight": 1.0
    }
   }

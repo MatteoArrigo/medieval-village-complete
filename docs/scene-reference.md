@@ -124,19 +124,21 @@ A **piece** is a group of triangles connected by shared vertices. The models of 
 A point light, lit while the entity is `active`.
 
 ```json
-"light": {"color": [3.5, 1.4, 0.35], "offset": [0.179, 0.393, -0.129], "flicker": true, "nightAuto": true}
+"light": {"color": [1, 0.45, 0.13], "intensity": 60, "offset": [0.179, 0.393, -0.129], "flicker": true, "nightAuto": true}
 ```
 
 | Field | Type | Default | Meaning |
 |---|---|---|---|
-| `color` | vec3 | `[1,1,1]` | Linear RGB intensity. Values above 1 are allowed and make the light brighter (the torches use `[3.5, 1.4, 0.35]`). |
+| `color` | vec3 | `[1,1,1]` | Linear Rec. 709 chromaticity: normalized to luminance 1 at load (only the ratios matter). A flame is `[1, 0.45, 0.13]` (~1900 K), an oil lamp `[1, 0.53, 0.2]` (~2200 K). **Error:** a color with no luminance. |
+| `intensity` | number | `1` | Luminous intensity in **candela**. The scene's values are flame luminance (~5000 nits) times the visible flame area: wall torch 60, yard torch 150, lantern 10, cooking fire and hearth 1000, bonfire 3000. |
 | `offset` | vec3 | `[0,0,0]` | Light position = entity position + `offset`, in **world** axes: the offset is not rotated or scaled with the entity. |
-| `flicker` | bool | `false` | Slow flicker: red + `0.1·sin(1.5t + i)`, green + `0.15·cos(0.8t + i)`, where *i* is the light's index, so each light has a different phase. |
+| `flicker` | bool | `false` | Slow flicker, relative to the intensity: × `(1 + 0.06·sin(1.5t + i))`, and the green channel × `(1 + 0.05·cos(0.8t + i))`, where *i* is the light's index, so each light has a different phase. |
 | `nightAuto` | bool | `false` | The entity is set **active** when night starts and **inactive** when day starts. In between, the player can still toggle it. |
 
 - At most **64** lights in the whole scene (`MAX_POINT_LIGHTS` in `render/FrameData.hpp` and `shaders/lib/common.glsl`). Every lit fragment loops over all the active lights: at night, with ~40 lights on, the main pass costs about 1.8 ms more. **Error:** `too many point lights`.
 - An inactive light is sent to the shaders as black, and they skip it.
 - The light's position is updated every frame, so a light on a moving entity follows it.
+- The meshes of the light's entity receive its index: a torch's flame (technique `Torches`) and a lantern's glass (`emissiveFollowsLight`) glow only while the light is on.
 
 ### 2.4 `interactable`
 
@@ -252,12 +254,14 @@ It has **no fields**: write `{}`. Any key is an error (`player: unknown key …`
 
 ## 2b. The `environments` section
 
-The times of day (selected in the debug panel, key 0, and by the capture shots' `"sun"` index, in this order). Each one is an HDR sky map, a sun derived from it, the ambient light and a default exposure. At start-up every map is **measured** (`measureSky`, `src/render/SkyMeasure.cpp`): its sun disc's direction and illuminance, and the sky's illuminance on the ground. The lights are derived from these measurements in relative units (`src/scene/Environment.cpp`).
+The times of day (selected in the debug panel, key 0, and by the capture shots' `"sun"` index, in this order). Each one is an HDR sky map, a sun derived from it, the ambient light and a default exposure. At start-up every map is **measured** (`measureSky`, `src/render/SkyMeasure.cpp`): its sun disc's direction and illuminance, and the sky's illuminance on the ground. The lights are derived from these measurements (`src/scene/Environment.cpp`).
+
+**Units.** The whole scene is in photometric units: illuminance in **lux**, luminance in **nits** (cd/m²), the point lights in **candela**, emission in nits (`emissiveStrength`, the torches' flame `luminance`). The exposure is a camera's **EV100**, applied as a pre-exposure: the lights, the sky and the emission are multiplied by `1 / (1.2 · 2^EV100)` before shading, so that the half-float render target holds values around 1 at any light level.
 
 ```json
 "environments": [
-  {"name": "Day", "sky": "hdr_day", "sky8bit": "day", "sun": {"fromSky": true, "azimuth": 10, "illuminance": 3.0}, "exposureEV": 0.0},
-  {"name": "Dark night", "sky": "hdr_night2", "sky8bit": "night2", "sun": {"azimuth": -90, "elevation": 1}, "skyIlluminance": 0.04, "exposureEV": 2.0, "night": true}
+  {"name": "Day", "sky": "hdr_day", "sky8bit": "day", "sun": {"fromSky": true, "azimuth": 10, "illuminance": 100000}, "ev100": 15.0},
+  {"name": "Dark night", "sky": "hdr_night2", "sky8bit": "night2", "skyIlluminance": 0.002, "ev100": 5.0, "night": true}
 ]
 ```
 
@@ -267,15 +271,17 @@ The times of day (selected in the debug panel, key 0, and by the capture shots' 
 | `sky` | texture id | *required* | The HDR sky map (a texture of format `H`, an equirectangular radiance map). Drawn as the sky and reflected by the water. |
 | `sky8bit` | texture id | the HDR map | An 8-bit version of the same sky, shown instead when the debug panel's "HDR sky" is off (comparisons). |
 | `sun.azimuth` | degrees | `0` | Where the sun is around the vertical axis: the angle of the direction towards it, `atan2(x, z)` (0 = towards +z, 90 = towards +x). Always the entry's: the shots keep their composition. |
-| `sun.fromSky` | bool | `false` | The sun's **elevation and color** are the map's sun disc's, and the sky is turned around the vertical axis to bring that disc to `azimuth`. |
+| `sun.fromSky` | bool | `false` | The sun's (or the moon's) **elevation and color** are the map's brightest disc's, and the sky is turned around the vertical axis to bring that disc to `azimuth`. |
 | `sun.elevation` | degrees | `90` | Above the horizon (without `fromSky`). |
-| `sun.color` | vec3 | `[1,1,1]` | Its tint (without `fromSky`), normalized to luminance 1. |
-| `sun.illuminance` | number | `0` | Illuminance of the sun light on a surface facing it (its luminance). `0`: no sun light (its direction still orients the shadow map). |
-| `skyIlluminance` | number | — | Target illuminance of the sky on the ground: sets the map's radiance scale. **Required**, unless the sun comes from the sky with an illuminance: then the scale makes the map's sun match it, and the sky keeps its measured ratio to it. |
-| `exposureEV` | number | `0` | The default exposure (the debug panel's starting value): the image is multiplied by 2^EV. |
+| `sun.color` | vec3 | `[1,1,1]` | Its chromaticity (without `fromSky`), normalized to luminance 1. |
+| `sun.illuminance` | lux | `0` | Illuminance on a surface facing the sun. `0`: no sun light. |
+| `skyIlluminance` | lux | — | The sky's illuminance on the ground: sets the scale from the map's pixels to nits. **Required**, unless the sun comes from the sky with an illuminance: then the scale makes the map's sun match it, and the sky keeps its measured ratio to it. |
+| `ev100` | EV | `0` | The default exposure (the debug panel's starting value), as on a light meter: **higher = darker**. Sunny day ~15, sunset ~9, a fire-lit room ~5–7, moonlight ~−1 to −3. |
 | `night` | bool | `false` | The `nightAuto` lights (torches, lanterns) are on. |
 
-- The **ambient light** of an environment is its sky's illuminance: a material with the reference ambient factor 0.5 reflects `albedo · E_sky / π`.
+The scene's values come from reference light levels: a clear day's sun ~100,000 lux; at sunset the sky ~1000 lux and a clear sky's sun 2° above the horizon ~3000 lux (the sunset map's own sun is hazier); a full moon 0.25 lux; a moonless sky (starlight and airglow) ~0.002 lux.
+
+- The **ambient light** of an environment is its sky's illuminance: a material reflects `albedo · aoFactor · ao map · E_sky / π` of it.
 - At most **8** environments (`Environment::MAX`, `MAX_ENVIRONMENTS` in `shaders/lib/common.glsl`): their maps are bound as arrays in the frame's descriptor set. **Errors:** an empty list, more than 8, an unknown or non-HDR `sky`, an unknown `sky8bit`, a missing `skyIlluminance`, unknown keys.
 
 ## 3. Quick checklist

@@ -37,7 +37,7 @@ layout(set = 0, binding = 0) uniform FrameUBO {
      * If debug.x == 1.0, the terrain and buildings render only white if lit and black if in shadow
      * If debug.x == 2.0, the terrain and buildings show only the point lights illumination */
     vec4 debug;
-    vec4 params;        // x: time, y: 1 = emissive materials on, 0 = off (comparisons)
+    vec4 params;        // x: time, y: 1 = emissive materials on, 0 = off (comparisons), z: pre-exposure (EXPOSURE)
     vec4 shadowFocus;   // xyz: point the shadow map is centered on (the camera), w: shadow distance
     ivec4 iparams;      // x: index of the current environment (its sky map), y: number of point lights
     vec4 sky;           // x: 1 = HDR sky maps (radiance), 0 = the old 8-bit ones; y: HDR radiance scale; z: yaw (radians)
@@ -80,6 +80,11 @@ layout(std430, set = 0, binding = 4) readonly buffer MaterialsBuffer {
 
 // Index of the object drawn by the current instance (vertex shader only)
 #define OBJECT_INDEX (visible[gl_InstanceIndex])
+
+/* UNITS: the light values of the frame are photometric (sun and ambient: lux; point lights: candela per channel; sky
+ * map: nits after frame.sky.y), already multiplied by the camera's pre-exposure. Emitted luminance (materials, in
+ * nits) must be multiplied by EXPOSURE by the shader that adds it */
+#define EXPOSURE (frame.params.z)
 
 // Index of the current environment (selects its sky map)
 #define ENV_INDEX (frame.iparams.x)

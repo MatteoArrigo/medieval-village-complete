@@ -218,11 +218,12 @@ void DebugPanel::toneMappingSection() {
 	if(!ImGui::CollapsingHeader("Tone mapping", ImGuiTreeNodeFlags_DefaultOpen)) return;
 
 	const int env = ctx.environment->index();
-	if(env >= 0 && env < (int)settings.exposureEV.size()) {
-		ImGui::SliderFloat("Exposure (EV)", &settings.exposureEV[env], -6.0f, 6.0f, "%+.1f");
-		helpMarker("The scene's HDR values are multiplied by 2^EV before the tone mapping.\n"
-				   "Each environment keeps its own value (this one: the current one).\n"
-				   "+1 EV = twice as bright. Ctrl+click to type a value.");
+	if(env >= 0 && env < (int)settings.ev100.size()) {
+		ImGui::SliderFloat("Exposure (EV100)", &settings.ev100[env], -12.0f, 18.0f, "%.1f");
+		helpMarker("The camera's exposure value at ISO 100, as on a light meter: HIGHER = DARKER image.\n"
+				   "Sunny day ~15, sunset ~9, a lit room ~7, moonlight ~-3. The lights, the sky and the emission are\n"
+				   "multiplied by 1 / (1.2 * 2^EV100) before shading (pre-exposure).\n"
+				   "Each environment keeps its own value (this one: the current one). Ctrl+click to type a value.");
 	}
 
 	using Op = PostProcess::ToneMapper;

@@ -2,6 +2,7 @@
 #include "scene/Assets.hpp"
 #include <iostream>
 #include <map>
+#include <cmath>
 
 namespace {
 	bool onlyKeys(const nlohmann::json &j, std::initializer_list<const char *> keys, const std::string &what) {
@@ -37,7 +38,7 @@ bool Environment::load(const nlohmann::json &list, const AssetLibrary &assets) {
 		Entry e;
 		e.name = j.value("name", "environment " + std::to_string(envs.size()));
 		const std::string what = "environment " + e.name;
-		if(!onlyKeys(j, {"name", "sky", "sky8bit", "sun", "skyIlluminance", "exposureEV", "night"}, what)) return false;
+		if(!onlyKeys(j, {"name", "sky", "sky8bit", "sun", "skyIlluminance", "ev100", "night"}, what)) return false;
 
 		// The sky maps
 		const std::string skyId = j.value("sky", "");
@@ -66,11 +67,11 @@ bool Environment::load(const nlohmann::json &list, const AssetLibrary &assets) {
 		e.sun.elevationDeg = fromSky ? m.sunElevationDeg : sj.value("elevation", 90.0f);
 		glm::vec3 color = fromSky ? m.sunIlluminance : (sj.contains("color") ? vec3Of(sj["color"]) : glm::vec3(1.0f));
 		const float Y = luminance(color);
-		e.sun.color = Y > 0.0f ? color / Y * illuminance : glm::vec3(0.0f);		// luminance = the target illuminance
+		e.sun.color = Y > 0.0f ? color / Y * illuminance : glm::vec3(0.0f);		// luminance = the illuminance in lux
 		// The sky turned so that its sun is at the sun's azimuth
 		e.skyYawDeg = fromSky ? m.sunAzimuthDeg - e.sun.azimuthDeg : 0.0f;
 
-		// The map's scale: from the target sky illuminance, or else from the target sun illuminance
+		// The map's scale to nits: from the sky's illuminance in lux, or else from the sun's
 		const float Esky = luminance(m.skyIlluminance), Esun = luminance(m.sunIlluminance);
 		if(j.contains("skyIlluminance")) {
 			e.skyScale = j["skyIlluminance"].get<float>() / std::max(Esky, 1e-6f);
@@ -82,7 +83,7 @@ bool Environment::load(const nlohmann::json &list, const AssetLibrary &assets) {
 		}
 		// Ambient: the sky's illuminance on the ground (the shaders reflect albedo * occlusion * E_sky / pi)
 		e.ambient = m.skyIlluminance * e.skyScale;
-		e.exposureEV = j.value("exposureEV", 0.0f);
+		e.ev100 = j.value("ev100", 0.0f);
 		e.night = j.value("night", false);
 		envs.push_back(e);
 	}

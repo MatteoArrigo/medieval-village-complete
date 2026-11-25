@@ -166,7 +166,7 @@ void TechniqueLibrary::init(BaseProject *bp, bool sampleShadingVegetation) {
 	// Specular-glossiness techniques (surface/specGloss.frag): same textures and parameters, packed as in the shader:
 	//   p[0] = (diffuseFactor.rgb, glossinessFactor), p[1] = (specularFactor.rgb, aoFactor)
 	//   p[2] = (emissiveFactor.rgb, emissiveStrength), p[3].x = emissiveFollowsLight
-	// Emission = emissiveFactor * emissiveStrength * emissive texture (white when the material has none: a factor
+	// Emission = emissiveFactor * emissiveStrength (nits) * emissive texture (white when the material has none: a factor
 	// alone makes a uniform glow); with emissiveFollowsLight it is on only while the light of the object's own
 	// entity is on
 	auto addSpecGloss = [&](const std::string &name, bool skinned, bool twoSided = false) {
@@ -178,7 +178,7 @@ void TechniqueLibrary::init(BaseProject *bp, bool sampleShadingVegetation) {
 			{"specularFactor", 4, 3, {1.0f, 1.0f, 1.0f}},
 			{"aoFactor", 7, 1, {1.0f}},		// occlusion of the ambient light (1 = none)
 			{"emissiveFactor", 8, 3, {0.0f, 0.0f, 0.0f}},
-			{"emissiveStrength", 11, 1, {1.0f}},
+			{"emissiveStrength", 11, 1, {1.0f}},		// nits
 			{"emissiveFollowsLight", 12, 1, {0.0f}},
 		};
 		T.passes[PASS_SHADOW] = {skinned ? PshadowMapSkinned : (twoSided ? PshadowMapTwoSided : PshadowMap), {"albedo"}};
@@ -226,6 +226,7 @@ void TechniqueLibrary::init(BaseProject *bp, bool sampleShadingVegetation) {
 	{
 		TechniqueDef &T = add("Torches", RenderQueue::Opaque, VDtan);
 		T.textureSlots = {"flame"};
+		T.params = {{"luminance", 0, 1, {5000.0f}}};		// p[0].x: the flame's luminance in nits
 		T.passes[PASS_SHADOW] = {PshadowMap, {IMAGE_BLANK}};	// never discarded by the alpha test
 		T.passes[PASS_MAIN] = {Ptorches, {"flame"}};
 	}

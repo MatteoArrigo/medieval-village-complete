@@ -1,22 +1,21 @@
 #version 450
 
 /*
- * Final pass (render/PostProcess): converts the scene's HDR radiance into display values.
- *   1. exposure: the radiance is multiplied by 2^EV (pc.exposure), which places the scene's mid-tones
- *   2. tone mapping: a curve T(x) compresses the exposed values into [0, 1], applied per channel, on the
+ * Final pass (render/PostProcess): converts the scene's HDR radiance into display values. The scene is already
+ * EXPOSED: the camera's exposure (EV100) is folded into the lights, the sky and the emission before shading
+ * (pre-exposure: Environment::exposure, main.cpp), so that the half-float target holds values around 1.
+ *   1. tone mapping: a curve T(x) compresses the exposed values into [0, 1], applied per channel, on the
  *      luminance or a mix of the two (toneMap())
- *   3. dithering: noise of about one step of the 8-bit output, against banding (dither())
+ *   2. dithering: noise of about one step of the 8-bit output, against banding (dither())
  * The output is LINEAR: the swap chain is _SRGB, so the hardware applies the sRGB encoding when storing.
- * With the Clamp operator per channel, exposure 0 EV and no dithering, this is the old pipeline: each channel cut
- * to [0, 1].
  *
  * Display views (pc.view), to inspect the HDR image itself:
- *   0  normal: exposure + tone mapping
+ *   0  normal: tone mapping
  *   1  pass-through: the lighting debug views (FrameUBO.debug.x) write plain black and white that must stay
- *      black and white, so the image is only clamped (never exposed or tone mapped)
+ *      black and white, so the image is only clamped (never tone mapped)
  *   2  invalid pixels: NaN, infinite or negative values in magenta, over the image in dim grey. The float
  *      target stores them instead of clamping them away, and bloom would spread them
- *   3  false color: luminance of the EXPOSED image in stops (EV) relative to mid-grey 0.18, one color band
+ *   3  false color: luminance of the (exposed) image in stops (EV) relative to mid-grey 0.18, one color band
  *      per stop (see falseColor() and the legend in the debug panel)
  * Theory: docs/improvements/01.hdr (03-exposure, 04-tone-mapping).
  */
@@ -29,7 +28,6 @@ layout(push_constant) uniform PushConstants {
     int op;             // OP_ below (PostProcess::ToneMapper)
     int mode;           // MODE_ below (PostProcess::ToneMapMode)
     int maxRgbNorm;     // luminance and mix modes: 1 = scale by the largest channel instead of Y
-    float exposure;     // 2^EV
     float mixFactor;    // mix mode: 0 = luminance, 1 = per channel
     float whitePoint;   // Reinhard extended: the exposed value that maps to 1
     int agxPunchy;      // AgX: 1 = the Punchy look
@@ -280,13 +278,13 @@ void main() {
         outColor = vec4(clamp(c, 0.0, 1.0), 1.0);
         return;
     }
-    if (pc.view == VIEW_INVALID) {         // (tested on the raw values, before the exposure)
+    if (pc.view == VIEW_INVALID) {
         bool invalid = any(isnan(c)) || any(isinf(c)) || any(lessThan(c, vec3(0.0)));
         outColor = invalid ? vec4(1.0, 0.0, 1.0, 1.0) : vec4(vec3(0.25 * clamp(dot(c, LUMA), 0.0, 1.0)), 1.0);
         return;
     }
 
-    vec3 exposed = max(c * pc.exposure, vec3(0.0));     // (negative values are bugs: see the invalid-pixels view)
+    vec3 exposed = max(c, vec3(0.0));     // (negative values are bugs: see the invalid-pixels view)
     if (pc.view == VIEW_FALSE_COLOR) {
         float y = max(dot(exposed, LUMA), 1e-6);
         outColor = vec4(falseColor(log2(y / MID_GREY)), 1.0);

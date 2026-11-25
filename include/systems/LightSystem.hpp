@@ -12,8 +12,9 @@ class LightSystem {
 public:
 	/** Assigns the light indices (in entity order). Returns false if there are too many lights. */
 	bool init(World &world);
-	/** Writes positions, colors and count of the point lights in the frame uniforms */
-	void fill(World &world, FrameUBO &ubo, float time);
+	/** Writes positions, colors and count of the point lights in the frame uniforms. The color written is the
+	 *  luminous intensity (cd) per channel, times the pre-exposure (see Environment / main.cpp) */
+	void fill(World &world, FrameUBO &ubo, float time, float exposure);
 	/** Switches the "nightAuto" lights on when the night starts, off when it ends */
 	void setNight(World &world, bool night);
 	int count() const { return nLights; }

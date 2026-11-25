@@ -100,9 +100,16 @@ void registerStandardComponents(ComponentRegistry &registry, const AssetLibrary 
 	});
 
 	registry.add("light", [](World &w, Entity e, const json &j) {
-		if(!onlyKeys(j, {"color", "offset", "flicker", "nightAuto"}, "light")) return false;
+		if(!onlyKeys(j, {"color", "intensity", "offset", "flicker", "nightAuto"}, "light")) return false;
 		LightComponent lc;
 		lc.color = jsonVec3(j, "color", lc.color);
+		const float Y = 0.2126f * lc.color.r + 0.7152f * lc.color.g + 0.0722f * lc.color.b;
+		if(Y <= 0.0f) {
+			std::cout << "  light: the color must have a positive luminance\n";
+			return false;
+		}
+		lc.color /= Y;
+		lc.intensity = j.value("intensity", lc.intensity);
 		lc.offset = jsonVec3(j, "offset", lc.offset);
 		lc.flicker = j.value("flicker", false);
 		lc.nightAuto = j.value("nightAuto", false);

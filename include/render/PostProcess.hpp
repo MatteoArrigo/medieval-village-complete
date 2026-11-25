@@ -19,7 +19,8 @@
  *
  * The values in the HDR image are scene radiance: they can be above 1. The final pass multiplies them by the
  * exposure and compresses them into [0, 1] with a tone mapping curve (toneMapping, see shaders/post/final.frag
- * and docs/improvements/01.hdr). With the Clamp operator and exposure 0 EV it gives the same image as the old
+ * and docs/improvements/01.hdr). The scene is PRE-EXPOSED (the exposure is folded into the lights: Environment), so
+ * the values here are already exposed. With the Clamp operator it gives the same kind of image as the old
  * pipeline (scene resolved directly onto the swap chain).
  *
  * The offscreen images are shared by the frames in flight (as the shadow map): the subpass dependencies of
@@ -50,9 +51,8 @@ public:
 	enum class ToneMapMode : int { PerChannel = 0, Luminance = 1, Mix = 2 };
 	static const char *toneMapperName(ToneMapper op);
 
-	/** Exposure and tone mapping of the final pass (read when it is recorded) */
+	/** Tone mapping of the final pass (read when it is recorded) */
 	struct ToneMapping {
-		float exposureEV = 0.0f;				// the HDR values are multiplied by 2^EV
 		ToneMapper op = ToneMapper::Clamp;
 		ToneMapMode mode = ToneMapMode::PerChannel;
 		bool maxRgbNorm = false;				// luminance mode: scale by the largest channel instead of Y
@@ -105,7 +105,6 @@ private:
 
 	struct ResolvePushConstants {
 		int karis;
-		float exposure;			// 2^EV: the weights are computed on the exposed values
 	};
 	/* The final pass's parameters: scalars only, in the same order as the push_constant block of final.frag */
 	struct FinalPushConstants {
@@ -113,7 +112,6 @@ private:
 		int op;
 		int mode;
 		int maxRgbNorm;
-		float exposure;			// 2^EV, computed here rather than for every pixel
 		float mixFactor;
 		float whitePoint;
 		int agxPunchy;

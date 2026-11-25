@@ -225,7 +225,7 @@ void PostProcess::drawFullscreen(VkCommandBuffer cb, Pipeline &P, VkDescriptorSe
 
 void PostProcess::resolve(VkCommandBuffer cb, uint32_t currentImage) {
 	RPresolve.begin(cb, currentImage);
-	ResolvePushConstants pc{.karis = karisResolve ? 1 : 0, .exposure = exp2f(toneMapping.exposureEV)};
+	ResolvePushConstants pc{.karis = karisResolve ? 1 : 0};
 	vkCmdPushConstants(cb, Presolve.pipelineLayout, VK_SHADER_STAGE_FRAGMENT_BIT, 0, sizeof(pc), &pc);
 	drawFullscreen(cb, Presolve, DSresolve);
 	RPresolve.end(cb);
@@ -239,7 +239,6 @@ void PostProcess::beginFinal(VkCommandBuffer cb, uint32_t currentImage) {
 		.op         = (int)t.op,
 		.mode       = (int)t.mode,
 		.maxRgbNorm = t.maxRgbNorm ? 1 : 0,
-		.exposure   = exp2f(t.exposureEV),
 		.mixFactor  = t.mixFactor,
 		.whitePoint = std::max(t.whitePoint, 1e-3f),
 		.agxPunchy  = t.agxPunchy ? 1 : 0,

@@ -229,7 +229,7 @@ class CGProject : public BaseProject {
 		placementTool.init({.world = &world, .renderer = &renderer, .physics = &physicsWorld, .view = viewControls, .assets = &assets});
 		placementTool.visible = getenv("CG_PLACEMENT") && getenv("CG_PLACEMENT")[0] == '1';
 		debugPanel.settings.flyMode = flyMode;
-		for(int i = 0; i < environment.count(); i++) debugPanel.settings.exposureEV.push_back(environment.defaultExposureEV(i));
+		for(int i = 0; i < environment.count(); i++) debugPanel.settings.ev100.push_back(environment.defaultEV100(i));
 
         // Optional start-up configuration (useful for benchmarks and screenshots)
 		if(getenv("CG_SUN")) for(int i = atoi(getenv("CG_SUN")); i > 0; i--) nextEnvironment();
@@ -280,7 +280,7 @@ class CGProject : public BaseProject {
 			[this]() { return Capture::json(debugPanel.settings.displayView); },
 			[this](const Capture::json &v) { debugPanel.settings.displayView = v.get<int>(); }});
 		// Tone mapping: operator (PostProcess::ToneMapper), mode (PostProcess::ToneMapMode), mix factor, white
-		// point, max-RGB norm, and an exposure OFFSET in EV added to the shot's sun preset
+		// point, max-RGB norm, and an exposure COMPENSATION in stops on the shot's environment (+1: twice as bright)
 		capture.addSetting("tonemap", {
 			[this]() { return Capture::json(debugPanel.settings.toneMapper); },
 			[this](const Capture::json &v) { debugPanel.settings.toneMapper = v.get<int>(); }});
@@ -306,8 +306,8 @@ class CGProject : public BaseProject {
 			[this]() { return Capture::json(debugPanel.settings.dither); },
 			[this](const Capture::json &v) { debugPanel.settings.dither = v.get<bool>(); }});
 		capture.addSetting("exposureEV", {
-			[this]() { return Capture::json(debugPanel.settings.exposureOffsetEV); },
-			[this](const Capture::json &v) { debugPanel.settings.exposureOffsetEV = v.get<float>(); }});
+			[this]() { return Capture::json(debugPanel.settings.exposureCompensation); },
+			[this](const Capture::json &v) { debugPanel.settings.exposureCompensation = v.get<float>(); }});
 		capture.addSetting("footIK", {
 			[this]() { return Capture::json(playerFootIK.isActive()); },
 			[this](const Capture::json &v) { playerFootIK.setActive(v.get<bool>()); }});
@@ -439,7 +439,11 @@ class CGProject : public BaseProject {
         frameUbo.lightVP = lightVP;
         frameUbo.skyMVP = viewPrj * glm::translate(glm::mat4(1), viewControls->getCameraPos()) * glm::scale(glm::mat4(1), glm::vec3(100.0f));
         frameUbo.lightDir = glm::vec4(sun.direction(), 0.0f);
-        frameUbo.lightColor = glm::vec4(sun.color, 1.0f);
+        /* PRE-EXPOSURE: the camera's exposure (EV100 of the environment, minus the capture's compensation in stops)
+         * is folded into every light, the sky and the emission, so that the scene's values, from 100000 lux of sun
+         * to 0.002 of a moonless sky, land around 1 in the half-float render target. The final pass only tone maps */
+        const float exposure = Environment::exposure(debugPanel.settings.ev100[environment.index()] - debugPanel.settings.exposureCompensation);
+        frameUbo.lightColor = glm::vec4(sun.color * exposure, 1.0f);
         frameUbo.eyePos = glm::vec4(viewControls->getCameraPos(), 1.0f);
         frameUbo.debug = glm::vec4((float)debugPanel.settings.lightingView, 0.0f, 0.0f, 0.0f);
         // Final pass: the chosen display view; the lighting debug views pass through unchanged (black and white)
@@ -448,7 +452,6 @@ class CGProject : public BaseProject {
         {
         	const DebugSettings &s = debugPanel.settings;
         	post.toneMapping = {
-        		.exposureEV = s.exposureEV[environment.index()] + s.exposureOffsetEV,
         		.op         = (PostProcess::ToneMapper)s.toneMapper,
         		.mode       = (PostProcess::ToneMapMode)s.toneMapMode,
         		.maxRgbNorm = s.maxRgbNorm,
@@ -460,12 +463,12 @@ class CGProject : public BaseProject {
         	post.karisResolve = s.karisResolve;
         	post.frameIndex = (uint32_t)frameCounter;
         }
-        frameUbo.params = glm::vec4(time, debugPanel.settings.emissive ? 1.0f : 0.0f, 0.0f, 0.0f);
+        frameUbo.params = glm::vec4(time, debugPanel.settings.emissive ? 1.0f : 0.0f, exposure, 0.0f);
         frameUbo.shadowFocus = glm::vec4(shadowFocus, SunShadowBox::DISTANCE);
         frameUbo.iparams.x = environment.index();
-        frameUbo.sky = glm::vec4(debugPanel.settings.hdrSky ? 1.0f : 0.0f, environment.skyScale(), glm::radians(environment.skyYawDeg()), 0.0f);
-        frameUbo.ambient = glm::vec4(environment.ambient(), 0.0f);
-        lights.fill(world, frameUbo, time);
+        frameUbo.sky = glm::vec4(debugPanel.settings.hdrSky ? 1.0f : 0.0f, environment.skyScale() * exposure, glm::radians(environment.skyYawDeg()), 0.0f);
+        frameUbo.ambient = glm::vec4(environment.ambient() * exposure, 0.0f);
+        lights.fill(world, frameUbo, time, exposure);
 
 		// ----- CHARACTERS: skeletal animation (joint matrices written in the Renderer) -----
 		characterSystem.updateAnimations(deltaT, world, renderer, (viewControls->hidesPlayer() || captureHidesPlayer) ? playerSystem.getEntity() : NO_ENTITY);
