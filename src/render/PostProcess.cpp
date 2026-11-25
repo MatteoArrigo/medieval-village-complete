@@ -254,6 +254,7 @@ const char *PostProcess::toneMapperName(ToneMapper op) {
 		case ToneMapper::AcesNarkowicz:    return "ACES (Narkowicz)";
 		case ToneMapper::AcesHill:         return "ACES (Hill)";
 		case ToneMapper::AgX:              return "AgX";
+		case ToneMapper::PbrNeutral:       return "Khronos PBR Neutral";
 		default:                           return "?";
 	}
 }

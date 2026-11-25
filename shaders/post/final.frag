@@ -38,7 +38,8 @@ layout(location = 0) out vec4 outColor;
 
 const int VIEW_PASS_THROUGH = 1, VIEW_INVALID = 2, VIEW_FALSE_COLOR = 3;
 const int OP_CLAMP = 0, OP_REINHARD = 1, OP_REINHARD_EXTENDED = 2, OP_HABLE = 3,
-          OP_ACES_NARKOWICZ = 4, OP_ACES_HILL = 5, OP_AGX = 6;
+          OP_ACES_NARKOWICZ = 4, OP_ACES_HILL = 5, OP_AGX = 6,
+          OP_PBR_NEUTRAL = 7;
 const int MODE_PER_CHANNEL = 0, MODE_LUMINANCE = 1, MODE_MIX = 2;
 
 const vec3 LUMA = vec3(0.2126, 0.7152, 0.0722);     // Rec. 709 luminance weights
@@ -126,6 +127,28 @@ vec3 agx(vec3 c) {
     return pow(clamp(c, 0.0, 1.0), vec3(2.2));  // display-encoded -> linear (clamped first: pow of a negative is NaN)
 }
 
+/* Khronos PBR Neutral (2024): a material's base color under neutral lighting comes out unchanged. A small
+ * offset removes a toe near black; values are the identity up to 0.76, then a rational shoulder compresses the
+ * peak (largest channel) and the color desaturates towards white as the compression grows */
+const float NEUTRAL_START = 0.8 - 0.04;     // start of the compression
+const float NEUTRAL_DESATURATION = 0.15;
+float pbrNeutralShoulder(float peak) {
+    const float d = 1.0 - NEUTRAL_START;
+    return peak < NEUTRAL_START ? peak : 1.0 - d * d / (peak + d - NEUTRAL_START);
+}
+float pbrNeutralOffset(float x) {           // x: the smallest channel
+    return x < 0.08 ? x - 6.25 * x * x : 0.04;
+}
+vec3 pbrNeutral(vec3 c) {
+    c -= pbrNeutralOffset(min(c.r, min(c.g, c.b)));
+    float peak = max(c.r, max(c.g, c.b));
+    if (peak < NEUTRAL_START) return c;
+    float newPeak = pbrNeutralShoulder(peak);
+    c *= newPeak / peak;
+    float g = 1.0 - 1.0 / (NEUTRAL_DESATURATION * (peak - newPeak) + 1.0);
+    return mix(c, vec3(newPeak), g);
+}
+
 /* The operator's curve T(x), for an exposed value x >= 0 (the 1D part of the operators that also have color
  * matrices: the luminance mode uses only this) */
 float curve(float x) {
@@ -144,6 +167,10 @@ float curve(float x) {
             return clamp(acesHillCurve(x), 0.0, 1.0);   // mid-grey 0.18 -> 0.11, white (0.99) at ~16
         case OP_AGX:
             return pow(clamp(agxSigmoid(x), 0.0, 1.0), 2.2);  // mid-grey 0.18 -> 0.21, white at 2^4.03 = 16.3
+        case OP_PBR_NEUTRAL:
+            // Only the shoulder: the toe offset is defined on the smallest channel of a color, and applied to
+            // the luminance it would darken every dark saturated color. Mid-grey stays 0.18, 1 only at infinity
+            return pbrNeutralShoulder(x);
         default:
             return min(x, 1.0);                     // clamp
     }
@@ -158,6 +185,8 @@ vec3 toneMapPerChannel(vec3 c) {
             return acesHill(c);
         case OP_AGX:
             return agx(c);
+        case OP_PBR_NEUTRAL:
+            return pbrNeutral(c);
         default:
             return vec3(curve(c.r), curve(c.g), curve(c.b));
     }
