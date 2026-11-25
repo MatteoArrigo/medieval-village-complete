@@ -39,6 +39,7 @@ layout(set = 0, binding = 0) uniform FrameUBO {
     vec4 shadowFocus;   // xyz: point the shadow map is centered on (the camera), w: shadow distance
     ivec4 iparams;      // x: index of the current sun light (sky / environment textures), y: number of point lights
     vec4 sky;           // x: 1 = HDR sky maps (radiance), 0 = the old 8-bit ones; y: HDR radiance scale; z: yaw (radians)
+    vec4 ambient;       // rgb: ambient light from the sky (SunLightManager::getAmbient), multiplies the ambient terms
     // For padding reasons, positions are in vec4 format, but the last coordinate is not used
     vec4 pointLightPositions[MAX_POINT_LIGHTS];
     vec4 pointLightColors[MAX_POINT_LIGHTS];

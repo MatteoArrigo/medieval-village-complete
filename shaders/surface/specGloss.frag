@@ -14,7 +14,7 @@
  *   shadowMap     the sun's shadow map (comparison sampler)
  * Material parameters (see specGlossParams in TechniqueLibrary.cpp), multiplied by the textures:
  *   matF0 = (diffuseFactor.rgb, glossinessFactor), matF1 = (specularFactor.rgb, aoFactor)
- *   aoFactor is the intensity of the ambient light.
+ *   aoFactor is the material's response to the ambient light (0.5 = reference), times the sky's ambient color.
  */
 
 #include "../lib/common.glsl"
@@ -73,6 +73,6 @@ void main() {
     s.specular = specGloss.rgb * SPECULAR_FACTOR;
     s.glossiness = specGloss.a * GLOSSINESS_FACTOR;
 
-    vec3 ambient = AO_FACTOR * texture(aoMap, fragUV).r * s.diffuse;
+    vec3 ambient = AO_FACTOR * texture(aoMap, fragUV).r * s.diffuse * frame.ambient.rgb;
     outColor = vec4(ambient + directLighting(s, shadow), 1.0);
 }

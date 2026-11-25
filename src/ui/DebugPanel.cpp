@@ -163,6 +163,18 @@ void DebugPanel::lightingSection() {
 	ImGui::Checkbox("HDR sky", &settings.hdrSky);
 	helpMarker("The sky and its reflection on the water from HDR radiance maps (Poly Haven .hdr),\n"
 			   "with the real brightness of the sun. Off: the old 8-bit photographs.");
+	ImGui::Checkbox("Sun and ambient from the sky", &settings.skyLighting);
+	helpMarker("The sun's direction, color and intensity and the ambient light derived from the HDR sky map\n"
+			   "(measured at start-up). Off: the original hand-set sun lights and constant ambient.");
+	if(settings.skyLighting && ctx.sun->isCalibrated()) {
+		const SkyMeasurement &m = ctx.sun->getMeasurement();
+		const glm::vec3 amb = ctx.sun->getAmbient();
+		const glm::vec4 col = ctx.sun->getColor();
+		ImGui::TextDisabled("map's sun: elevation %.1f deg, E_sun/E_sky %.2f", m.sunElevationDeg,
+							luminance(m.sunIlluminance) / std::max(luminance(m.skyIlluminance), 1e-6f));
+		ImGui::TextDisabled("sun light %.2f  ambient %.3f  sky scale %.3f  sky yaw %.1f deg", luminance(glm::vec3(col)),
+							luminance(amb), ctx.sun->getSky().scale, ctx.sun->getSky().yawDeg);
+	}
 
 	ImGui::TextUnformatted("Debug view");
 	ImGui::RadioButton("off", &settings.lightingView, 0);

@@ -24,6 +24,7 @@
 #include "systems/PlayerSystem.hpp"
 #include "Utils.hpp"
 #include "SunLight.hpp"
+#include "render/SkyMeasure.hpp"
 #include "ViewControls.hpp"
 #include "PlayerDebug.hpp"
 #include "FootIK.hpp"
@@ -165,6 +166,7 @@ class CGProject : public BaseProject {
         	}
         }
         if(assets.load(this, sceneJson, techniques) != 0) fail("loading the assets");
+        calibrateSkyLighting(sceneJson);
         ComponentRegistry registry;
         registerStandardComponents(registry, assets);
         if(world.load(sceneJson["entities"], registry) != 0) fail("loading the entities");
@@ -262,6 +264,9 @@ class CGProject : public BaseProject {
 		capture.addSetting("lightingView", {
 			[this]() { return Capture::json(debugPanel.settings.lightingView); },
 			[this](const Capture::json &v) { debugPanel.settings.lightingView = v.get<int>(); }});
+		capture.addSetting("skyLighting", {
+			[this]() { return Capture::json(debugPanel.settings.skyLighting); },
+			[this](const Capture::json &v) { debugPanel.settings.skyLighting = v.get<bool>(); }});
 		capture.addSetting("hdrSky", {
 			[this]() { return Capture::json(debugPanel.settings.hdrSky); },
 			[this](const Capture::json &v) { debugPanel.settings.hdrSky = v.get<bool>(); }});
@@ -297,6 +302,29 @@ class CGProject : public BaseProject {
 		capture.addSetting("footIK", {
 			[this]() { return Capture::json(playerFootIK.isActive()); },
 			[this](const Capture::json &v) { playerFootIK.setActive(v.get<bool>()); }});
+	}
+
+	/* Measures the HDR sky of every sun light (the SkyBox material's slots hdr0, hdr1, ...: their files from the
+	 * scene's textures) and derives the sky-lit sun lights from them (SunLightManager::calibrate) */
+	void calibrateSkyLighting(const nlohmann::json &sceneJson) {
+		std::map<std::string, std::string> textureFiles;
+		for(const auto &t : sceneJson["textures"]) textureFiles[t["id"]] = t["texture"];
+		const nlohmann::json *skyTextures = nullptr;
+		for(const auto &m : sceneJson["materials"]) {
+			if(m.value("technique", "") == "SkyBox") { skyTextures = &m["textures"]; break; }
+		}
+		if(!skyTextures) fail("no SkyBox material for the sky lighting");
+		std::map<std::string, SkyMeasurement> measured;		// (the two nights share their map)
+		std::vector<SkyMeasurement> skies;
+		for(int i = 0; i < sunLightManager.getNumLights(); i++) {
+			const std::string slot = "hdr" + std::to_string(i);
+			if(!skyTextures->contains(slot) || !textureFiles.count((*skyTextures)[slot])) fail("SkyBox material: no texture for " + slot);
+			const std::string file = textureFiles[(*skyTextures)[slot]];
+			if(!measured.count(file)) measured[file] = measureSky(file);
+			if(!measured[file].valid) fail("measuring the sky " + file);
+			skies.push_back(measured[file]);
+		}
+		sunLightManager.calibrate(skies);
 	}
 
 	/* Selects a sun light; the "nightAuto" lights (torches) follow the transitions between day and night */
@@ -411,6 +439,7 @@ class CGProject : public BaseProject {
         const glm::mat4 &viewPrj = viewControls->getViewPrj();
         // The shadow box follows the (culling) camera: every point closer than SHADOW_DISTANCE has shadows
         const glm::vec3 &shadowFocus = viewControls->getShadowFocus();
+        sunLightManager.setSkyLighting(debugPanel.settings.skyLighting);
         sunLightManager.update(shadowFocus, ShadowRenderer::SIZE);
         const glm::mat4 &lightVP = sunLightManager.getLightVP();
         frameUbo.viewProj = viewPrj;
@@ -444,6 +473,7 @@ class CGProject : public BaseProject {
         {
         	const SunLightManager::Sky &sky = sunLightManager.getSky();
         	frameUbo.sky = glm::vec4(debugPanel.settings.hdrSky ? 1.0f : 0.0f, sky.scale, glm::radians(sky.yawDeg), 0.0f);
+        	frameUbo.ambient = glm::vec4(sunLightManager.getAmbient(), 0.0f);
         }
         lights.fill(world, frameUbo, time);
 

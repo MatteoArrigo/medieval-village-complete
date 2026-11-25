@@ -19,6 +19,7 @@ struct DebugSettings {
 	int lightingView = 0;			// FrameUBO.debug.x: 0 off, 1 sun shadow only, 2 point-light range
 	int displayView = 0;			// final pass (PostProcess::View): 0 normal, 2 invalid pixels, 3 false color
 	bool hdrSky = true;				// HDR sky maps (radiance) instead of the old 8-bit ones
+	bool skyLighting = true;		// sun and ambient light calibrated on the HDR skies (SunLightManager::calibrate)
 	// Exposure and tone mapping (PostProcess::ToneMapping)
 	static constexpr int SUN_PRESETS = 4;
 	float exposureEV[SUN_PRESETS] = {};	// one per sun preset (SunLightManager::lightName order)
