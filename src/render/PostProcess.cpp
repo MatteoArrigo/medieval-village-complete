@@ -36,7 +36,7 @@ namespace {
 		};
 	}
 
-	/* The attachments are read texel by texel (texelFetch): the sampler does not filter */
+	/* For an attachment read with a sampler that does not filter (texelFetch on a combined image sampler) */
 	void nearestSampler(FrameBufferAttachment &a) {
 		a.createTextureSampler(VK_FILTER_NEAREST, VK_FILTER_NEAREST, VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE,
 							   VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE, VK_SAMPLER_MIPMAP_MODE_NEAREST, VK_FALSE, 1.0f, 0.0f);
@@ -48,7 +48,9 @@ void PostProcess::init(BaseProject *bp) {
 	BP = bp;
 	const VkFormat depthFormat = bp->findDepthFormat();
 
-	// ----- SCENE PASS: HDR color + depth with MSAA, both stored and sampled by the resolve pass -----
+	// ----- SCENE PASS: HDR color + depth with MSAA, both stored and read by the resolve pass -----
+	// (Read as SAMPLED_IMAGE descriptors with texelFetch: multisampled images cannot be filtered, so they have
+	// no sampler)
 	std::vector<AttachmentProperties> sceneProps = {
 		{
 			.type        = COLOR_AT,
@@ -77,8 +79,6 @@ void PostProcess::init(BaseProject *bp) {
 	};
 	std::vector<VkSubpassDependency> deps = producerDependencies();
 	RPscene.init(bp, -1, -1, -1, &sceneProps, &deps, false);
-	nearestSampler(RPscene.attachments[SCENE_COLOR]);
-	nearestSampler(RPscene.attachments[SCENE_DEPTH]);
 
 	// ----- RESOLVE PASS: single-sample color (sampled by the final pass) and depth (tested by its overlays) -----
 	// The fullscreen triangle writes every pixel: nothing is loaded
@@ -107,6 +107,7 @@ void PostProcess::init(BaseProject *bp) {
 		}
 	};
 	RPresolve.init(bp, -1, -1, -1, &resolveProps, &deps, false);
+	// The resolved color keeps a combined image sampler: the next post-processing passes (bloom) will filter it
 	nearestSampler(RPresolve.attachments[RESOLVED_COLOR]);
 
 	// ----- FINAL PASS: the swap chain + the resolved depth, read-only -----
@@ -152,8 +153,8 @@ void PostProcess::init(BaseProject *bp) {
 	// ----- PIPELINES: fullscreen triangles -----
 	VDnone.init(bp, {}, {});
 	DSLresolve.init(bp, {
-		{0, VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, VK_SHADER_STAGE_FRAGMENT_BIT, 1},	// MSAA color
-		{1, VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, VK_SHADER_STAGE_FRAGMENT_BIT, 1}		// MSAA depth
+		{0, VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE, VK_SHADER_STAGE_FRAGMENT_BIT, 1},	// MSAA color (texture2DMS)
+		{1, VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE, VK_SHADER_STAGE_FRAGMENT_BIT, 1}		// MSAA depth (texture2DMS)
 	});
 	DSLfinal.init(bp, {
 		{0, VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, VK_SHADER_STAGE_FRAGMENT_BIT, 1}		// resolved color
@@ -169,7 +170,8 @@ void PostProcess::init(BaseProject *bp) {
 	Pfinal.setDepthWrite(false);		// the depth is read-only in the final pass
 
 	BP->DPSZs.setsInPool += 2;
-	BP->DPSZs.texturesInPool += 3;
+	BP->DPSZs.sampledImagesInPool += 2;		// resolve: MSAA color and depth
+	BP->DPSZs.texturesInPool += 1;			// final: resolved color
 }
 
 void PostProcess::create() {
@@ -179,8 +181,8 @@ void PostProcess::create() {
 	Presolve.create(&RPresolve);
 	Pfinal.create(&RPfinal);
 	DSresolve = BP->allocateDescriptorSet(&DSLresolve, {
-		RPscene.attachments[SCENE_COLOR].getViewAndSampler(),
-		RPscene.attachments[SCENE_DEPTH].getViewAndSampler()
+		RPscene.attachments[SCENE_COLOR].getSampledView(),
+		RPscene.attachments[SCENE_DEPTH].getSampledView()
 	});
 	DSfinal = BP->allocateDescriptorSet(&DSLfinal, {RPresolve.attachments[RESOLVED_COLOR].getViewAndSampler()});
 }

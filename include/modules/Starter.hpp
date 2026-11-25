@@ -310,7 +310,12 @@ struct Texture {
 /* One binding of a descriptor set layout, i.e. one "layout(set = S, binding = B)" declaration in the shaders.
  * count is the number of descriptors, i.e. the array size in the shader (1 = not an array), for any type.
  * When a set is created (BaseProject::allocateDescriptorSet), image bindings take the next count images of
- * the image list and buffer bindings the next count buffers of the buffer list, in binding order. */
+ * the image list and buffer bindings the next count buffers of the buffer list, in binding order.
+ * Image bindings are of two types:
+ *  - VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER: image + sampler (GLSL sampler2D, ...), for filtered lookups
+ *  - VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE: the image alone (GLSL texture2D, texture2DMS, ...), read with
+ *    texelFetch (GL_EXT_samplerless_texture_functions): exact texels, no sampler needed. Multisampled images
+ *    can only be read this way anyway, they cannot be filtered. */
 struct DescriptorSetLayoutBinding {
 	uint32_t binding;
 	VkDescriptorType type;
@@ -373,6 +378,8 @@ struct FrameBufferAttachment {
 	void createDescriptionAndReference(int num);
 	VkImageView getView(int currentImage);
 	VkDescriptorImageInfo getViewAndSampler();	
+	/* The view alone, for a VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE binding (no sampler needed) */
+	VkDescriptorImageInfo getSampledView();
 	/* Replaces the sampler with a depth-COMPARISON sampler, for shadow maps sampled with sampler2DShadow:
 	 * each lookup compares the reference depth with the stored one and returns 0/1, and LINEAR filtering
 	 * averages the comparisons of the 4 nearest texels (hardware percentage-closer filtering) */
@@ -475,7 +482,8 @@ struct Pipeline {
 
 struct PoolSizes {
 	int uniformBlocksInPool = 0;
-	int texturesInPool = 0;
+	int texturesInPool = 0;			// COMBINED_IMAGE_SAMPLER descriptors
+	int sampledImagesInPool = 0;	// SAMPLED_IMAGE descriptors (images without a sampler)
 	int setsInPool = 0;
 	int storageBlocksInPool = 0;
 };
@@ -1890,6 +1898,7 @@ void BaseProject::createDescriptorPool() {
 	};
 	addSize(VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER, DPSZs.uniformBlocksInPool);
 	addSize(VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, DPSZs.texturesInPool);
+	addSize(VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE, DPSZs.sampledImagesInPool);
 	addSize(VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, DPSZs.storageBlocksInPool);
 
 	VkDescriptorPoolCreateInfo poolInfo{
@@ -1926,7 +1935,7 @@ VkDescriptorSet BaseProject::allocateDescriptorSet(DescriptorSetLayout *DSL, con
 			.descriptorCount = static_cast<uint32_t>(B.count),
 			.descriptorType  = B.type
 		};
-		if(B.type == VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER) {
+		if(B.type == VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER || B.type == VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE) {
 			if(nextImage + B.count > images.size())
 				throw std::runtime_error("allocateDescriptorSet: not enough images for the layout");
 			w.pImageInfo = &images[nextImage];
@@ -3795,6 +3804,10 @@ VkImageView FrameBufferAttachment::getView(int currentImage) {
 
 VkDescriptorImageInfo FrameBufferAttachment::getViewAndSampler() {
 	return {.sampler = sampler, .imageView = view, .imageLayout = properties->finalLayout};
+}
+
+VkDescriptorImageInfo FrameBufferAttachment::getSampledView() {
+	return {.sampler = VK_NULL_HANDLE, .imageView = view, .imageLayout = properties->finalLayout};
 }
 
 
