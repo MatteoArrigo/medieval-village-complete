@@ -59,7 +59,7 @@
     "normal": "sc_basket_lid_wicker_basket_02_normal"
    },
    "params": {
-    "aoFactor": 0.5
+    "aoFactor": 1.0
    }
   }
  ],

@@ -99,7 +99,7 @@
     "ao": "sc_bellows_bellowholder_ao"
    },
    "params": {
-    "aoFactor": 0.5
+    "aoFactor": 1.0
    }
   },
   {
@@ -112,7 +112,7 @@
     "ao": "sc_bellows_bellowholder_ao"
    },
    "params": {
-    "aoFactor": 0.5
+    "aoFactor": 1.0
    }
   },
   {
@@ -125,7 +125,7 @@
     "ao": "sc_bellows_bellows_ao"
    },
    "params": {
-    "aoFactor": 0.5
+    "aoFactor": 1.0
    }
   }
  ],

@@ -80,10 +80,8 @@ bool Environment::load(const nlohmann::json &list, const AssetLibrary &assets) {
 			std::cout << what << ": \"skyIlluminance\" is required (unless the sun comes from the sky)\n";
 			return false;
 		}
-		/* Ambient: the radiance of a Lambertian surface lit by the whole sky is albedo * E_sky / pi. The shaders
-		 * multiply the materials' ambient factor (aoFactor, 0.5 for most of them) by this, so the reference 0.5
-		 * gives exactly albedo * E_sky / pi */
-		e.ambient = m.skyIlluminance * e.skyScale / (glm::pi<float>() * 0.5f);
+		// Ambient: the sky's illuminance on the ground (the shaders reflect albedo * occlusion * E_sky / pi)
+		e.ambient = m.skyIlluminance * e.skyScale;
 		e.exposureEV = j.value("exposureEV", 0.0f);
 		e.night = j.value("night", false);
 		envs.push_back(e);

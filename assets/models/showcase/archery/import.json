@@ -139,7 +139,7 @@
     "ao": "sc_archery_long_bow_ao"
    },
    "params": {
-    "aoFactor": 0.5
+    "aoFactor": 1.0
    }
   },
   {
@@ -152,7 +152,7 @@
     "ao": "sc_archery_target_and_desk_ao"
    },
    "params": {
-    "aoFactor": 0.5
+    "aoFactor": 1.0
    }
   },
   {
@@ -165,7 +165,7 @@
     "ao": "sc_archery_quiver_ao"
    },
    "params": {
-    "aoFactor": 0.5
+    "aoFactor": 1.0
    }
   }
  ],

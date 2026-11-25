@@ -59,7 +59,7 @@
     "normal": "sc_crate_long_wooden_crate_02_normal"
    },
    "params": {
-    "aoFactor": 0.5
+    "aoFactor": 1.0
    }
   }
  ],

@@ -65,7 +65,7 @@
     "ao": "sc_bread_baton1mat_ao"
    },
    "params": {
-    "aoFactor": 0.5
+    "aoFactor": 1.0
    }
   }
  ],

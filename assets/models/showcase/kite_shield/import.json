@@ -75,7 +75,7 @@
     "normal": "sc_kite_shield_kite_shield_body_normal"
    },
    "params": {
-    "aoFactor": 0.5
+    "aoFactor": 1.0
    }
   },
   {
@@ -87,7 +87,7 @@
     "normal": "sc_kite_shield_kite_shield_clamps_and_trim_normal"
    },
    "params": {
-    "aoFactor": 0.5
+    "aoFactor": 1.0
    }
   }
  ],

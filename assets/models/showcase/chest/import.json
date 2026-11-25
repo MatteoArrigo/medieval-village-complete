@@ -73,7 +73,7 @@
     "ao": "sc_chest_wood_ao"
    },
    "params": {
-    "aoFactor": 0.5
+    "aoFactor": 1.0
    }
   }
  ],

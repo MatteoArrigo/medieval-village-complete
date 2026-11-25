@@ -59,7 +59,7 @@
     "ao": "sc_viking_lantern_leggo_ao"
    },
    "params": {
-    "aoFactor": 0.5
+    "aoFactor": 1.0
    }
   }
  ],

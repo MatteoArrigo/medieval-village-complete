@@ -102,7 +102,7 @@
     "ao": "sc_table_bench_ao"
    },
    "params": {
-    "aoFactor": 0.5
+    "aoFactor": 1.0
    }
   },
   {
@@ -115,7 +115,7 @@
     "ao": "sc_table_bigtable_ao"
    },
    "params": {
-    "aoFactor": 0.5
+    "aoFactor": 1.0
    }
   }
  ],

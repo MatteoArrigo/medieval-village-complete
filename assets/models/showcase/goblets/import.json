@@ -123,7 +123,7 @@
     "normal": "sc_goblets_brass_goblets_01_normal"
    },
    "params": {
-    "aoFactor": 0.5
+    "aoFactor": 1.0
    }
   },
   {
@@ -135,7 +135,7 @@
     "normal": "sc_goblets_brass_goblets_02_normal"
    },
    "params": {
-    "aoFactor": 0.5
+    "aoFactor": 1.0
    }
   },
   {
@@ -147,7 +147,7 @@
     "normal": "sc_goblets_brass_goblets_03_normal"
    },
    "params": {
-    "aoFactor": 0.5
+    "aoFactor": 1.0
    }
   }
  ],

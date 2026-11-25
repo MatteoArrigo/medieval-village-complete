@@ -59,7 +59,7 @@
     "normal": "sc_lute_15_default_normal"
    },
    "params": {
-    "aoFactor": 0.5
+    "aoFactor": 1.0
    }
   }
  ],

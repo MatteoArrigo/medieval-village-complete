@@ -39,7 +39,8 @@ struct Sun {
  *    ("skyIlluminance"), or else from the target sun illuminance
  *  - the sun: it keeps the entry's azimuth (the composition of the shots); with "fromSky" its elevation and color
  *    are the map's disc's, and the sky is turned around the vertical axis to bring the map's sun to that azimuth
- *  - the ambient light: the sky's illuminance on the ground (a constant stand-in for image-based lighting)
+ *  - the ambient light: the sky's illuminance on the ground (a constant stand-in for image-based lighting): a
+ *    Lambertian surface reflects albedo * occlusion * E_sky / pi of it
  *
  * The sky maps are bound with the frame data (set 0, bindings 5 and 6: skyRadiance() in common.glsl), at most MAX.
  */
@@ -64,8 +65,7 @@ public:
 	/** Radiance scale of the current sky map, and its rotation around the vertical axis (degrees) */
 	float skyScale() const { return envs[current].skyScale; }
 	float skyYawDeg() const { return envs[current].skyYawDeg; }
-	/** Ambient light (rgb): E_sky / (0.5 pi), so that the materials' reference ambient factor 0.5 reflects
-	 *  albedo * E_sky / pi */
+	/** Ambient light (rgb): the sky's illuminance on the ground, E_sky */
 	const glm::vec3 &ambient() const { return envs[current].ambient; }
 	/** The measurement of the current sky map */
 	const SkyMeasurement &measurement() const { return envs[current].measurement; }

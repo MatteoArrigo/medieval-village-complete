@@ -59,7 +59,7 @@
     "normal": "sc_hay_hay_bale_texture_normal"
    },
    "params": {
-    "aoFactor": 0.5
+    "aoFactor": 1.0
    }
   }
  ],

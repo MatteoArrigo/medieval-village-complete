@@ -15,7 +15,8 @@
  *   emissiveMap   emitted color (sRGB texture: linear here); white when the material has none
  * Material parameters (see specGlossParams in TechniqueLibrary.cpp), multiplied by the textures:
  *   matF0 = (diffuseFactor.rgb, glossinessFactor), matF1 = (specularFactor.rgb, aoFactor)
- *   aoFactor is the material's response to the ambient light (0.5 = reference), times the sky's ambient color.
+ *   aoFactor: occlusion of the ambient light (1 = none), times the aoMap: the ambient light reflected is
+ *   albedo * occlusion * E_sky / pi.
  *   matF2 = (emissiveFactor.rgb, emissiveStrength), matF3.x = emissiveFollowsLight
  *   Emission L_e = factor * strength * emissiveMap is added to the reflected light. It lights nothing: a glowing
  *   lantern needs its point light too. With emissiveFollowsLight, it is on only while the point light of the
@@ -82,7 +83,7 @@ void main() {
     s.specular = specGloss.rgb * SPECULAR_FACTOR;
     s.glossiness = specGloss.a * GLOSSINESS_FACTOR;
 
-    vec3 ambient = AO_FACTOR * texture(aoMap, fragUV).r * s.diffuse * frame.ambient.rgb;
+    vec3 ambient = AO_FACTOR * texture(aoMap, fragUV).r * s.diffuse * frame.ambient.rgb / PI;
     vec3 emission = vec3(0.0);
     if (EMISSIVE_FACTOR != vec3(0.0) && !(EMISSIVE_FOLLOWS_LIGHT && frame.pointLightColors[userInt].rgb == vec3(0.0))) {
         // Add emission only if the material has an emissive factor and either it does not follow the point light or the point light is on.

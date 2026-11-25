@@ -59,7 +59,7 @@
     "normal": "sc_boulder_boulder_01_normal"
    },
    "params": {
-    "aoFactor": 0.5
+    "aoFactor": 1.0
    }
   }
  ],

@@ -65,7 +65,7 @@
     "ao": "sc_firewood_lambert2sg_ao"
    },
    "params": {
-    "aoFactor": 0.5
+    "aoFactor": 1.0
    }
   }
  ],

@@ -107,7 +107,7 @@
     "normal": "sc_anvil_anvil_normal"
    },
    "params": {
-    "aoFactor": 0.5
+    "aoFactor": 1.0
    }
   },
   {
@@ -119,7 +119,7 @@
     "normal": "sc_anvil_treewood_normal"
    },
    "params": {
-    "aoFactor": 0.5
+    "aoFactor": 1.0
    }
   },
   {
@@ -131,7 +131,7 @@
     "normal": "sc_anvil_steel_normal"
    },
    "params": {
-    "aoFactor": 0.5
+    "aoFactor": 1.0
    }
   },
   {
@@ -143,7 +143,7 @@
     "normal": "sc_anvil_handle_normal"
    },
    "params": {
-    "aoFactor": 0.5
+    "aoFactor": 1.0
    }
   }
  ],

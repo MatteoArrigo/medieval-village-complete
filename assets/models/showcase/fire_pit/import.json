@@ -59,7 +59,7 @@
     "normal": "sc_fire_pit_stone_fire_pit_normal"
    },
    "params": {
-    "aoFactor": 0.5
+    "aoFactor": 1.0
    }
   }
  ],

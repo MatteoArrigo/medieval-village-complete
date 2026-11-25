@@ -19,7 +19,7 @@
     "specGloss": "sc_mossy_rock_specGloss"
    },
    "params": {
-    "aoFactor": 0.5
+    "aoFactor": 1.0
    }
   }
  ],

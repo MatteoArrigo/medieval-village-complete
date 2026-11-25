@@ -40,7 +40,7 @@ layout(set = 1, binding = 9) uniform sampler2DShadow shadowMap;
 const vec3  DIFFUSE_FACTOR      = vec3(0.5);
 const vec3  SPECULAR_FACTOR     = vec3(0.05);   // very low specular (non-metal)
 const float GLOSSINESS_FACTOR   = 0.25;         // rough surface
-const float AMBIENT_FACTOR      = 0.4;          // response to the ambient light (times the sky's ambient color)
+const float AMBIENT_FACTOR      = 0.8;          // occlusion of the ambient light (1 = none)
 const float AO_BASE_FACTOR      = 0.8;
 const float AO_HIGH_PASS_FACTOR = 0.8;
 
@@ -81,6 +81,6 @@ void main() {
 
     float ao = clamp(texture(aoMap, fragUV).r * AO_BASE_FACTOR +
                      texture(aoMapHighPassed, fragUV).r * AO_HIGH_PASS_FACTOR, 0.0, 1.0);
-    vec3 ambient = AMBIENT_FACTOR * ao * s.diffuse * frame.ambient.rgb;
+    vec3 ambient = AMBIENT_FACTOR * ao * s.diffuse * frame.ambient.rgb / PI;
     outColor = vec4(ambient + directLighting(s, shadow), 1.0);
 }

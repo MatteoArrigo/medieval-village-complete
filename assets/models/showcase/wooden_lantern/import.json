@@ -75,7 +75,7 @@
     "normal": "sc_wooden_lantern_wooden_lantern_01_normal"
    },
    "params": {
-    "aoFactor": 0.5
+    "aoFactor": 1.0
    }
   },
   {
@@ -87,7 +87,7 @@
     "normal": "sc_wooden_lantern_wooden_lantern_01_glass_normal"
    },
    "params": {
-    "aoFactor": 0.5,
+    "aoFactor": 1.0,
     "emissiveFactor": [
      1.0,
      0.62,

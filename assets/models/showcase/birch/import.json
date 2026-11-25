@@ -75,7 +75,7 @@
     "normal": "sc_birch_bark11_0mat_normal"
    },
    "params": {
-    "aoFactor": 0.5
+    "aoFactor": 1.0
    }
   },
   {
@@ -87,7 +87,7 @@
     "normal": "sc_birch_birch_leaf_1mat_normal"
    },
    "params": {
-    "aoFactor": 0.5
+    "aoFactor": 1.0
    }
   }
  ],

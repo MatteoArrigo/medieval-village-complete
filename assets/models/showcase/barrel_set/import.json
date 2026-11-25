@@ -59,7 +59,7 @@
     "normal": "sc_barrel_set_wooden_barrels_01_barrel01_normal"
    },
    "params": {
-    "aoFactor": 0.5
+    "aoFactor": 1.0
    }
   }
  ],

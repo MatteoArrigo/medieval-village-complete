@@ -176,7 +176,7 @@ void TechniqueLibrary::init(BaseProject *bp, bool sampleShadingVegetation) {
 			{"diffuseFactor", 0, 3, {1.0f, 1.0f, 1.0f}},
 			{"glossinessFactor", 3, 1, {0.5f}},
 			{"specularFactor", 4, 3, {1.0f, 1.0f, 1.0f}},
-			{"aoFactor", 7, 1, {0.5f}},
+			{"aoFactor", 7, 1, {1.0f}},		// occlusion of the ambient light (1 = none)
 			{"emissiveFactor", 8, 3, {0.0f, 0.0f, 0.0f}},
 			{"emissiveStrength", 11, 1, {1.0f}},
 			{"emissiveFollowsLight", 12, 1, {0.0f}},

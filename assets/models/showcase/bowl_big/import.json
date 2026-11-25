@@ -59,7 +59,7 @@
     "normal": "sc_bowl_big_wooden_bowl_01_normal"
    },
    "params": {
-    "aoFactor": 0.5
+    "aoFactor": 1.0
    }
   }
  ],

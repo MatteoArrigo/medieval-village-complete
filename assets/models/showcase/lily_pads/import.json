@@ -53,7 +53,7 @@
     "specGloss": "sc_lily_pads_lambert2sg_specGloss"
    },
    "params": {
-    "aoFactor": 0.5
+    "aoFactor": 1.0
    }
   }
  ],

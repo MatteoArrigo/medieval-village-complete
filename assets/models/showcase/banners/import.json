@@ -153,7 +153,7 @@
     "specGloss": "sc_banners_banner_specGloss"
    },
    "params": {
-    "aoFactor": 0.5
+    "aoFactor": 1.0
    }
   },
   {
@@ -166,7 +166,7 @@
     "ao": "sc_banners_holderrail_ao"
    },
    "params": {
-    "aoFactor": 0.5
+    "aoFactor": 1.0
    }
   }
  ],

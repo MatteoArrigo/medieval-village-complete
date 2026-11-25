@@ -139,7 +139,7 @@
     "normal": "sc_candleholders_brass_candleholders_03_normal"
    },
    "params": {
-    "aoFactor": 0.5
+    "aoFactor": 1.0
    }
   },
   {
@@ -151,7 +151,7 @@
     "normal": "sc_candleholders_brass_candleholders_02_normal"
    },
    "params": {
-    "aoFactor": 0.5
+    "aoFactor": 1.0
    }
   },
   {
@@ -163,7 +163,7 @@
     "normal": "sc_candleholders_brass_candleholders_candles_normal"
    },
    "params": {
-    "aoFactor": 0.5
+    "aoFactor": 1.0
    }
   },
   {
@@ -175,7 +175,7 @@
     "normal": "sc_candleholders_brass_candleholders_01_normal"
    },
    "params": {
-    "aoFactor": 0.5
+    "aoFactor": 1.0
    }
   }
  ],

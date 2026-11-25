@@ -59,7 +59,7 @@
     "normal": "sc_estoc_antique_estoc_normal"
    },
    "params": {
-    "aoFactor": 0.5
+    "aoFactor": 1.0
    }
   }
  ],

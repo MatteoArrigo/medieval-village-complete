@@ -93,7 +93,7 @@
     "normal": "sc_branches_dry_branches_medium_01_normal"
    },
    "params": {
-    "aoFactor": 0.5
+    "aoFactor": 1.0
    }
   }
  ],
