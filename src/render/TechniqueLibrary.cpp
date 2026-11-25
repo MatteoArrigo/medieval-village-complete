@@ -71,7 +71,8 @@ void TechniqueLibrary::init(BaseProject *bp, int nSunLights, bool sampleShadingV
 		{.binding = 0, .type = TEX, .flags = FS}		// albedo, for the alpha test
 	});
 	DescriptorSetLayout *DSLmatSkybox = addLayout({
-		{.binding = 0, .type = TEX, .flags = FS, .count = nSunLights}
+		{.binding = 0, .type = TEX, .flags = FS, .count = nSunLights},		// 8-bit skies
+		{.binding = 1, .type = TEX, .flags = FS, .count = nSunLights}		// HDR skies
 	});
 	DescriptorSetLayout *DSLmatTerrain = addLayout({
 		{.binding = 0, .type = TEX, .flags = FS},
@@ -87,7 +88,8 @@ void TechniqueLibrary::init(BaseProject *bp, int nSunLights, bool sampleShadingV
 	});
 	DescriptorSetLayout *DSLmatWater = addLayout({
 		{.binding = 0, .type = TEX, .flags = FS, .count = 2},
-		{.binding = 1, .type = TEX, .flags = FS, .count = nSunLights}
+		{.binding = 1, .type = TEX, .flags = FS, .count = nSunLights},		// 8-bit skies
+		{.binding = 2, .type = TEX, .flags = FS, .count = nSunLights}		// HDR skies
 	});
 	DescriptorSetLayout *DSLmatGrass = addLayout({
 		{.binding = 0, .type = TEX, .flags = FS},
@@ -184,12 +186,16 @@ void TechniqueLibrary::init(BaseProject *bp, int nSunLights, bool sampleShadingV
 		skySlots.push_back("sky" + std::to_string(i));
 		waterSlots.push_back("env" + std::to_string(i));
 	}
+	for(int i = 0; i < nSunLights; i++) {		// the HDR skies, after the 8-bit ones (binding order)
+		skySlots.push_back("hdr" + std::to_string(i));
+		waterSlots.push_back("hdrEnv" + std::to_string(i));
+	}
 
 	addSpecGloss("CharPBR", true);
 	{
 		// Sky queue: drawn after the opaque objects, it only fills the pixels they left empty
 		TechniqueDef &T = add("SkyBox", RenderQueue::Sky, VDpos);
-		T.textureSlots = skySlots;							// one sky for each sun light
+		T.textureSlots = skySlots;							// one sky for each sun light, 8-bit and HDR
 		T.passes[PASS_MAIN] = {Pskybox, skySlots};		// no shadow pass
 		T.cullable = false;
 	}
@@ -206,7 +212,7 @@ void TechniqueLibrary::init(BaseProject *bp, int nSunLights, bool sampleShadingV
 	{
 		// Transparent queue: drawn after everything else, so what is behind/under the water shows through it
 		TechniqueDef &T = add("Water", RenderQueue::Transparent, VDnormUV);
-		T.textureSlots = waterSlots;		// 2 normal maps + one environment map for each sun light
+		T.textureSlots = waterSlots;		// 2 normal maps + one environment map for each sun light, 8-bit and HDR
 		T.passes[PASS_MAIN] = {Pwater, waterSlots};		// does not cast shadows
 		T.cullable = false;
 	}

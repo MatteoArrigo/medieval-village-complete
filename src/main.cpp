@@ -262,6 +262,9 @@ class CGProject : public BaseProject {
 		capture.addSetting("lightingView", {
 			[this]() { return Capture::json(debugPanel.settings.lightingView); },
 			[this](const Capture::json &v) { debugPanel.settings.lightingView = v.get<int>(); }});
+		capture.addSetting("hdrSky", {
+			[this]() { return Capture::json(debugPanel.settings.hdrSky); },
+			[this](const Capture::json &v) { debugPanel.settings.hdrSky = v.get<bool>(); }});
 		capture.addSetting("displayView", {
 			[this]() { return Capture::json(debugPanel.settings.displayView); },
 			[this](const Capture::json &v) { debugPanel.settings.displayView = v.get<int>(); }});
@@ -438,6 +441,10 @@ class CGProject : public BaseProject {
         frameUbo.params = glm::vec4(time, 0.0f, 0.0f, 0.0f);
         frameUbo.shadowFocus = glm::vec4(shadowFocus, SunLightManager::SHADOW_DISTANCE);
         frameUbo.iparams.x = sunLightManager.getIndex();
+        {
+        	const SunLightManager::Sky &sky = sunLightManager.getSky();
+        	frameUbo.sky = glm::vec4(debugPanel.settings.hdrSky ? 1.0f : 0.0f, sky.scale, glm::radians(sky.yawDeg), 0.0f);
+        }
         lights.fill(world, frameUbo, time);
 
 		// ----- CHARACTERS: skeletal animation (joint matrices written in the Renderer) -----

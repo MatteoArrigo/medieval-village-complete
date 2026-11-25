@@ -160,6 +160,9 @@ void DebugPanel::lightingSection() {
 		ImGui::EndCombo();
 	}
 	helpMarker("Also key 0 (next sun). The torches switch on at night.");
+	ImGui::Checkbox("HDR sky", &settings.hdrSky);
+	helpMarker("The sky and its reflection on the water from HDR radiance maps (Poly Haven .hdr),\n"
+			   "with the real brightness of the sun. Off: the old 8-bit photographs.");
 
 	ImGui::TextUnformatted("Debug view");
 	ImGui::RadioButton("off", &settings.lightingView, 0);

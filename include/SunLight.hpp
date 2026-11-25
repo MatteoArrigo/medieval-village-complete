@@ -150,6 +150,14 @@ public:
     const glm::vec4& getColor() const {
         return lights[index].getColor(); }
     const glm::mat4& getLightVP() const { return lightVP; }
+
+    /** The HDR sky map of a light (scene.json, SkyBox material, slots hdr0..3): its radiance scale (each map has
+     *  its own exposure) and its rotation around the vertical axis, in degrees */
+    struct Sky {
+        float scale;
+        float yawDeg;
+    };
+    const Sky &getSky() const { return skies[index]; }
     const int getIndex() const { return index; }
     const int getNumLights() const { return lights.size(); }
     /** Changes whenever getLightVP() changes (other light, or box re-centered): the static shadows must be redrawn */
@@ -170,6 +178,14 @@ private:
         SunLight(glm::vec3(1.0f, 0.2f, 0.2f), -30.0f, -31.0f, 0.0f, 1.5f), // sunset
         SunLight(glm::vec3(0.3f, 0.3f, 0.6f), -5.0f, -60.0f), // night with light
         SunLight(glm::vec3(0.0f, 0.0f, 0.0f), -1.0f, -90.0f) // night full dark
+    };
+    /** HDR skies, in the order of the lights. Scales chosen so that each map's median brightness matches the old
+     *  8-bit sky of the same light (to be replaced by a calibration against the sun) */
+    const std::vector<Sky> skies{
+        {1.8f, 0.0f},       // day
+        {0.4f, 0.0f},       // sunset
+        {0.085f, 0.0f},     // night with moonlight
+        {0.05f, 0.0f}       // night full dark
     };
     /** Current shadow box: center in light space, and the light it was computed for (-1: none yet) */
     glm::vec3 boxCenter{0.0f};

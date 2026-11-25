@@ -20,7 +20,8 @@ layout(location = 0) out vec4 outColor;
 
 // Material (set 1)
 layout(set = 1, binding = 0) uniform sampler2D normalMaps[2];
-layout(set = 1, binding = 1) uniform sampler2D envMap[N_SUNLIGHTS];  // equirectangular, one for each sun light
+layout(set = 1, binding = 1) uniform sampler2D envMap[N_SUNLIGHTS];     // equirectangular, one for each sun light
+layout(set = 1, binding = 2) uniform sampler2D envMapHDR[N_SUNLIGHTS];  // the same, HDR (see skyRadiance)
 
 float fresnelSchlick(float cosTheta, float F0) {
     return F0 + (1.0 - F0) * pow(1.0 - cosTheta, 5.0);
@@ -60,9 +61,8 @@ void main() {
     vec3 viewDir = normalize(frame.eyePos.xyz - fragPosWorld);
     vec3 reflectDir = reflect(-viewDir, N);
 
-    // Sample from equirectangular map
-    vec2 envUV = dirToEquirectUV(reflectDir);
-    vec3 reflectionColor = texture(envMap[SUN_INDEX], envUV).rgb;
+    // The sky seen in the reflected direction
+    vec3 reflectionColor = skyRadiance(envMap[SUN_INDEX], envMapHDR[SUN_INDEX], reflectDir);
 
     // ---- Coefficients for mixing effects ----
 
