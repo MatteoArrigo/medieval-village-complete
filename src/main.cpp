@@ -282,6 +282,9 @@ class CGProject : public BaseProject {
 		capture.addSetting("maxRgbNorm", {
 			[this]() { return Capture::json(debugPanel.settings.maxRgbNorm); },
 			[this](const Capture::json &v) { debugPanel.settings.maxRgbNorm = v.get<bool>(); }});
+		capture.addSetting("agxPunchy", {
+			[this]() { return Capture::json(debugPanel.settings.agxPunchy); },
+			[this](const Capture::json &v) { debugPanel.settings.agxPunchy = v.get<bool>(); }});
 		capture.addSetting("exposureEV", {
 			[this]() { return Capture::json(debugPanel.settings.exposureOffsetEV); },
 			[this](const Capture::json &v) { debugPanel.settings.exposureOffsetEV = v.get<float>(); }});
@@ -423,7 +426,8 @@ class CGProject : public BaseProject {
         		.mode       = (PostProcess::ToneMapMode)s.toneMapMode,
         		.maxRgbNorm = s.maxRgbNorm,
         		.mixFactor  = s.toneMapMix,
-        		.whitePoint = s.whitePoint
+        		.whitePoint = s.whitePoint,
+        		.agxPunchy  = s.agxPunchy
         	};
         }
         frameUbo.params = glm::vec4(time, 0.0f, 0.0f, 0.0f);

@@ -51,7 +51,7 @@ Time: the whole shot list and its three videos take under 3 minutes (the frames 
 
 ## Settings: toggles for before/after
 
-A shot can change any setting registered in `initCapture()` ([main.cpp](../../src/main.cpp)). Today: `lightingView` (0 off, 1 sun shadow only, 2 point-light range), `displayView` (the final pass: 0 normal, 2 invalid HDR pixels in magenta, 3 false-color stops around mid-grey), the tone mapping (`tonemap`: 0 clamp, 1 Reinhard, 2 Reinhard extended; `tonemapMode`: 0 per channel, 1 luminance, 2 mix; `tonemapMix` 0..1; `maxRgbNorm`; `whitePoint`; `exposureEV`: an offset in stops added to the shot's sun preset) and `footIK` (true/false). **Every new feature registers its toggle there**, e.g.
+A shot can change any setting registered in `initCapture()` ([main.cpp](../../src/main.cpp)). Today: `lightingView` (0 off, 1 sun shadow only, 2 point-light range), `displayView` (the final pass: 0 normal, 2 invalid HDR pixels in magenta, 3 false-color stops around mid-grey), the tone mapping (`tonemap`: 0 clamp, 1 Reinhard, 2 Reinhard extended, 3 Hable, 4 ACES Narkowicz, 5 ACES Hill, 6 AgX; `tonemapMode`: 0 per channel, 1 luminance, 2 mix; `tonemapMix` 0..1; `maxRgbNorm`; `whitePoint`; `agxPunchy`; `exposureEV`: an offset in stops added to the shot's sun preset) and `footIK` (true/false). **Every new feature registers its toggle there**, e.g.
 
 ```cpp
 capture.addSetting("bloom", {

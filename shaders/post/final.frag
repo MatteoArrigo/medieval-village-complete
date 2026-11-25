@@ -30,6 +30,7 @@ layout(push_constant) uniform PushConstants {
     float exposure;     // 2^EV
     float mixFactor;    // mix mode: 0 = luminance, 1 = per channel
     float whitePoint;   // Reinhard extended: the exposed value that maps to 1
+    int agxPunchy;      // AgX: 1 = the Punchy look
 } pc;
 
 layout(location = 0) in vec2 fragUV;
@@ -37,7 +38,7 @@ layout(location = 0) out vec4 outColor;
 
 const int VIEW_PASS_THROUGH = 1, VIEW_INVALID = 2, VIEW_FALSE_COLOR = 3;
 const int OP_CLAMP = 0, OP_REINHARD = 1, OP_REINHARD_EXTENDED = 2, OP_HABLE = 3,
-          OP_ACES_NARKOWICZ = 4, OP_ACES_HILL = 5;
+          OP_ACES_NARKOWICZ = 4, OP_ACES_HILL = 5, OP_AGX = 6;
 const int MODE_PER_CHANNEL = 0, MODE_LUMINANCE = 1, MODE_MIX = 2;
 
 const vec3 LUMA = vec3(0.2126, 0.7152, 0.0722);     // Rec. 709 luminance weights
@@ -89,6 +90,42 @@ vec3 acesHill(vec3 c) {
     return clamp(c * ACES_OUTPUT, 0.0, 1.0);
 }
 
+/* AgX (T. Sobotka; Blender's default view since 4.0), real-time version after B. Wrensch (2023):
+ *   1. inset matrix: pulls the primaries slightly towards grey, so that saturated colors compress towards
+ *      white along a stable hue instead of skewing
+ *   2. log2 encoding over [-12.47, +4.03] EV (mid-grey 0.18 lands at ~0.61), then a sigmoid (polynomial fit)
+ *   3. outset matrix (inverse of the inset), and an optional look (ASC CDL: slope, offset, power, saturation)
+ * The sigmoid's output is DISPLAY-ENCODED (about a 2.2 power): it is linearized with pow(2.2), because the sRGB
+ * swap chain encodes again (without it the image would be encoded twice: washed out).
+ * These matrices are already written for GLSL (by columns) */
+const mat3 AGX_INSET = mat3(
+    0.842479062253094, 0.0423282422610123, 0.0423756549057051,
+    0.0784335999999992, 0.878468636469772, 0.0784336,
+    0.0792237451477643, 0.0791661274605434, 0.879142973793104);
+const mat3 AGX_OUTSET = mat3(
+    1.19687900512017, -0.0528968517574562, -0.0529716355144438,
+    -0.0980208811401368, 1.15190312990417, -0.0980434501171241,
+    -0.0990297440797205, -0.0989611768448433, 1.15107367264116);
+const float AGX_MIN_EV = -12.47393, AGX_MAX_EV = 4.026069;
+
+/* Log encoding and sigmoid of one channel: display-encoded output */
+float agxSigmoid(float x) {
+    float e = (clamp(log2(max(x, 1e-10)), AGX_MIN_EV, AGX_MAX_EV) - AGX_MIN_EV) / (AGX_MAX_EV - AGX_MIN_EV);
+    float e2 = e * e, e4 = e2 * e2;     // 6th-order polynomial fit of the default contrast curve
+    return 15.5 * e4 * e2 - 40.14 * e4 * e + 31.96 * e4 - 6.868 * e2 * e + 0.4298 * e2 + 0.1191 * e - 0.00232;
+}
+vec3 agx(vec3 c) {
+    c = AGX_INSET * c;
+    c = vec3(agxSigmoid(c.r), agxSigmoid(c.g), agxSigmoid(c.b));
+    if (pc.agxPunchy != 0) {           // "Punchy" look (slope 1, offset 0, power 1.35, saturation 1.4)
+        c = pow(max(c, 0.0), vec3(1.35));
+        float luma = dot(c, LUMA);
+        c = luma + 1.4 * (c - luma);
+    }
+    c = AGX_OUTSET * c;
+    return pow(clamp(c, 0.0, 1.0), vec3(2.2));  // display-encoded -> linear (clamped first: pow of a negative is NaN)
+}
+
 /* The operator's curve T(x), for an exposed value x >= 0 (the 1D part of the operators that also have color
  * matrices: the luminance mode uses only this) */
 float curve(float x) {
@@ -105,6 +142,8 @@ float curve(float x) {
             return acesNarkowicz(x);                // mid-grey 0.18 -> 0.14, white (0.99) at ~10
         case OP_ACES_HILL:
             return clamp(acesHillCurve(x), 0.0, 1.0);   // mid-grey 0.18 -> 0.11, white (0.99) at ~16
+        case OP_AGX:
+            return pow(clamp(agxSigmoid(x), 0.0, 1.0), 2.2);  // mid-grey 0.18 -> 0.21, white at 2^4.03 = 16.3
         default:
             return min(x, 1.0);                     // clamp
     }
@@ -117,6 +156,8 @@ vec3 toneMapPerChannel(vec3 c) {
     switch (pc.op) {
         case OP_ACES_HILL:
             return acesHill(c);
+        case OP_AGX:
+            return agx(c);
         default:
             return vec3(curve(c.r), curve(c.g), curve(c.b));
     }

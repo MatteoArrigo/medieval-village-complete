@@ -27,6 +27,7 @@ struct DebugSettings {
 	bool maxRgbNorm = false;
 	float toneMapMix = 0.5f;
 	float whitePoint = 4.0f;
+	bool agxPunchy = false;
 };
 
 /**

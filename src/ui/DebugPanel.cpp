@@ -222,7 +222,13 @@ void DebugPanel::toneMappingSection() {
 			   "Reinhard extended: reaches white at the white point.\n"
 			   "Hable (Uncharted 2): the first filmic game curve; toe (deeper shadows) and soft shoulder.\n"
 			   "ACES (Narkowicz): a cheap fit of the film-industry ACES look: contrasty and saturated.\n"
-			   "ACES (Hill): a closer fit, in ACES' own color space (two matrices around the curve).");
+			   "ACES (Hill): a closer fit, in ACES' own color space (two matrices around the curve).\n"
+			   "AgX: Blender's default view (4.0+): a log-space sigmoid on slightly desaturated primaries;\n"
+			   "  the most stable hues on the way to white, low contrast without a look.");
+	if(settings.toneMapper == (int)Op::AgX) {
+		ImGui::Checkbox("Punchy look", &settings.agxPunchy);
+		helpMarker("AgX's Punchy look: more contrast (power 1.35) and saturation (1.4). Per-channel mode only.");
+	}
 	if(settings.toneMapper == (int)Op::ReinhardExtended) {
 		ImGui::SliderFloat("White point", &settings.whitePoint, 1.0f, 32.0f, "%.1f", ImGuiSliderFlags_Logarithmic);
 		helpMarker("The exposed value that becomes white: everything above it is clipped.");
@@ -235,7 +241,7 @@ void DebugPanel::toneMappingSection() {
 	ImGui::SameLine();
 	ImGui::RadioButton("mix", &settings.toneMapMode, (int)PostProcess::ToneMapMode::Mix);
 	helpMarker("per channel: the operator's own form: the curve on R, G and B separately (with its color matrices,\n"
-			   "  for ACES Hill). Bright colors go to white, but their hue drifts.\n"
+			   "  for ACES Hill and AgX). Bright colors go to white, but their hue drifts.\n"
 			   "luminance: the color is scaled by T(Y)/Y. The hue is kept exactly, but bright saturated colors\n"
 			   "  never reach white and clip on their strongest channel.\n"
 			   "mix: a blend of the two (0 = luminance, 1 = per channel).");
