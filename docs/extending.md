@@ -64,7 +64,7 @@ Add a line to `materials`, then reference it from a model (`"material"`, the def
 ```
 - The slot and parameter names are defined by the technique: the table in [02 §2.4](code-walkthrough/02-scene-description.md) lists them, and `TechniqueLibrary::init` is the source of truth.
 - Slots left empty use a built-in texture: `@flatNormal` for normal maps, `@white` for AO slots, `@black` otherwise (see the scene description, section 2.3). Parameters left out use the technique's defaults.
-- New textures go into the `textures` section: format `C` for colors (sRGB), `D` for data (normal maps, masks).
+- New textures go into the `textures` section: format `C` for colors (sRGB), `D` for data (normal maps, masks), `H` for HDR images (Radiance `.hdr`, loaded as half floats: the skies).
 
 Materials that differ only in parameters share descriptor sets and draw calls: they cost nothing extra.
 

@@ -262,7 +262,7 @@ void TextMaker::buildAtlas(const std::vector<std::string> &fontFiles) {
 	// A distance field is data, not a color: linear UNORM. Clamped, no anisotropy (the text faces the camera)
 	atlas.BP = BP;
 	atlas.imgs = 1;
-	const stbi_uc *layers[1] = {pixels.data()};
+	const void *layers[1] = {pixels.data()};
 	atlas.uploadPixels(layers, ATLAS_WIDTH, atlasHeight, VK_FORMAT_R8G8B8A8_UNORM);
 	atlas.createTextureImageView(VK_FORMAT_R8G8B8A8_UNORM);
 	atlas.createTextureSampler(VK_FILTER_LINEAR, VK_FILTER_LINEAR,

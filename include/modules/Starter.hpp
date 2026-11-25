@@ -57,6 +57,7 @@
 #include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtc/quaternion.hpp>
 #include <glm/gtx/transform2.hpp>
+#include <glm/gtc/packing.hpp>
 
 
 // to load OBJ files
@@ -274,9 +275,10 @@ struct Texture {
 	
 	void createTextureImage(std::vector<std::string>files, VkFormat Fmt = VK_FORMAT_R8G8B8A8_SRGB);
 	/* Creates textureImage (with its mip chain) from pixels already in memory: imgs layers (1, or 6 for a
-	 * cube map) of width x height RGBA pixels, 4 bytes each. The pixels are only read: the caller keeps
-	 * ownership of them, and may free them as soon as this returns (they are copied to a staging buffer). */
-	void uploadPixels(const stbi_uc *const *layers, int width, int height, VkFormat Fmt);
+	 * cube map) of width x height RGBA pixels, bytesPerPixel bytes each (4 for 8-bit RGBA, 8 for half-float
+	 * RGBA). The pixels are only read: the caller keeps ownership of them, and may free them as soon as this
+	 * returns (they are copied to a staging buffer). */
+	void uploadPixels(const void *const *layers, int width, int height, VkFormat Fmt, int bytesPerPixel = 4);
 	void createTextureImageView(VkFormat Fmt = VK_FORMAT_R8G8B8A8_SRGB);
 	void createTextureSampler(VkFilter magFilter = VK_FILTER_LINEAR,
 							 VkFilter minFilter = VK_FILTER_LINEAR,
@@ -289,6 +291,10 @@ struct Texture {
 							);
 
 	void init(BaseProject *bp, std::string file, VkFormat Fmt = VK_FORMAT_R8G8B8A8_SRGB, bool initSampler = true);
+	/* An HDR image (Radiance .hdr, RGBE: see stb_image) with unbounded linear values, uploaded as
+	 * R16G16B16A16_SFLOAT. Values above the half-float maximum (65504: only the core of an unclipped sun) are
+	 * clamped to it, since they would become infinite. */
+	void initHDR(BaseProject *bp, const std::string &file, bool initSampler = true);
 	/* A 1x1 texture of a single color (r, g, b, a in 0..255), created from memory: no file. With a single
 	 * texel, every UV reads the same color. UNORM by default, which is required for data such as normals. */
 	void initFromPixel(BaseProject *bp, const glm::u8vec4 &rgba, VkFormat Fmt = VK_FORMAT_R8G8B8A8_UNORM, bool initSampler = true);
@@ -3546,13 +3552,13 @@ void Texture::createTextureImage(std::vector<std::string>files, VkFormat Fmt) {
 		}
 	}
 	
-	uploadPixels(pixels, texWidth, texHeight, Fmt);
+	uploadPixels((const void *const *)pixels, texWidth, texHeight, Fmt);
 	for(int i = 0; i < imgs; i++) stbi_image_free(pixels[i]);
 }
 
-void Texture::uploadPixels(const stbi_uc *const *layers, int width, int height, VkFormat Fmt) {
-	VkDeviceSize imageSize = width * height * 4;
-	VkDeviceSize totalImageSize = width * height * 4 * imgs;
+void Texture::uploadPixels(const void *const *layers, int width, int height, VkFormat Fmt, int bytesPerPixel) {
+	VkDeviceSize imageSize = (VkDeviceSize)width * height * bytesPerPixel;
+	VkDeviceSize totalImageSize = imageSize * imgs;
 	mipLevels = static_cast<uint32_t>(std::floor(
 					std::log2(std::max(width, height)))) + 1;
 	
@@ -3654,11 +3660,33 @@ void Texture::init(BaseProject *bp, std::string file, VkFormat Fmt, bool initSam
 	}
 }
 
+void Texture::initHDR(BaseProject *bp, const std::string &file, bool initSampler) {
+	BP = bp;
+	imgs = 1;
+	int w, h, ch;
+	float *pixels = stbi_loadf(file.c_str(), &w, &h, &ch, STBI_rgb_alpha);
+	if(!pixels) {
+		std::cout << "Not found: " << file << "\n";
+		throw std::runtime_error("failed to load HDR texture image!");
+	}
+	std::cout << file << " -> HDR " << w << "x" << h << "\n";
+	// float -> half float (RGBA16F), clamped to the largest finite half
+	std::vector<uint16_t> half((size_t)w * h * 4);
+	for(size_t i = 0; i < half.size(); i++) half[i] = glm::packHalf1x16(std::min(pixels[i], 65504.0f));
+	stbi_image_free(pixels);
+	const void *layers[1] = {half.data()};
+	uploadPixels(layers, w, h, VK_FORMAT_R16G16B16A16_SFLOAT, 8);
+	createTextureImageView(VK_FORMAT_R16G16B16A16_SFLOAT);
+	if(initSampler) {
+		createTextureSampler();
+	}
+}
+
 void Texture::initFromPixel(BaseProject *bp, const glm::u8vec4 &rgba, VkFormat Fmt, bool initSampler) {
 	BP = bp;
 	imgs = 1;
 	const stbi_uc pixel[4] = {rgba.r, rgba.g, rgba.b, rgba.a};	// on the stack: uploadPixels copies it
-	const stbi_uc *layers[1] = {pixel};
+	const void *layers[1] = {pixel};
 	uploadPixels(layers, 1, 1, Fmt);
 	createTextureImageView(Fmt);
 	if(initSampler) {
