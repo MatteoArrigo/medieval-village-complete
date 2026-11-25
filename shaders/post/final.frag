@@ -36,7 +36,8 @@ layout(location = 0) in vec2 fragUV;
 layout(location = 0) out vec4 outColor;
 
 const int VIEW_PASS_THROUGH = 1, VIEW_INVALID = 2, VIEW_FALSE_COLOR = 3;
-const int OP_CLAMP = 0, OP_REINHARD = 1, OP_REINHARD_EXTENDED = 2, OP_HABLE = 3;
+const int OP_CLAMP = 0, OP_REINHARD = 1, OP_REINHARD_EXTENDED = 2, OP_HABLE = 3,
+          OP_ACES_NARKOWICZ = 4;
 const int MODE_PER_CHANNEL = 0, MODE_LUMINANCE = 1, MODE_MIX = 2;
 
 const vec3 LUMA = vec3(0.2126, 0.7152, 0.0722);     // Rec. 709 luminance weights
@@ -58,6 +59,14 @@ float hable(float x) {
     return hableF(BIAS * x) / hableF(W);
 }
 
+/* K. Narkowicz, "ACES Filmic Tone Mapping Curve" (2016): a rational curve fitted to the luminance response of
+ * the ACES reference rendering (RRT + sRGB ODT). The 0.6 pre-scale matches the exposure of the reference.
+ * Applied per channel it ignores ACES' wide-gamut working space, so it over-saturates and skews hues */
+float acesNarkowicz(float x) {
+    x *= 0.6;
+    return clamp(x * (2.51 * x + 0.03) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0);
+}
+
 /* The operator's curve T(x), for an exposed value x >= 0 */
 float curve(float x) {
     switch (pc.op) {
@@ -69,6 +78,8 @@ float curve(float x) {
         }
         case OP_HABLE:
             return hable(x);                        // mid-grey 0.18 -> 0.13, white at 11.2 / 2 = 5.6
+        case OP_ACES_NARKOWICZ:
+            return acesNarkowicz(x);                // mid-grey 0.18 -> 0.14, white (0.99) at ~10
         default:
             return min(x, 1.0);                     // clamp
     }

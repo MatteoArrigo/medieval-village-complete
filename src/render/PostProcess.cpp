@@ -250,6 +250,7 @@ const char *PostProcess::toneMapperName(ToneMapper op) {
 		case ToneMapper::Reinhard:         return "Reinhard";
 		case ToneMapper::ReinhardExtended: return "Reinhard extended";
 		case ToneMapper::Hable:            return "Hable (Uncharted 2)";
+		case ToneMapper::AcesNarkowicz:    return "ACES (Narkowicz)";
 		default:                           return "?";
 	}
 }

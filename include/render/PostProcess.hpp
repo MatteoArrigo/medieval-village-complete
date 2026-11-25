@@ -42,7 +42,7 @@ public:
 	View view = View::Normal;		// read when the final pass is recorded
 
 	/** Tone mapping operators: the 1D curve T(x). Same values as the OP_ constants of final.frag */
-	enum class ToneMapper : int { Clamp = 0, Reinhard = 1, ReinhardExtended = 2, Hable = 3, COUNT };
+	enum class ToneMapper : int { Clamp = 0, Reinhard = 1, ReinhardExtended = 2, Hable = 3, AcesNarkowicz = 4, COUNT };
 	/** How the curve is applied to a color (docs/improvements/01.hdr/07, section 7.3). Same values as MODE_ in final.frag */
 	enum class ToneMapMode : int { PerChannel = 0, Luminance = 1, Mix = 2 };
 	static const char *toneMapperName(ToneMapper op);
