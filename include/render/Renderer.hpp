@@ -59,6 +59,7 @@ struct RendererConfig {
 	FrameBufferAttachment *shadowMap;	// image used for IMAGE_SHADOW_MAP
 	std::vector<Texture *> skyMaps;		// set 0, binding 5: the environments' HDR sky maps (one per array slot)
 	std::vector<Texture *> skyMaps8bit;	// set 0, binding 6: their 8-bit versions
+	Pipeline *skyPipeline = nullptr;	// the sky: a fullscreen triangle drawn in the main pass before the transparent objects
 };
 
 class Renderer {
@@ -181,6 +182,7 @@ private:
 	std::vector<uint32_t> visibleList;
 	std::vector<std::vector<DrawCmd>> drawLists;	// [pass]
 	int visibleCounts[RENDER_PASSES] = {};
+	size_t skyDrawIndex = 0;			// where the sky is drawn in the main pass's draw list: before the transparent objects
 
 	void buildMeshPools();
 	void buildBatches();

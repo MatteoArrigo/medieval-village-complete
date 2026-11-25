@@ -117,6 +117,7 @@ void TechniqueLibrary::init(BaseProject *bp, bool sampleShadingVegetation) {
 		{.binding = 0, .location = 4, .format = VK_FORMAT_R32G32B32A32_UINT,   .offset = offsetof(VertexChar, jointIndices), .size = sizeof(glm::uvec4), .usage = JOINTINDEX},
 		{.binding = 0, .location = 5, .format = VK_FORMAT_R32G32B32A32_SFLOAT, .offset = offsetof(VertexChar, weights),      .size = sizeof(glm::vec4),  .usage = JOINTWEIGHT}
 	});
+	VertexDescriptor *VDnone = addVertexFormat("VDnone", {}, {});		// fullscreen triangles: no vertex input
 	VertexDescriptor *VDpos = addVertexFormat("VDpos", {
 		{.binding = 0, .stride = sizeof(VertexPos), .inputRate = VK_VERTEX_INPUT_RATE_VERTEX}
 	}, {
@@ -149,8 +150,12 @@ void TechniqueLibrary::init(BaseProject *bp, bool sampleShadingVegetation) {
 	PshadowMapTwoSided->setCompareOp(VK_COMPARE_OP_LESS_OR_EQUAL);
 	PshadowMapTwoSided->setCullMode(VK_CULL_MODE_NONE);
 
-	Pipeline *Pskybox = addPipeline(PASS_MAIN, VDpos, "shaders/environment/sky.vert.spv", "shaders/environment/sky.frag.spv", {DSLglobal});
-	Pskybox->setCompareOp(VK_COMPARE_OP_LESS_OR_EQUAL);	// the sky is at depth 1.0, the clear value
+	// The sky (drawn by the Renderer, not by a material): a fullscreen triangle at depth 1.0, the clear value, so it
+	// only fills the pixels that the opaque objects left empty; no vertex buffer
+	Psky = addPipeline(PASS_MAIN, VDnone, "shaders/environment/sky.vert.spv", "shaders/environment/sky.frag.spv", {DSLglobal});
+	Psky->setCompareOp(VK_COMPARE_OP_LESS_OR_EQUAL);
+	Psky->setDepthWrite(false);
+	Psky->setCullMode(VK_CULL_MODE_NONE);
 	// The same fragment shader for rigid and skinned meshes: surface/rigid.vert and surface/skinned.vert have the same outputs
 	Pipeline *PspecGloss = addPipeline(PASS_MAIN, VDtan, "shaders/surface/rigid.vert.spv", "shaders/surface/specGloss.frag.spv", {DSLglobal, DSLmatSpecGloss});
 	Pipeline *PspecGlossSkinned = addPipeline(PASS_MAIN, VDchar, "shaders/surface/skinned.vert.spv", "shaders/surface/specGloss.frag.spv", {DSLglobal, DSLmatSpecGloss});
@@ -191,12 +196,6 @@ void TechniqueLibrary::init(BaseProject *bp, bool sampleShadingVegetation) {
 	const std::vector<std::string> waterSlots = {"normal0", "normal1"};
 
 	addSpecGloss("CharPBR", true);
-	{
-		// Sky queue: drawn after the opaque objects, it only fills the pixels they left empty
-		TechniqueDef &T = add("SkyBox", RenderQueue::Sky, VDpos);
-		T.passes[PASS_MAIN] = {Pskybox, {}};		// no shadow pass; no textures of its own (the sky maps: set 0)
-		T.cullable = false;
-	}
 	{
 		TechniqueDef &T = add("Terrain", RenderQueue::Opaque, VDtan);
 		T.textureSlots = {"mask", "mainAlbedo", "mainNormal", "mainSpecGloss",

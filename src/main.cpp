@@ -184,7 +184,8 @@ class CGProject : public BaseProject {
             .blankTexture       = assets.texture("@black"),
             .shadowMap          = shadows.shadowMap(),
             .skyMaps            = skyMapList(false),
-            .skyMaps8bit        = skyMapList(true)
+            .skyMaps8bit        = skyMapList(true),
+            .skyPipeline        = techniques.skyPipeline()
         });
         RenderSystem::init(world, assets, renderer);	// needs the light indices
         renderer.build();
@@ -437,7 +438,9 @@ class CGProject : public BaseProject {
         const glm::mat4 &lightVP = shadowBox.lightVP();
         frameUbo.viewProj = viewPrj;
         frameUbo.lightVP = lightVP;
-        frameUbo.skyMVP = viewPrj * glm::translate(glm::mat4(1), viewControls->getCameraPos()) * glm::scale(glm::mat4(1), glm::vec3(100.0f));
+        // The sky's view directions: the inverse of the camera's rotation and projection (no translation: the sky is
+        // infinitely far), in double precision (the inverse of a perspective projection is badly conditioned in float)
+        frameUbo.skyInvViewProj = glm::mat4(glm::inverse(glm::dmat4(viewPrj * glm::translate(glm::mat4(1), viewControls->getCameraPos()))));
         frameUbo.lightDir = glm::vec4(sun.direction(), 0.0f);
         /* PRE-EXPOSURE: the camera's exposure (EV100 of the environment, minus the capture's compensation in stops)
          * is folded into every light, the sky and the emission, so that the scene's values, from 100000 lux of sun

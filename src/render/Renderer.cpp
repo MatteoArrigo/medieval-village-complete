@@ -337,7 +337,7 @@ void Renderer::update(int frameIndex, const void *frameUBO, const glm::mat4 view
 		extractFrustumPlanes(viewProj[p], planes);
 		drawLists[p].clear();
 
-		// Opaque and sky queues: one instanced draw per (texture set, mesh) group of visible objects
+		// Opaque queue: one instanced draw per (texture set, mesh) group of visible objects
 		for(auto &tb : batches[p]) {
 			for(auto &sb : tb.sets) {
 				VkDescriptorSet texSet = sb.textureSet >= 0 ? textureSets[p][sb.textureSet].set : VK_NULL_HANDLE;
@@ -358,6 +358,9 @@ void Renderer::update(int frameIndex, const void *frameUBO, const glm::mat4 view
 				}
 			}
 		}
+
+		// (the sky is drawn here, between the opaque and the transparent objects: recordPass)
+		if(p == PASS_MAIN) skyDrawIndex = drawLists[p].size();
 
 		// Transparent queue: visible objects sorted back to front, one draw each
 		std::vector<std::pair<float, int>> sorted;
@@ -384,7 +387,20 @@ void Renderer::recordPass(VkCommandBuffer commandBuffer, int passId, int frameIn
 	Pipeline *boundP = nullptr;
 	int boundPool = -1;
 	VkDescriptorSet boundMat = VK_NULL_HANDLE;
-	for(const DrawCmd &c : drawLists[passId]) {
+	const bool drawSky = passId == PASS_MAIN && which == ObjectSet::All && cfg.skyPipeline != nullptr;
+	const std::vector<DrawCmd> &list = drawLists[passId];
+	for(size_t k = 0; k <= list.size(); k++) {
+		if(drawSky && k == skyDrawIndex) {
+			// The sky: a fullscreen triangle at depth 1, filling the pixels the opaque objects left empty
+			cfg.skyPipeline->bind(commandBuffer);
+			vkCmdBindDescriptorSets(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, cfg.skyPipeline->pipelineLayout,
+									0, 1, &frames[frameIndex].globalSet, 0, nullptr);
+			vkCmdDraw(commandBuffer, 3, 1, 0, 0);
+			boundP = cfg.skyPipeline;
+			boundMat = VK_NULL_HANDLE;
+		}
+		if(k == list.size()) break;
+		const DrawCmd &c = list[k];
 		if((which == ObjectSet::Static && c.dynamic) || (which == ObjectSet::Dynamic && !c.dynamic)) continue;
 		if(c.P != boundP) {
 			c.P->bind(commandBuffer);

@@ -29,7 +29,7 @@
 layout(set = 0, binding = 0) uniform FrameUBO {
     mat4 viewProj;      // camera view-projection
     mat4 lightVP;       // sun view-projection (shadow map)
-    mat4 skyMVP;        // full transform of the skybox
+    mat4 skyInvViewProj; // clip space -> view direction (inverse of the camera's rotation and projection)
     vec4 lightDir;      // xyz: direction towards the sun
     vec4 lightColor;
     vec4 eyePos;        // xyz: camera position

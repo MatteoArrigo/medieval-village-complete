@@ -30,8 +30,7 @@ constexpr int PASS_MAIN = 1;
 /* Order in which the groups of objects are drawn in the main pass */
 enum class RenderQueue {
 	Opaque = 0,			// solid and alpha-tested objects
-	Sky = 1,			// drawn after the opaque objects: only fills the pixels left empty
-	Transparent = 2		// blended objects, drawn last, sorted back to front
+	Transparent = 2		// blended objects, drawn last, sorted back to front (the sky is drawn before them: Renderer)
 };
 
 /* Special image names usable in TechniquePass::images */
@@ -98,6 +97,8 @@ public:
 	const std::vector<TechniqueDef *> &all() const { return techniques; }
 	/** Layout of set 0, shared by all the pipelines */
 	DescriptorSetLayout *globalLayout() { return DSLglobal; }
+	/** The sky's pipeline (main pass): a fullscreen triangle, drawn by the Renderer before the transparent objects */
+	Pipeline *skyPipeline() { return Psky; }
 
 private:
 	BaseProject *BP = nullptr;
@@ -127,4 +128,5 @@ private:
 
 	// Set 0, common to all the pipelines: frame uniforms, objects, visible list, joints, materials
 	DescriptorSetLayout *DSLglobal = nullptr;
+	Pipeline *Psky = nullptr;
 };

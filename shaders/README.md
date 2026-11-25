@@ -27,7 +27,7 @@ A pipeline is one vertex shader + one fragment shader. Pipelines are created in 
 | `Ptorches` | Torches | `surface/rigid.vert` | `surface/torchFlame.frag` | common, surface |
 | `Pgrass` | Grass | `surface/grass.vert` | `surface/grass.frag` | common, surface, lighting |
 | `Pwater` | Water | `environment/water.vert` | `environment/water.frag` | common |
-| `Pskybox` | SkyBox | `environment/sky.vert` | `environment/sky.frag` | common |
+| `Psky` | the sky (drawn by the Renderer before the transparent objects; no mesh, no material) | `environment/sky.vert` | `environment/sky.frag` | common |
 | `PshadowMap` | shadow pass of every rigid caster | `shadow/rigid.vert` | `shadow/alphaTest.frag` | common |
 | `PshadowMapSkinned` | shadow pass of the characters | `shadow/skinned.vert` | `shadow/alphaTest.frag` | common, skinning |
 | debug lines (`DebugLines.cpp`) | F2/F3 culling view | `overlay/debugLines.vert` | `overlay/debugLines.frag` | — |

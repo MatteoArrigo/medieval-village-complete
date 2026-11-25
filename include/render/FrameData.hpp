@@ -58,7 +58,7 @@ struct VertexTan {
 struct FrameUBO {
 	alignas(16) glm::mat4 viewProj;
 	alignas(16) glm::mat4 lightVP;
-	alignas(16) glm::mat4 skyMVP;
+	alignas(16) glm::mat4 skyInvViewProj;	// clip space -> view direction (inverse of the camera's rotation-projection)
 	// Light values (sun color, ambient, point light colors, sky scale) are photometric (lux, candela, nits), times
 	// the pre-exposure (params.z): see Environment and main.cpp
 	alignas(16) glm::vec4 lightDir;
