@@ -466,7 +466,8 @@ class CGProject : public BaseProject {
         frameUbo.params = glm::vec4(time, debugPanel.settings.emissive ? 1.0f : 0.0f, exposure, 0.0f);
         frameUbo.shadowFocus = glm::vec4(shadowFocus, SunShadowBox::DISTANCE);
         frameUbo.iparams.x = environment.index();
-        frameUbo.sky = glm::vec4(debugPanel.settings.hdrSky ? 1.0f : 0.0f, environment.skyScale() * exposure, glm::radians(environment.skyYawDeg()), 0.0f);
+        frameUbo.sky = glm::vec4(debugPanel.settings.hdrSky ? 1.0f : 0.0f, environment.skyScale() * exposure, glm::radians(environment.skyYawDeg()),
+        						 environment.sunOutsideSky());
         frameUbo.ambient = glm::vec4(environment.ambient() * exposure, 0.0f);
         lights.fill(world, frameUbo, time, exposure);
 

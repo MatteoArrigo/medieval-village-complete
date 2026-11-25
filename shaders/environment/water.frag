@@ -2,9 +2,11 @@
 #extension GL_GOOGLE_include_directive : require
 
 /*
- * Water surface (vertex shader environment/water.vert, transparent queue): two scrolling normal maps,
- * reflection of the current environment's sky, Fresnel
- * mix between the water color and the reflection, Blinn-Phong sun highlight. More opaque at grazing angles.
+ * Water surface (vertex shader environment/water.vert, transparent queue): two scrolling normal maps, the
+ * reflection of the current environment's sky, and a Fresnel mix between the water's own color and the reflection.
+ * More opaque at grazing angles. The sun's glints are its disc in the reflected sky map (with its real luminance);
+ * only the part of the sun light that the map does not contain (frame.sky.w: a clear-sky sun stronger than the map's
+ * hazy disc) is added as a highlight, so the sun is reflected once with its full energy.
  */
 
 #include "../lib/common.glsl"
@@ -37,7 +39,9 @@ vec2 rotateUV(vec2 uv, float angle) {
     return rotatedUV + 0.5;
 }
 
-const vec3 mainDiffColor = vec3(0.0, 0.2, 0.35);
+const vec3 WATER_ALBEDO = vec3(0.0, 0.2, 0.35);  // the light scattered back by the water body (a lake's blue-green)
+const float WATER_F0 = 0.02;                       // reflectance at normal incidence: ((1.33 - 1) / (1.33 + 1))^2
+const float WATER_EXPONENT = 2048.0;               // normalized Blinn-Phong exponent of the calm surface (between ripples)
 
 void main() {
     // ---- Sample 2 normal maps and blend them ----
@@ -62,31 +66,26 @@ void main() {
 
     // ---- Coefficients for mixing effects ----
 
-    // Fresnel effect for water-like surface
-    // Controls how much reflection vs diffuse color is used
-    // For grazing angles, more reflection is used
-    // Adjust F0 to control the strength of the Fresnel effect (0.04 is typical for water)
-    float F0 = 0.1; // Increase to make reflections stronger
+    // Fresnel (Schlick): the share of light reflected, from 2% looking straight down to all of it at grazing angles
     float cosTheta = clamp(dot(viewDir, N), 0.0, 1.0);
-    float fresnel = fresnelSchlick(cosTheta, F0);
+    float fresnel = fresnelSchlick(cosTheta, WATER_F0);
 
     // Lambertian diffuse lighting --> Controls how much light is scattered in all directions
     float diffuse = max(dot(N, normalize(frame.lightDir.xyz)), 0.0);
 
-    // ---- Specular reflection with Blinn-Phong model, for sunlight ----
-
-    vec3 halfwayDir = normalize(viewDir + normalize(frame.lightDir.xyz));
-    // Adjust the exponent to control the shininess of the surface (how large is the specular highlight)
-    // The greater the exponent, the shinier the surface, the thinner the specular highlight
-    float spec = pow(max(dot(N, halfwayDir), 0.0), 300.0);
-    // Adjust the intensity of the specular highlight
-    vec3 specular = frame.lightColor.rgb * spec * fresnel * 15.0;
-
     // ---- Final color computation ----
 
     // The water's own color, lit by the sun and the sky: a Lambertian body color, albedo / pi times the illuminance
-    vec3 body = mainDiffColor * (frame.lightColor.rgb * diffuse + frame.ambient.rgb) / PI;
-    vec3 finalColor = mix(body + specular, reflectionColor, fresnel);
+    vec3 body = WATER_ALBEDO * (frame.lightColor.rgb * diffuse + frame.ambient.rgb) / PI;
+    // The sun light that the sky map lacks, reflected by the microfacets: D * F / (4 NdotV) * E (G ~ 1 for a smooth
+    // surface), with a normalized Blinn-Phong distribution
+    vec3 L = normalize(frame.lightDir.xyz);
+    vec3 H = normalize(viewDir + L);
+    float D = (WATER_EXPONENT + 2.0) / (2.0 * PI) * pow(max(dot(N, H), 0.0), WATER_EXPONENT);
+    float Fsun = fresnelSchlick(max(dot(viewDir, H), 0.0), WATER_F0);
+    vec3 sunGlint = (dot(N, L) > 0.0 ? D * Fsun / (4.0 * max(cosTheta, 0.05)) : 0.0) * frame.lightColor.rgb * frame.sky.w;
+
+    vec3 finalColor = mix(body, reflectionColor, fresnel) + sunGlint;
     float alpha = mix(0.3, 0.9, fresnel); // more transparent at grazing angles
     outColor = vec4(finalColor, alpha);
 }

@@ -40,7 +40,8 @@ layout(set = 0, binding = 0) uniform FrameUBO {
     vec4 params;        // x: time, y: 1 = emissive materials on, 0 = off (comparisons), z: pre-exposure (EXPOSURE)
     vec4 shadowFocus;   // xyz: point the shadow map is centered on (the camera), w: shadow distance
     ivec4 iparams;      // x: index of the current environment (its sky map), y: number of point lights
-    vec4 sky;           // x: 1 = HDR sky maps (radiance), 0 = the old 8-bit ones; y: HDR radiance scale; z: yaw (radians)
+    vec4 sky;           // x: 1 = HDR sky maps (radiance), 0 = the 8-bit ones; y: scale to nits (pre-exposed); z: yaw (radians);
+                        // w: share of the sun light that the sky map does not contain (Environment::sunOutsideSky)
     vec4 ambient;       // rgb: the sky's illuminance on the ground, E_sky (Environment::ambient): the ambient light
     // For padding reasons, positions are in vec4 format, but the last coordinate is not used
     vec4 pointLightPositions[MAX_POINT_LIGHTS];

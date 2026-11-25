@@ -68,7 +68,8 @@ struct FrameUBO {
 	alignas(16) glm::vec4 params;		// x: time, y: emission on (1) / off (0), z: pre-exposure multiplier
 	alignas(16) glm::vec4 shadowFocus;	// xyz: point the shadow map is centered on, w: shadow distance
 	alignas(16) glm::ivec4 iparams;		// x: sun light index, y: number of point lights
-	alignas(16) glm::vec4 sky;			// x: 1 = HDR sky maps, 0 = the old 8-bit ones; y: HDR radiance scale; z: yaw (radians)
+	alignas(16) glm::vec4 sky;			// x: 1 = HDR sky maps, 0 = the 8-bit ones; y: scale to nits (pre-exposed); z: yaw (radians);
+										// w: share of the sun light not in the sky map (Environment::sunOutsideSky)
 	alignas(16) glm::vec4 ambient;		// rgb: the sky's illuminance on the ground, E_sky (the ambient light)
     // For padding mismatch reasons, positions are in vec4 format, but the last coordinate is not used
 	alignas(16) glm::vec4 pointLightPositions[MAX_POINT_LIGHTS];
