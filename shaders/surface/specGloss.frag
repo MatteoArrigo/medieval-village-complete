@@ -84,10 +84,9 @@ void main() {
 
     vec3 ambient = AO_FACTOR * texture(aoMap, fragUV).r * s.diffuse * frame.ambient.rgb;
     vec3 emission = vec3(0.0);
-    if (EMISSIVE_FACTOR != vec3(0.0)) {
+    if (EMISSIVE_FACTOR != vec3(0.0) && !(EMISSIVE_FOLLOWS_LIGHT && frame.pointLightColors[userInt].rgb == vec3(0.0))) {
+        // Add emission only if the material has an emissive factor and either it does not follow the point light or the point light is on.
         emission = EMISSIVE_FACTOR * EMISSIVE_STRENGTH * texture(emissiveMap, fragUV).rgb * frame.params.y;
-        if (EMISSIVE_FOLLOWS_LIGHT && frame.pointLightColors[userInt].rgb == vec3(0.0))
-            emission = vec3(0.0);       // its light is off
     }
     outColor = vec4(emission + ambient + directLighting(s, shadow), 1.0);
 }
