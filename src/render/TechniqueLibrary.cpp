@@ -89,9 +89,10 @@ void TechniqueLibrary::init(BaseProject *bp, bool sampleShadingVegetation) {
 	DescriptorSetLayout *DSLmatWater = addLayout({
 		{.binding = 0, .type = TEX, .flags = FS, .count = 2}		// normal maps (the sky it reflects: set 0)
 	});
-	DescriptorSetLayout *DSLmatGrass = addLayout({
+	DescriptorSetLayout *DSLmatGrass = addLayout({		// albedo, normal, shadow map
 		{.binding = 0, .type = TEX, .flags = FS},
-		{.binding = 1, .type = TEX, .flags = FS}
+		{.binding = 1, .type = TEX, .flags = FS},
+		{.binding = 2, .type = TEX, .flags = FS}
 	});
 	DescriptorSetLayout *DSLmatSpecGloss = addLayout({		// albedo, normal, specGloss, ao, shadow map, emissive
 		{.binding = 0, .type = TEX, .flags = FS},
@@ -200,7 +201,10 @@ void TechniqueLibrary::init(BaseProject *bp, bool sampleShadingVegetation) {
 		TechniqueDef &T = add("Terrain", RenderQueue::Opaque, VDtan);
 		T.textureSlots = {"mask", "mainAlbedo", "mainNormal", "mainSpecGloss",
 						  "detailAlbedo", "detailNormal", "detailSpecGloss", "ao", "aoHighPass"};
-		T.params = {{"maskBlendFactor", 3, 1, {0.5f}}, {"tilingFactor", 7, 1, {0.5f}}};
+		T.params = {{"aoMapWeight", 0, 1, {1.0f}}, {"aoHighPassWeight", 1, 1, {0.0f}},
+					{"maskBlendFactor", 3, 1, {0.5f}}, {"tilingFactor", 7, 1, {0.5f}},
+					{"diffuseFactor", 8, 3, {1.0f, 1.0f, 1.0f}}, {"glossinessFactor", 11, 1, {1.0f}},
+					{"specularFactor", 12, 3, {1.0f, 1.0f, 1.0f}}, {"aoFactor", 15, 1, {1.0f}}};
 		T.passes[PASS_SHADOW] = {PshadowMap, {"mainAlbedo"}};
 		std::vector<std::string> mainImages = T.textureSlots;
 		mainImages.push_back(IMAGE_SHADOW_MAP);
@@ -217,7 +221,8 @@ void TechniqueLibrary::init(BaseProject *bp, bool sampleShadingVegetation) {
 		TechniqueDef &T = add("Grass", RenderQueue::Opaque, VDtan);
 		T.textureSlots = {"albedo", "normal"};
 		T.passes[PASS_SHADOW] = {PshadowMap, {"albedo"}};
-		T.passes[PASS_MAIN] = {Pgrass, {"albedo", "normal"}};
+		T.params = {{"specular", 0, 1, {0.04f}}, {"glossiness", 1, 1, {0.3f}}};		// F0 (a dielectric), glossiness
+		T.passes[PASS_MAIN] = {Pgrass, {"albedo", "normal", IMAGE_SHADOW_MAP}};
 		T.cullMargin = 0.2f;	// the wind moves the vertices up to 0.2 units (see surface/grass.vert)
 	}
 	addSpecGloss("Buildings", false);

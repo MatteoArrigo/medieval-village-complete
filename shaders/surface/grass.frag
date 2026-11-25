@@ -2,10 +2,12 @@
 #extension GL_GOOGLE_include_directive : require
 
 /*
- * Grass and bushes (vertex shader surface/grass.vert): alpha test, normal mapping, Lambertian diffuse and
- * a weak Blinn-Phong highlight. Lit by the sun, without shadows, and by the sky's ambient light (albedo * E_sky / pi).
+ * Grass and bushes (vertex shader surface/grass.vert): alpha test, normal mapping, and the shared lighting of every
+ * surface: the BRDF brdfCos (lighting.glsl), the sun with its shadow, the point lights, the sky's ambient light.
+ * The blades are seen from both sides: a back face is lit with the normal turned towards it.
  *
- * Textures (set 1): albedoMap (rgb color, alpha < 0.5 discards the fragment), normalMap.
+ * Textures (set 1): albedoMap (rgb color, alpha < 0.5 discards the fragment), normalMap, shadowMap.
+ * Material parameters (TechniqueLibrary.cpp, "Grass"): specular (F0, a dielectric's 0.04 by default), glossiness.
  */
 
 #include "../lib/common.glsl"
@@ -16,23 +18,28 @@ layout(location = 0) out vec4 outColor;
 
 layout(set = 1, binding = 0) uniform sampler2D albedoMap;
 layout(set = 1, binding = 1) uniform sampler2D normalMap;
+layout(set = 1, binding = 2) uniform sampler2DShadow shadowMap;
 
-const float SHININESS = 32.0;
-const float SPECULAR_STRENGTH = 0.2;
+#define SPECULAR   (matF0.x)
+#define GLOSSINESS (matF0.y)
 
 void main() {
     vec4 albedo = texture(albedoMap, fragUV);
     if (albedo.a < 0.5)
         discard;
 
-    vec3 N = normalize(tangentFrame() * decodeNormal(texture(normalMap, fragUV)));
-    vec3 V = normalize(frame.eyePos.xyz - fragPos);
-    vec3 L = normalize(frame.lightDir.xyz);
-    vec3 H = normalize(L + V);
-    vec3 sunColor = frame.lightColor.rgb;
+    float shadow = shadowFactor(shadowMap, fragPosLightSpace, 1, 1);    // 3x3 PCF
+    if (debugView(shadow, outColor))
+        return;
 
-    vec3 diffuse = albedo.rgb * max(dot(N, L), 0.0);
-    vec3 specular = sunColor * SPECULAR_STRENGTH * pow(max(dot(N, H), 0.0), SHININESS);
-    vec3 ambient = albedo.rgb * frame.ambient.rgb / PI;
-    outColor = vec4((diffuse + specular) * sunColor + ambient, 1.0);
+    Surface s;
+    s.N = normalize(tangentFrame() * decodeNormal(texture(normalMap, fragUV)));
+    if (!gl_FrontFacing)
+        s.N = -s.N;
+    s.V = normalize(frame.eyePos.xyz - fragPos);
+    s.diffuse = albedo.rgb;
+    s.specular = vec3(SPECULAR);
+    s.glossiness = GLOSSINESS;
+
+    outColor = vec4(ambientLighting(s.diffuse, 1.0) + directLighting(s, shadow), 1.0);
 }

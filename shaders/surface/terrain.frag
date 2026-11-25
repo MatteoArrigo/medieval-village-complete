@@ -3,7 +3,7 @@
 
 /*
  * Terrain (vertex shader surface/rigid.vert): two texture sets blended by a mask, normal mapping, ambient
- * occlusion, a simple Blinn-Phong based PBR model, the sun's shadow and the point lights.
+ * occlusion, the shared BRDF (brdfCos in lighting.glsl), the sun's shadow and the point lights.
  *
  * Textures (set 1):
  *   maskMap                                  alpha: where the detail set is blended over the main set
@@ -11,9 +11,11 @@
  *   tAlbedoMap, tNormalMap, tSGMap           detail set, tiled (UV * tilingFactor)
  *   aoMap, aoMapHighPassed                   ambient occlusion, base and high-passed
  *   shadowMap                                the sun's shadow map (comparison sampler)
- * Material parameters:
+ * Material parameters (TechniqueLibrary.cpp, "Terrain"):
  *   maskBlendFactor (matF0.a)  weight of the detail set where the mask alpha is 1 (0: main set only)
  *   tilingFactor (matF1.a)     repetitions of the detail textures
+ *   aoMapWeight, aoHighPassWeight (matF0.xy)  the occlusion = aoMap * aoMapWeight + aoHighPass * aoHighPassWeight
+ *   diffuseFactor, glossinessFactor (matF2), specularFactor, aoFactor (matF3): as the spec-gloss materials
  */
 
 #include "../lib/common.glsl"
@@ -36,27 +38,12 @@ layout(set = 1, binding = 9) uniform sampler2DShadow shadowMap;
 #define MASK_BLEND_FACTOR (matF0.a)
 #define TILING_FACTOR     (matF1.a)
 
-// Constant factors of the terrain material
-const vec3  DIFFUSE_FACTOR      = vec3(0.5);
-const vec3  SPECULAR_FACTOR     = vec3(0.05);   // very low specular (non-metal)
-const float GLOSSINESS_FACTOR   = 0.25;         // rough surface
-const float AMBIENT_FACTOR      = 0.8;          // occlusion of the ambient light (1 = none)
-const float AO_BASE_FACTOR      = 0.8;
-const float AO_HIGH_PASS_FACTOR = 0.8;
-
-/* Blinn-Phong based model: specular F * (N.H)^exponent (not normalized, no geometry term) and a
- * Lambertian diffuse scaled by the light not reflected specularly. */
-vec3 brdfCos(Surface s, vec3 L) {
-    vec3 H = normalize(s.V + L);
-    float NdotL = max(dot(s.N, L), 0.0);
-    float exponent = max(s.glossiness * 256.0, 1.0);
-
-    vec3 F = fresnelSchlick(max(dot(s.V, H), 0.0), s.specular);
-    vec3 specular = F * pow(max(dot(s.N, H), 0.0), exponent);
-    float maxSpecular = max(max(s.specular.r, s.specular.g), s.specular.b);
-    vec3 diffuse = s.diffuse * (1.0 - maxSpecular) / PI;
-    return (diffuse + specular) * NdotL;
-}
+#define AO_MAP_WEIGHT       (matF0.x)
+#define AO_HIGH_PASS_WEIGHT (matF0.y)
+#define DIFFUSE_FACTOR      (matF2.rgb)
+#define GLOSSINESS_FACTOR   (matF2.a)
+#define SPECULAR_FACTOR     (matF3.rgb)
+#define AO_FACTOR           (matF3.a)
 
 void main() {
     float shadow = shadowFactor(shadowMap, fragPosLightSpace, 4, 2);    // 5x5 PCF over a 9x9 texel area
@@ -79,8 +66,8 @@ void main() {
     s.specular = specGloss.rgb * SPECULAR_FACTOR;
     s.glossiness = specGloss.a * GLOSSINESS_FACTOR;
 
-    float ao = clamp(texture(aoMap, fragUV).r * AO_BASE_FACTOR +
-                     texture(aoMapHighPassed, fragUV).r * AO_HIGH_PASS_FACTOR, 0.0, 1.0);
-    vec3 ambient = AMBIENT_FACTOR * ao * s.diffuse * frame.ambient.rgb / PI;
+    float ao = clamp(texture(aoMap, fragUV).r * AO_MAP_WEIGHT +
+                     texture(aoMapHighPassed, fragUV).r * AO_HIGH_PASS_WEIGHT, 0.0, 1.0);
+    vec3 ambient = ambientLighting(s.diffuse, AO_FACTOR * ao);
     outColor = vec4(ambient + directLighting(s, shadow), 1.0);
 }

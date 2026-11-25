@@ -45,24 +45,6 @@ layout(set = 1, binding = 5) uniform sampler2D emissiveMap;
 #define EMISSIVE_STRENGTH (matF2.a)
 #define EMISSIVE_FOLLOWS_LIGHT (matF3.x != 0.0)
 
-/* Cook-Torrance microfacet BRDF: specular D * G * F / (4 NdotV NdotL) with a normalized Blinn-Phong
- * distribution (exponent = 256 * glossiness), plus a Lambertian diffuse scaled by the light not
- * reflected specularly (1 - F). */
-vec3 brdfCos(Surface s, vec3 L) {
-    vec3 H = normalize(s.V + L);
-    float NdotL = max(dot(s.N, L), 0.0);
-    float NdotV = max(dot(s.N, s.V), 0.0001);
-    float roughness = 1.0 - s.glossiness;
-
-    float D = distributionBlinnPhong(max(dot(s.N, H), 0.0001), s.glossiness * 256.0);
-    float G = geometrySmith(NdotV, max(NdotL, 0.0001), roughness);
-    vec3 F = fresnelSchlick(max(dot(H, s.V), 0.0), s.specular);
-    vec3 specular = (D * G * F) / max(4.0 * NdotV * NdotL, 0.0001);
-
-    vec3 kD = vec3(1.0) - F;
-    return (kD * s.diffuse / PI + specular) * NdotL;
-}
-
 void main() {
     vec4 albedo = texture(albedoMap, fragUV);
     if (albedo.a < 0.5)
@@ -84,7 +66,7 @@ void main() {
     s.specular = specGloss.rgb * SPECULAR_FACTOR;
     s.glossiness = specGloss.a * GLOSSINESS_FACTOR;
 
-    vec3 ambient = AO_FACTOR * texture(aoMap, fragUV).r * s.diffuse * frame.ambient.rgb / PI;
+    vec3 ambient = ambientLighting(s.diffuse, AO_FACTOR * texture(aoMap, fragUV).r);
     vec3 emission = vec3(0.0);
     if (EMISSIVE_FACTOR != vec3(0.0) && !(EMISSIVE_FOLLOWS_LIGHT && frame.pointLightColors[userInt].rgb == vec3(0.0))) {
         // Add emission only if the material has an emissive factor and either it does not follow the point light or the point light is on.

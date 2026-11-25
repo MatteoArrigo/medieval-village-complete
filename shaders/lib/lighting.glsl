@@ -5,7 +5,8 @@
  *   shadowFactor()      sun shadow from the shadow map, with percentage-closer filtering
  *   tangentFrame()      TBN matrix of the fragment, for normal mapping
  *   BRDF terms          Fresnel (Schlick), Blinn-Phong distribution, Smith geometry term
- *   directLighting()    sun + point lights, with the BRDF brdfCos() defined by the including shader
+ *   brdfCos()           the BRDF of every lit surface (Cook-Torrance specular + Lambertian diffuse)
+ *   directLighting()    sun + point lights
  *   debugView()         the debug views selected by frame.debug.x
  */
 
@@ -109,10 +110,31 @@ struct Surface {
     float glossiness;   // 0 rough ... 1 smooth
 };
 
-/* BRDF times the cosine of the incidence angle, for light coming from direction L (unit length):
- * the radiance reflected towards V by a unit radiance from L. Defined by the shader that includes this
- * file and calls directLighting(). */
-vec3 brdfCos(Surface s, vec3 L);
+/* The BRDF of every lit surface times the cosine of the incidence angle, for light coming from direction L (unit
+ * length): the radiance reflected towards V per unit of illuminance from L.
+ * Cook-Torrance microfacet specular D * G * F / (4 NdotV NdotL) with a normalized Blinn-Phong distribution
+ * (exponent = 256 * glossiness), Smith's geometry term (Schlick-GGX) and Schlick's Fresnel, plus a Lambertian
+ * diffuse albedo / pi scaled by the light not reflected specularly (1 - F). Energy-conserving: a white diffuse
+ * surface lit by E reflects at most E / pi. */
+vec3 brdfCos(Surface s, vec3 L) {
+    vec3 H = normalize(s.V + L);
+    float NdotL = max(dot(s.N, L), 0.0);
+    float NdotV = max(dot(s.N, s.V), 0.0001);
+    float roughness = 1.0 - s.glossiness;
+
+    float D = distributionBlinnPhong(max(dot(s.N, H), 0.0001), s.glossiness * 256.0);
+    float G = geometrySmith(NdotV, max(NdotL, 0.0001), roughness);
+    vec3 F = fresnelSchlick(max(dot(H, s.V), 0.0), s.specular);
+    vec3 specular = (D * G * F) / max(4.0 * NdotV * NdotL, 0.0001);
+
+    vec3 kD = vec3(1.0) - F;
+    return (kD * s.diffuse / PI + specular) * NdotL;
+}
+
+/* Ambient light reflected by a Lambertian surface: albedo * occlusion * E_sky / pi */
+vec3 ambientLighting(vec3 albedo, float occlusion) {
+    return albedo * occlusion * frame.ambient.rgb / PI;
+}
 
 /* Light reflected towards the eye from the sun (attenuated by its shadow) and from the point lights
  * (inverse-square distance attenuation). */
