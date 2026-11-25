@@ -25,6 +25,7 @@
 #include "Utils.hpp"
 #include "SunLight.hpp"
 #include "render/SkyMeasure.hpp"
+#include "render/SunShadowBox.hpp"
 #include "ViewControls.hpp"
 #include "PlayerDebug.hpp"
 #include "FootIK.hpp"
@@ -93,6 +94,7 @@ class CGProject : public BaseProject {
 	PhysicsWorld physicsWorld;
     ViewControls* viewControls;
     SunLightManager sunLightManager;
+	SunShadowBox shadowBox;			// the box covered by the sun's shadow map (follows the camera)
 	PlayerSystem playerSystem;
 	FootIK playerFootIK;			// the player's feet on the floor (CG_NOIK=1 disables it)
 	PlayerDebug playerDebug;		// CG_AUTOWALK / CG_PLAYERLOG (see PlayerDebug.hpp)
@@ -202,7 +204,7 @@ class CGProject : public BaseProject {
 			std::cout << "Foot IK: the player's skeleton has no Mixamo legs, disabled\n";
 		}
 
-        viewControls = new ViewControls(flyMode, window, ar, physicsWorld, sunLightManager, spawn);
+        viewControls = new ViewControls(flyMode, window, ar, physicsWorld, sunLightManager, shadowBox, spawn);
 		debugLines.init(this);
 
 		// Debug UI: shown at start-up, except in benchmark mode (clean screenshots); CG_UI=0/1 forces it
@@ -446,10 +448,10 @@ class CGProject : public BaseProject {
         // ----- FRAME UNIFORMS -----
         const float time = static_cast<float>(appTime());
         const glm::mat4 &viewPrj = viewControls->getViewPrj();
-        // The shadow box follows the (culling) camera: every point closer than SHADOW_DISTANCE has shadows
+        // The shadow box follows the (culling) camera: every point closer than SunShadowBox::DISTANCE has shadows
         const glm::vec3 &shadowFocus = viewControls->getShadowFocus();
-        sunLightManager.update(shadowFocus, ShadowRenderer::SIZE);
-        const glm::mat4 &lightVP = sunLightManager.getLightVP();
+        shadowBox.update(sunLightManager.getFrame(), shadowFocus, ShadowRenderer::SIZE);
+        const glm::mat4 &lightVP = shadowBox.lightVP();
         frameUbo.viewProj = viewPrj;
         frameUbo.lightVP = lightVP;
         frameUbo.skyMVP = viewPrj * glm::translate(glm::mat4(1), viewControls->getCameraPos()) * glm::scale(glm::mat4(1), glm::vec3(100.0f));
@@ -477,7 +479,7 @@ class CGProject : public BaseProject {
         	post.frameIndex = (uint32_t)frameCounter;
         }
         frameUbo.params = glm::vec4(time, debugPanel.settings.emissive ? 1.0f : 0.0f, 0.0f, 0.0f);
-        frameUbo.shadowFocus = glm::vec4(shadowFocus, SunLightManager::SHADOW_DISTANCE);
+        frameUbo.shadowFocus = glm::vec4(shadowFocus, SunShadowBox::DISTANCE);
         frameUbo.iparams.x = sunLightManager.getIndex();
         {
         	const SunLightManager::Sky &sky = sunLightManager.getSky();
@@ -497,7 +499,7 @@ class CGProject : public BaseProject {
 		// The main pass is culled with the player's camera, which differs from viewPrj only with the debug tools
 		const glm::mat4 cullMatrices[RENDER_PASSES] = {lightVP, viewControls->getCullViewPrj()};
 		renderer.update((int)currentFrame, &frameUbo, cullMatrices, viewControls->getCameraPos());
-		shadows.update(renderer, sunLightManager.getShadowVersion());
+		shadows.update(renderer, shadowBox.version());
 
 		// ----- DEBUG LINES: what the culling uses, seen from the free camera or after freezing it -----
 		debugLines.clear();

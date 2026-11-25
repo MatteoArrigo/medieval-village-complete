@@ -22,7 +22,7 @@
 const float SHADOW_BIAS = 0.001;    // depth offset against shadow acne
 
 /* Fraction of sun light reaching the fragment: 1 fully lit, 0 fully in shadow.
- *   0. the shadow map covers only the points closer than SHADOW_DISTANCE (frame.shadowFocus.w) to the
+ *   0. the shadow map covers only the points closer than SunShadowBox::DISTANCE (frame.shadowFocus.w) to the
  *      camera: the shadows fade out over the last 20% of that distance, so their end is not a hard edge
  *   1. light clip space -> NDC (divide by w; the sun projection is orthographic, so w = 1 anyway)
  *   2. NDC xy [-1,1] -> shadow map UV [0,1]; outside the shadow map the fragment is lit

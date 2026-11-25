@@ -36,7 +36,7 @@ public:
 	FrameBufferAttachment *shadowMap() { return &RPshadow.attachments[0]; }
 
 	/** Checks whether the cached static shadows are still valid
-	 *  @param shadowVersion  SunLightManager::getShadowVersion(): changes with the sun's view-projection */
+	 *  @param shadowVersion  SunShadowBox::version(): changes with the sun's view-projection */
 	void update(Renderer &renderer, uint32_t shadowVersion);
 	/** Records the shadow rendering of the frame */
 	void record(VkCommandBuffer commandBuffer, uint32_t currentImage, int frameIndex, Renderer &renderer);

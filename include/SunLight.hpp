@@ -57,18 +57,9 @@ private:
 
 
 /**
- * Stores a collection of SunLight objects and computes the view-projection matrix used to render the
- * scene from the current light's point of view (shadow map).
+ * Stores a collection of SunLight objects (the presets: day, sunset, nights).
  * Handles switching between different lights and provides access to the current light's properties.
- *
- * The shadow box FOLLOWS THE CAMERA (see update()): every point closer than SHADOW_DISTANCE to the focus
- * point (the camera) is inside the shadow map, whatever the sun direction. Farther away the shadows fade
- * out (shadowFactor() in lighting.glsl), so the end of the shadow map is never visible as a hard edge.
- *
- * The box does not move at every frame: it is a bit larger than needed (SHADOW_MARGIN on each side) and is
- * re-centered only when the camera gets closer than that to its border. This keeps the ShadowRenderer's
- * cache of the static shadows valid most of the time: it is re-rendered only when the box moves
- * (getShadowVersion() changes), i.e. once every SHADOW_MARGIN units of walking.
+ * (The shadow map's box around the camera: SunShadowBox.)
  *
  * SKY LIGHTING. Each light has an HDR sky map (SkyBox material, slots hdr0..3). calibrate() measures the maps
  * (measureSky) and derives from them, for each light (see CALIBRATION):
@@ -82,58 +73,7 @@ private:
  */
 class SunLightManager {
 public:
-    /** Radius around the camera where the shadows are guaranteed (the camera's far plane is much farther:
-     *  covering it all with one map would make the texels huge) */
-    static constexpr float SHADOW_DISTANCE = 120.0f;
-    /** Slack between the needed sphere and the box: how far the camera moves before the box is re-centered */
-    static constexpr float SHADOW_MARGIN = 20.0f;
-    /** Extra depth of the box towards the sun, for the casters outside the sphere whose shadows fall inside
-     *  it (long shadows at sunset). NOTE: SHADOW_BIAS in lighting.glsl is relative to the box depth
-     *  (2 * (DISTANCE + MARGIN) + REACH = 380 units, about as the old fixed box) */
-    static constexpr float SHADOW_CASTER_REACH = 100.0f;
-
     SunLightManager() : index(0) {}
-
-    /**
-     * Places the shadow box around the focus point (call every frame, before using getLightVP()).
-     * @param focus    world point the shadows are centered on (the camera)
-     * @param mapSize  resolution of the shadow map: the box is moved by whole texels, so that the shadows
-     *                 of the static objects do not shift by fractions of a texel when it is re-centered
-     */
-    void update(const glm::vec3 &focus, uint32_t mapSize) {
-        /* Light view: the inverse of the light rotation (the world as seen from the sun, which looks
-         * towards -z of its frame). Rotations preserve distances, so a sphere of radius R around the focus
-         * is, in light space, inside the cube of half side R around the focus' light-space position */
-        const glm::mat4 lightView = glm::inverse(current().getRotationMatrix());
-        const glm::vec3 c = glm::vec3(lightView * glm::vec4(focus, 1.0f));
-
-        const float half = SHADOW_DISTANCE + SHADOW_MARGIN;
-        const glm::vec3 d = glm::abs(c - boxCenter);
-        if(boxIndex == (int)index && d.x <= SHADOW_MARGIN && d.y <= SHADOW_MARGIN && d.z <= SHADOW_MARGIN)
-            return;		// the sphere is still inside the box: keep it (and the cached static shadows)
-
-        // Re-center the box, snapped to the texel grid
-        const float texel = 2.0f * half / (float)mapSize;
-        boxCenter = glm::vec3(glm::round(glm::vec2(c) / texel) * texel, c.z);
-        boxIndex = index;
-        version++;
-
-        /* Orthographic projection of the box. Vulkan's clip space: x, y in [-1,1] with y pointing DOWN, z in [0,1]
-         *   - orthoRH_ZO already gives z in [0,1]; its near/far are distances along -z, hence the minus signs:
-         *     the box goes from SHADOW_DISTANCE + MARGIN below the focus (away from the sun) to
-         *     SHADOW_DISTANCE + MARGIN + CASTER_REACH above it (towards the sun)
-         *   - y is flipped by negating the whole y row ([1][1] and the translation [3][1]): without it the
-         *     shadow map would be mirrored, and the reversed triangle winding would make back-face culling
-         *     drop the faces facing the sun. NOTE: negating only [1][1] (as for the camera matrices) works only
-         *     for a box centered on the light's axis; off-center, it mirrors the box to the opposite side */
-        const float zNear = -(boxCenter.z + half + SHADOW_CASTER_REACH);
-        const float zFar  = -(boxCenter.z - half);
-        glm::mat4 lightProj = glm::orthoRH_ZO(boxCenter.x - half, boxCenter.x + half,
-                                              boxCenter.y - half, boxCenter.y + half, zNear, zFar);
-        lightProj[1][1] *= -1;
-        lightProj[3][1] *= -1;
-        lightVP = lightProj * lightView;
-    }
 
     /** Derives the sky-lit version of every light from the measurements of their HDR skies (one per light) */
     void calibrate(const std::vector<SkyMeasurement> &skyMaps) {
@@ -170,7 +110,6 @@ public:
              * the reference 0.5 gives exactly albedo * E_sky / pi */
             ambients.push_back(m.skyIlluminance * scale / (glm::pi<float>() * 0.5f));
         }
-        boxIndex = -1;		// the shadow box must be recomputed (the direction may have changed)
     }
     bool isCalibrated() const { return !skyLights.empty(); }
     /** Default exposure of the i-th light, in EV */
@@ -203,7 +142,8 @@ public:
     glm::vec3 getAmbient() const { return isCalibrated() ? ambients[index] : glm::vec3(1.0f); }
     /** The measurement of the current light's HDR sky (valid only after calibrate()) */
     const SkyMeasurement &getMeasurement() const { static const SkyMeasurement none; return isCalibrated() ? measurements[index] : none; }
-    const glm::mat4& getLightVP() const { return lightVP; }
+    /** The sun's frame: a rotation whose +z axis points towards the sun (for its shadow map, SunShadowBox) */
+    const glm::mat4& getFrame() const { return current().getRotationMatrix(); }
 
     /** The HDR sky map of a light (scene.json, SkyBox material, slots hdr0..3): its radiance scale (each map has
      *  its own exposure) and its rotation around the vertical axis, in degrees */
@@ -214,8 +154,6 @@ public:
     const Sky &getSky() const { static const Sky none{1.0f, 0.0f}; return isCalibrated() ? calibratedSkies[index] : none; }
     const int getIndex() const { return index; }
     const int getNumLights() const { return lights.size(); }
-    /** Changes whenever getLightVP() changes (other light, or box re-centered): the static shadows must be redrawn */
-    uint32_t getShadowVersion() const { return version; }
 
 private:
     /**
@@ -266,15 +204,6 @@ private:
     std::vector<glm::vec3> ambients;
     std::vector<SkyMeasurement> measurements;
     const SunLight &current() const { return isCalibrated() ? skyLights[index] : lights[index]; }
-    /** Current shadow box: center in light space, and the light it was computed for (-1: none yet) */
-    glm::vec3 boxCenter{0.0f};
-    int boxIndex = -1;
-    uint32_t version = 0;
-    /**
-     * Light View Projection matrix of the current light and box
-     * Actual projection matrix used to render the scene from light pov, in shadow mapping render pass
-     */
-    glm::mat4 lightVP{1.0f};
 };
 
 

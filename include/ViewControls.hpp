@@ -3,6 +3,7 @@
 #include <glm/glm.hpp>
 #include "PhysicsWorld.hpp"
 #include "SunLight.hpp"
+#include "render/SunShadowBox.hpp"
 #include "Utils.hpp"
 
 /**
@@ -38,8 +39,10 @@ class ViewControls{
 public:
     /** @param spawn  initial position of the player (the camera starts there) */
     ViewControls(bool isFlying_, GLFWwindow* window_, const float& ar_,
-				 const PhysicsWorld& physicsWorld_, const SunLightManager& sunLightManager_, const glm::vec3 &spawn):
+				 const PhysicsWorld& physicsWorld_, const SunLightManager& sunLightManager_, const SunShadowBox &shadowBox_,
+				 const glm::vec3 &spawn):
         isFlying(isFlying_), window(window_), ar(ar_), physicsWorld(physicsWorld_), sunLightManager(sunLightManager_),
+        shadowBox(shadowBox_),
         dampedCamPos(spawn), moveDir(0.0f), playerPos(spawn), cameraPos(spawn), renderCameraPos(spawn) {
 		if(getenv("CG_SIDECAM")) sideCamDist = (float)atof(getenv("CG_SIDECAM"));
 	}
@@ -113,6 +116,7 @@ private:
     const float& ar;
     const PhysicsWorld& physicsWorld;
 	const SunLightManager& sunLightManager;
+	const SunShadowBox &shadowBox;
     ViewMode viewMode = ViewMode::THIRD_PERSON;
 
     // Camera Pitch limits
