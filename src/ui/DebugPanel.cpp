@@ -219,7 +219,8 @@ void DebugPanel::toneMappingSection() {
 	}
 	helpMarker("Clamp: values above 1 are cut (the old pipeline).\n"
 			   "Reinhard: x / (1 + x), white only at infinity: low contrast, greyish.\n"
-			   "Reinhard extended: reaches white at the white point.");
+			   "Reinhard extended: reaches white at the white point.\n"
+			   "Hable (Uncharted 2): the first filmic game curve; toe (deeper shadows) and soft shoulder.");
 	if(settings.toneMapper == (int)Op::ReinhardExtended) {
 		ImGui::SliderFloat("White point", &settings.whitePoint, 1.0f, 32.0f, "%.1f", ImGuiSliderFlags_Logarithmic);
 		helpMarker("The exposed value that becomes white: everything above it is clipped.");

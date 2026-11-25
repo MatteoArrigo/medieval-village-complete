@@ -36,7 +36,7 @@ layout(location = 0) in vec2 fragUV;
 layout(location = 0) out vec4 outColor;
 
 const int VIEW_PASS_THROUGH = 1, VIEW_INVALID = 2, VIEW_FALSE_COLOR = 3;
-const int OP_CLAMP = 0, OP_REINHARD = 1, OP_REINHARD_EXTENDED = 2;
+const int OP_CLAMP = 0, OP_REINHARD = 1, OP_REINHARD_EXTENDED = 2, OP_HABLE = 3;
 const int MODE_PER_CHANNEL = 0, MODE_LUMINANCE = 1, MODE_MIX = 2;
 
 const vec3 LUMA = vec3(0.2126, 0.7152, 0.0722);     // Rec. 709 luminance weights
@@ -45,6 +45,18 @@ const float MID_GREY = 0.18;
 // ---------------------------------------------------------------------------------------------------
 // Tone mapping
 // ---------------------------------------------------------------------------------------------------
+
+/* Hable's filmic curve (GDC 2010, "Uncharted 2: HDR Lighting"), a rational function with a toe and a shoulder:
+ * A shoulder strength, B linear strength, C linear angle, D toe strength, E/F toe numerator/denominator */
+float hableF(float x) {
+    const float A = 0.15, B = 0.50, C = 0.10, D = 0.20, E = 0.02, F = 0.30;
+    return (x * (A * x + C * B) + D * E) / (x * (A * x + B) + D * F) - E / F;
+}
+float hable(float x) {
+    const float W = 11.2;           // linear white point: f(W) is scaled to 1
+    const float BIAS = 2.0;         // exposure bias of the original (the curve is designed around it)
+    return hableF(BIAS * x) / hableF(W);
+}
 
 /* The operator's curve T(x), for an exposed value x >= 0 */
 float curve(float x) {
@@ -55,6 +67,8 @@ float curve(float x) {
             float w2 = pc.whitePoint * pc.whitePoint;
             return x * (1.0 + x / w2) / (1.0 + x);  // exactly 1 at the white point, above 1 beyond it
         }
+        case OP_HABLE:
+            return hable(x);                        // mid-grey 0.18 -> 0.13, white at 11.2 / 2 = 5.6
         default:
             return min(x, 1.0);                     // clamp
     }
