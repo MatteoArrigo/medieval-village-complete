@@ -17,9 +17,10 @@
  *                 depth-tested against the scene: the debug lines, then the HUD text and ImGui. None of them is
  *                 exposed or tone mapped: their colors are display colors.
  *
- * The values in the HDR image are scene radiance: they can be above 1. Today the final pass clamps them
- * to [0, 1], which gives the same image as the old pipeline (scene resolved directly onto the swap chain):
- * exposure and tone mapping come next (docs/improvements/01.hdr).
+ * The values in the HDR image are scene radiance: they can be above 1. The final pass multiplies them by the
+ * exposure and compresses them into [0, 1] with a tone mapping curve (toneMapping, see shaders/post/final.frag
+ * and docs/improvements/01.hdr). With the Clamp operator and exposure 0 EV it gives the same image as the old
+ * pipeline (scene resolved directly onto the swap chain).
  *
  * The offscreen images are shared by the frames in flight (as the shadow map): the subpass dependencies of
  * the passes order the writes of one frame after the reads of the previous one.
@@ -39,6 +40,23 @@ public:
 	/** What the final pass shows (see shaders/post/final.frag) */
 	enum class View : int { Normal = 0, PassThrough = 1, InvalidPixels = 2, FalseColor = 3 };
 	View view = View::Normal;		// read when the final pass is recorded
+
+	/** Tone mapping operators: the 1D curve T(x). Same values as the OP_ constants of final.frag */
+	enum class ToneMapper : int { Clamp = 0, Reinhard = 1, ReinhardExtended = 2, COUNT };
+	/** How the curve is applied to a color (docs/improvements/01.hdr/07, section 7.3). Same values as MODE_ in final.frag */
+	enum class ToneMapMode : int { PerChannel = 0, Luminance = 1, Mix = 2 };
+	static const char *toneMapperName(ToneMapper op);
+
+	/** Exposure and tone mapping of the final pass (read when it is recorded) */
+	struct ToneMapping {
+		float exposureEV = 0.0f;				// the HDR values are multiplied by 2^EV
+		ToneMapper op = ToneMapper::Clamp;
+		ToneMapMode mode = ToneMapMode::PerChannel;
+		bool maxRgbNorm = false;				// luminance mode: scale by the largest channel instead of Y
+		float mixFactor = 0.5f;					// mix mode: 0 = luminance, 1 = per channel
+		float whitePoint = 4.0f;				// Reinhard extended: the (exposed) value that becomes white
+	};
+	ToneMapping toneMapping;
 
 	void init(BaseProject *bp);
 	void create();
@@ -74,7 +92,14 @@ private:
 	/* Fullscreen triangle with its descriptor set (the passes' single input set) */
 	static void drawFullscreen(VkCommandBuffer cb, Pipeline &P, VkDescriptorSet ds);
 
+	/* The final pass's parameters: scalars only, in the same order as the push_constant block of final.frag */
 	struct FinalPushConstants {
 		int view;
+		int op;
+		int mode;
+		int maxRgbNorm;
+		float exposure;			// 2^EV, computed here rather than for every pixel
+		float mixFactor;
+		float whitePoint;
 	};
 };

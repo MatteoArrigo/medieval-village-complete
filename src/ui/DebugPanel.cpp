@@ -10,6 +10,7 @@
 #include "SunLight.hpp"
 #include "FootIK.hpp"
 #include "Hud.hpp"
+#include "render/PostProcess.hpp"
 #include "Character.hpp"
 #include "systems/PlayerSystem.hpp"
 #include "render/TechniqueLibrary.hpp"
@@ -82,6 +83,7 @@ void DebugPanel::draw() {
 	ImGui::PushItemWidth(-ImGui::GetFontSize() * 9.0f);	// room for the labels on the right
 	performanceSection();
 	lightingSection();
+	toneMappingSection();
 	cameraSection();
 	playerSection();
 	displaySection();
@@ -194,6 +196,52 @@ void DebugPanel::lightingSection() {
 		}
 		ImGui::SameLine();
 		ImGui::TextDisabled("-5 .. +5 EV");
+	}
+}
+
+void DebugPanel::toneMappingSection() {
+	if(!ImGui::CollapsingHeader("Tone mapping", ImGuiTreeNodeFlags_DefaultOpen)) return;
+
+	const int sun = ctx.sun->getIndex();
+	if(sun >= 0 && sun < DebugSettings::SUN_PRESETS) {
+		ImGui::SliderFloat("Exposure (EV)", &settings.exposureEV[sun], -6.0f, 6.0f, "%+.1f");
+		helpMarker("The scene's HDR values are multiplied by 2^EV before the tone mapping.\n"
+				   "Each sun preset keeps its own value (this one: the current sun).\n"
+				   "+1 EV = twice as bright. Ctrl+click to type a value.");
+	}
+
+	using Op = PostProcess::ToneMapper;
+	if(ImGui::BeginCombo("Operator", PostProcess::toneMapperName((Op)settings.toneMapper))) {
+		for(int i = 0; i < (int)Op::COUNT; i++) {
+			if(ImGui::Selectable(PostProcess::toneMapperName((Op)i), i == settings.toneMapper)) settings.toneMapper = i;
+		}
+		ImGui::EndCombo();
+	}
+	helpMarker("Clamp: values above 1 are cut (the old pipeline).\n"
+			   "Reinhard: x / (1 + x), white only at infinity: low contrast, greyish.\n"
+			   "Reinhard extended: reaches white at the white point.");
+	if(settings.toneMapper == (int)Op::ReinhardExtended) {
+		ImGui::SliderFloat("White point", &settings.whitePoint, 1.0f, 32.0f, "%.1f", ImGuiSliderFlags_Logarithmic);
+		helpMarker("The exposed value that becomes white: everything above it is clipped.");
+	}
+
+	ImGui::TextUnformatted("Applied");
+	ImGui::RadioButton("per channel", &settings.toneMapMode, (int)PostProcess::ToneMapMode::PerChannel);
+	ImGui::SameLine();
+	ImGui::RadioButton("luminance", &settings.toneMapMode, (int)PostProcess::ToneMapMode::Luminance);
+	ImGui::SameLine();
+	ImGui::RadioButton("mix", &settings.toneMapMode, (int)PostProcess::ToneMapMode::Mix);
+	helpMarker("per channel: the curve on R, G and B separately. Bright colors go to white, but their hue drifts.\n"
+			   "luminance: the color is scaled by T(Y)/Y. The hue is kept exactly, but bright saturated colors\n"
+			   "  never reach white and clip on their strongest channel.\n"
+			   "mix: a blend of the two (0 = luminance, 1 = per channel).");
+	if(settings.toneMapMode != (int)PostProcess::ToneMapMode::PerChannel) {
+		ImGui::Checkbox("Max-RGB norm", &settings.maxRgbNorm);
+		helpMarker("Scale by the curve of the largest channel instead of the luminance Y:\n"
+				   "no channel ever exceeds 1, but saturated colors never reach white.");
+	}
+	if(settings.toneMapMode == (int)PostProcess::ToneMapMode::Mix) {
+		ImGui::SliderFloat("Mix", &settings.toneMapMix, 0.0f, 1.0f, "%.2f");
 	}
 }
 

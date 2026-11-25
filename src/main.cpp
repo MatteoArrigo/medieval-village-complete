@@ -265,6 +265,26 @@ class CGProject : public BaseProject {
 		capture.addSetting("displayView", {
 			[this]() { return Capture::json(debugPanel.settings.displayView); },
 			[this](const Capture::json &v) { debugPanel.settings.displayView = v.get<int>(); }});
+		// Tone mapping: operator (PostProcess::ToneMapper), mode (PostProcess::ToneMapMode), mix factor, white
+		// point, max-RGB norm, and an exposure OFFSET in EV added to the shot's sun preset
+		capture.addSetting("tonemap", {
+			[this]() { return Capture::json(debugPanel.settings.toneMapper); },
+			[this](const Capture::json &v) { debugPanel.settings.toneMapper = v.get<int>(); }});
+		capture.addSetting("tonemapMode", {
+			[this]() { return Capture::json(debugPanel.settings.toneMapMode); },
+			[this](const Capture::json &v) { debugPanel.settings.toneMapMode = v.get<int>(); }});
+		capture.addSetting("tonemapMix", {
+			[this]() { return Capture::json(debugPanel.settings.toneMapMix); },
+			[this](const Capture::json &v) { debugPanel.settings.toneMapMix = v.get<float>(); }});
+		capture.addSetting("whitePoint", {
+			[this]() { return Capture::json(debugPanel.settings.whitePoint); },
+			[this](const Capture::json &v) { debugPanel.settings.whitePoint = v.get<float>(); }});
+		capture.addSetting("maxRgbNorm", {
+			[this]() { return Capture::json(debugPanel.settings.maxRgbNorm); },
+			[this](const Capture::json &v) { debugPanel.settings.maxRgbNorm = v.get<bool>(); }});
+		capture.addSetting("exposureEV", {
+			[this]() { return Capture::json(debugPanel.settings.exposureOffsetEV); },
+			[this](const Capture::json &v) { debugPanel.settings.exposureOffsetEV = v.get<float>(); }});
 		capture.addSetting("footIK", {
 			[this]() { return Capture::json(playerFootIK.isActive()); },
 			[this](const Capture::json &v) { playerFootIK.setActive(v.get<bool>()); }});
@@ -394,6 +414,18 @@ class CGProject : public BaseProject {
         // Final pass: the chosen display view; the lighting debug views pass through unchanged (black and white)
         if(debugPanel.settings.displayView != 0) post.view = (PostProcess::View)debugPanel.settings.displayView;
         else post.view = debugPanel.settings.lightingView != 0 ? PostProcess::View::PassThrough : PostProcess::View::Normal;
+        {
+        	const DebugSettings &s = debugPanel.settings;
+        	const int sun = sunLightManager.getIndex();
+        	post.toneMapping = {
+        		.exposureEV = (sun < DebugSettings::SUN_PRESETS ? s.exposureEV[sun] : 0.0f) + s.exposureOffsetEV,
+        		.op         = (PostProcess::ToneMapper)s.toneMapper,
+        		.mode       = (PostProcess::ToneMapMode)s.toneMapMode,
+        		.maxRgbNorm = s.maxRgbNorm,
+        		.mixFactor  = s.toneMapMix,
+        		.whitePoint = s.whitePoint
+        	};
+        }
         frameUbo.params = glm::vec4(time, 0.0f, 0.0f, 0.0f);
         frameUbo.shadowFocus = glm::vec4(shadowFocus, SunLightManager::SHADOW_DISTANCE);
         frameUbo.iparams.x = sunLightManager.getIndex();

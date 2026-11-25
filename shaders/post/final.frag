@@ -2,30 +2,87 @@
 
 /*
  * Final pass (render/PostProcess): converts the scene's HDR radiance into display values.
+ *   1. exposure: the radiance is multiplied by 2^EV (pc.exposure), which places the scene's mid-tones
+ *   2. tone mapping: a curve T(x) compresses the exposed values into [0, 1], applied per channel, on the
+ *      luminance or a mix of the two (toneMap())
  * The output is LINEAR: the swap chain is _SRGB, so the hardware applies the sRGB encoding when storing.
- * For now each channel is clamped to [0, 1], which reproduces the old pipeline (no exposure, no tone mapping).
+ * With the Clamp operator per channel and exposure 0 EV, this is the old pipeline: each channel cut to [0, 1].
  *
  * Display views (pc.view), to inspect the HDR image itself:
- *   0  normal
+ *   0  normal: exposure + tone mapping
  *   1  pass-through: the lighting debug views (FrameUBO.debug.x) write plain black and white that must stay
  *      black and white, so the image is only clamped (never exposed or tone mapped)
  *   2  invalid pixels: NaN, infinite or negative values in magenta, over the image in dim grey. The float
  *      target stores them instead of clamping them away, and bloom would spread them
- *   3  false color: luminance in stops (EV) relative to mid-grey 0.18, one color band per stop
- *      (see falseColor() and the legend in the debug panel)
+ *   3  false color: luminance of the EXPOSED image in stops (EV) relative to mid-grey 0.18, one color band
+ *      per stop (see falseColor() and the legend in the debug panel)
+ * Theory: docs/improvements/01.hdr (03-exposure, 04-tone-mapping).
  */
 
 layout(set = 0, binding = 0) uniform sampler2D hdrImage;   // resolved scene color, same size as the screen
 
+// Same order and types as PostProcess::FinalPushConstants
 layout(push_constant) uniform PushConstants {
     int view;
+    int op;             // OP_ below (PostProcess::ToneMapper)
+    int mode;           // MODE_ below (PostProcess::ToneMapMode)
+    int maxRgbNorm;     // luminance and mix modes: 1 = scale by the largest channel instead of Y
+    float exposure;     // 2^EV
+    float mixFactor;    // mix mode: 0 = luminance, 1 = per channel
+    float whitePoint;   // Reinhard extended: the exposed value that maps to 1
 } pc;
 
 layout(location = 0) in vec2 fragUV;
 layout(location = 0) out vec4 outColor;
 
+const int VIEW_PASS_THROUGH = 1, VIEW_INVALID = 2, VIEW_FALSE_COLOR = 3;
+const int OP_CLAMP = 0, OP_REINHARD = 1, OP_REINHARD_EXTENDED = 2;
+const int MODE_PER_CHANNEL = 0, MODE_LUMINANCE = 1, MODE_MIX = 2;
+
 const vec3 LUMA = vec3(0.2126, 0.7152, 0.0722);     // Rec. 709 luminance weights
 const float MID_GREY = 0.18;
+
+// ---------------------------------------------------------------------------------------------------
+// Tone mapping
+// ---------------------------------------------------------------------------------------------------
+
+/* The operator's curve T(x), for an exposed value x >= 0 */
+float curve(float x) {
+    switch (pc.op) {
+        case OP_REINHARD:
+            return x / (1.0 + x);                   // white only at infinity: mid-grey 0.18 -> 0.15
+        case OP_REINHARD_EXTENDED: {
+            float w2 = pc.whitePoint * pc.whitePoint;
+            return x * (1.0 + x / w2) / (1.0 + x);  // exactly 1 at the white point, above 1 beyond it
+        }
+        default:
+            return min(x, 1.0);                     // clamp
+    }
+}
+
+/* T on R, G and B separately: bright colors desaturate towards white, but the ratios between the channels,
+ * hence the hue, change along the way */
+vec3 toneMapPerChannel(vec3 c) {
+    return vec3(curve(c.r), curve(c.g), curve(c.b));
+}
+
+/* The color scaled by T(n)/n, with n the luminance Y (or the largest channel): hue and saturation are kept.
+ * With Y, the strongest channel of a saturated color can still exceed 1 (clipped by the caller); with the
+ * largest channel, nothing exceeds 1, but saturated colors never reach white */
+vec3 toneMapLuminance(vec3 c) {
+    float n = pc.maxRgbNorm != 0 ? max(c.r, max(c.g, c.b)) : dot(c, LUMA);
+    return n > 0.0 ? c * (curve(n) / n) : vec3(0.0);
+}
+
+vec3 toneMap(vec3 c) {
+    if (pc.mode == MODE_PER_CHANNEL) return toneMapPerChannel(c);
+    if (pc.mode == MODE_LUMINANCE) return toneMapLuminance(c);
+    return mix(toneMapLuminance(c), toneMapPerChannel(c), pc.mixFactor);
+}
+
+// ---------------------------------------------------------------------------------------------------
+// Debug views
+// ---------------------------------------------------------------------------------------------------
 
 /* Stops around mid-grey -> color. The bands match DebugPanel's legend (FALSE_COLOR_BANDS) */
 vec3 falseColor(float ev) {
@@ -49,16 +106,22 @@ vec3 falseColor(float ev) {
 void main() {
     vec3 c = texelFetch(hdrImage, ivec2(gl_FragCoord.xy), 0).rgb;
 
-    if (pc.view == 2) {
+    if (pc.view == VIEW_PASS_THROUGH) {
+        outColor = vec4(clamp(c, 0.0, 1.0), 1.0);
+        return;
+    }
+    if (pc.view == VIEW_INVALID) {         // (tested on the raw values, before the exposure)
         bool invalid = any(isnan(c)) || any(isinf(c)) || any(lessThan(c, vec3(0.0)));
         outColor = invalid ? vec4(1.0, 0.0, 1.0, 1.0) : vec4(vec3(0.25 * clamp(dot(c, LUMA), 0.0, 1.0)), 1.0);
         return;
     }
-    if (pc.view == 3) {
-        float y = max(dot(c, LUMA), 1e-6);
+
+    vec3 exposed = max(c * pc.exposure, vec3(0.0));     // (negative values are bugs: see the invalid-pixels view)
+    if (pc.view == VIEW_FALSE_COLOR) {
+        float y = max(dot(exposed, LUMA), 1e-6);
         outColor = vec4(falseColor(log2(y / MID_GREY)), 1.0);
         return;
     }
-    // Views 0 and 1 are the same for now: the normal view will be exposed and tone mapped
-    outColor = vec4(clamp(c, 0.0, 1.0), 1.0);
+    // The luminance mode can leave a channel above 1, Reinhard extended everything above the white point
+    outColor = vec4(clamp(toneMap(exposed), 0.0, 1.0), 1.0);
 }

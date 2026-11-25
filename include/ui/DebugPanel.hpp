@@ -18,6 +18,15 @@ struct DebugSettings {
 	bool showFrustumFaces = true;	// the same volumes filled with translucent color
 	int lightingView = 0;			// FrameUBO.debug.x: 0 off, 1 sun shadow only, 2 point-light range
 	int displayView = 0;			// final pass (PostProcess::View): 0 normal, 2 invalid pixels, 3 false color
+	// Exposure and tone mapping (PostProcess::ToneMapping)
+	static constexpr int SUN_PRESETS = 4;
+	float exposureEV[SUN_PRESETS] = {};	// one per sun preset (SunLightManager::lightName order)
+	float exposureOffsetEV = 0.0f;		// added to the preset's EV (capture variants: "one stop brighter" on any shot)
+	int toneMapper = 0;					// PostProcess::ToneMapper
+	int toneMapMode = 0;				// PostProcess::ToneMapMode
+	bool maxRgbNorm = false;
+	float toneMapMix = 0.5f;
+	float whitePoint = 4.0f;
 };
 
 /**
@@ -27,6 +36,7 @@ struct DebugSettings {
  *  Performance       FPS, frame-time graph, CPU time of each phase of the frame, GPU time of the passes,
  *                    objects drawn and draw calls per pass
  *  Lighting          sun preset, lighting debug view, display view of the HDR image
+ *  Tone mapping      exposure of the current sun preset, operator and how it is applied
  *  Camera & culling  view mode, free camera (with its pose, copyable as a CG_FREECAM value for scripted
  *                    screenshots), frozen culling, frustum volumes
  *  Player            position, fly mode, foot IK, step smoothing, animation clips
@@ -79,6 +89,7 @@ private:
 	void updateMeasures();
 	void performanceSection();
 	void lightingSection();
+	void toneMappingSection();
 	void cameraSection();
 	void playerSection();
 	void displaySection();

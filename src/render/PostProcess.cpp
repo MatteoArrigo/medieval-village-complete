@@ -1,4 +1,6 @@
 #include "render/PostProcess.hpp"
+#include <algorithm>
+#include <cmath>
 
 namespace {
 	// Fragment stages that touch color and depth attachments
@@ -228,7 +230,25 @@ void PostProcess::resolve(VkCommandBuffer cb, uint32_t currentImage) {
 
 void PostProcess::beginFinal(VkCommandBuffer cb, uint32_t currentImage) {
 	RPfinal.begin(cb, currentImage);
-	FinalPushConstants pc{(int)view};
+	const ToneMapping &t = toneMapping;
+	FinalPushConstants pc{
+		.view       = (int)view,
+		.op         = (int)t.op,
+		.mode       = (int)t.mode,
+		.maxRgbNorm = t.maxRgbNorm ? 1 : 0,
+		.exposure   = exp2f(t.exposureEV),
+		.mixFactor  = t.mixFactor,
+		.whitePoint = std::max(t.whitePoint, 1e-3f)
+	};
 	vkCmdPushConstants(cb, Pfinal.pipelineLayout, VK_SHADER_STAGE_FRAGMENT_BIT, 0, sizeof(pc), &pc);
 	drawFullscreen(cb, Pfinal, DSfinal);
+}
+
+const char *PostProcess::toneMapperName(ToneMapper op) {
+	switch(op) {
+		case ToneMapper::Clamp:            return "Clamp";
+		case ToneMapper::Reinhard:         return "Reinhard";
+		case ToneMapper::ReinhardExtended: return "Reinhard extended";
+		default:                           return "?";
+	}
 }
