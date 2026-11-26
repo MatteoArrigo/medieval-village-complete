@@ -20,7 +20,7 @@ struct DebugSettings {
 	bool showFrustumFaces = true;	// the same volumes filled with translucent color
 	int lightingView = 0;			// FrameUBO.lightingView: 0 off, 1 sun shadow only, 2 point-light range
 	int displayView = 0;			// final pass (PostProcess::View): 0 normal, 2 invalid pixels, 3 false color, 4 bloom
-	bool hdrSky = true;				// the HDR sky maps (radiance); off: their 8-bit versions (comparisons)
+	bool hdrSky = true;				// the HDR sky; off: the same sky as an 8-bit image would hold it (comparisons)
 	bool emissive = true;			// emissive materials (statue, lantern glass)
 	// Exposure (pre-exposure, see main.cpp) and tone mapping (PostProcess::ToneMapping)
 	bool autoExposure = true;			// the EV100 adapted to the metered luminance (AutoExposure); off: ev100 below

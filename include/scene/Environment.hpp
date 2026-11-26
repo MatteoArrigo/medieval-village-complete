@@ -89,15 +89,14 @@ public:
 	/** The measurement of the current sky map */
 	const SkyMeasurement &measurement() const { return envs[current].measurement; }
 
-	/** The sky maps to bind: the i-th environment's HDR map and its 8-bit version, for i < MAX (the slots without
-	 *  an environment repeat the first one) */
+	/** The sky map to bind: the i-th environment's HDR map, for i < MAX (the slots without an environment repeat
+	 *  the first one) */
 	Texture *skyTexture(int i) const { return envs[i < count() ? i : 0].sky; }
-	Texture *sky8bitTexture(int i) const { return envs[i < count() ? i : 0].sky8bit; }
 
 private:
 	struct Entry {
 		std::string name;
-		Texture *sky = nullptr, *sky8bit = nullptr;
+		Texture *sky = nullptr;
 		Sun sun;
 		float skyScale = 1.0f, skyYawDeg = 0.0f;
 		glm::vec3 ambient{0.0f};

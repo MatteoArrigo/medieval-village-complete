@@ -260,8 +260,8 @@ The times of day (selected in the debug panel, key 0, and by the capture shots' 
 
 ```json
 "environments": [
-  {"name": "Day", "sky": "hdr_day", "sky8bit": "day", "sun": {"fromSky": true, "azimuth": 10, "illuminance": 100000}, "ev100": 14.5},
-  {"name": "Dark night", "sky": "hdr_night2", "sky8bit": "night2", "skyIlluminance": 0.002, "ev100": 2.0, "night": true}
+  {"name": "Day", "sky": "hdr_day", "sun": {"fromSky": true, "azimuth": 10, "illuminance": 100000}, "ev100": 14.5},
+  {"name": "Dark night", "sky": "hdr_night2", "skyIlluminance": 0.002, "ev100": 2.0, "night": true}
 ]
 ```
 
@@ -269,7 +269,6 @@ The times of day (selected in the debug panel, key 0, and by the capture shots' 
 |---|---|---|---|
 | `name` | string | `environment N` | Shown in the debug panel. |
 | `sky` | texture id | *required* | The HDR sky map (a texture of format `H`, an equirectangular radiance map). Drawn as the sky and reflected by the water. |
-| `sky8bit` | texture id | the HDR map | An 8-bit version of the same sky, shown instead when the debug panel's "HDR sky" is off (comparisons). |
 | `sun.azimuth` | degrees | `0` | Where the sun is around the vertical axis: the angle of the direction towards it, `atan2(x, z)` (0 = towards +z, 90 = towards +x). Always the entry's: the shots keep their composition. |
 | `sun.fromSky` | bool | `false` | The sun's (or the moon's) **elevation and color** are the map's brightest disc's, and the sky is turned around the vertical axis to bring that disc to `azimuth`. |
 | `sun.elevation` | degrees | `90` | Above the horizon (without `fromSky`). |
@@ -284,7 +283,7 @@ The times of day (selected in the debug panel, key 0, and by the capture shots' 
 The scene's values come from reference light levels: a clear day's sun ~100,000 lux; at sunset the sky ~1000 lux and a clear sky's sun 2° above the horizon ~3000 lux (the sunset map's own sun is hazier); a full moon 0.25 lux; a moonless sky (starlight and airglow) ~0.002 lux.
 
 - The **ambient light** of an environment is its sky's illuminance: a material reflects `albedo · aoFactor · ao map · E_sky / π` of it.
-- At most **8** environments (`Environment::MAX`, `MAX_ENVIRONMENTS` in `shaders/lib/common.glsl`): their maps are bound as arrays in the frame's descriptor set. **Errors:** an empty list, more than 8, an unknown or non-HDR `sky`, an unknown `sky8bit`, a missing `skyIlluminance`, unknown keys.
+- At most **8** environments (`Environment::MAX`, `MAX_ENVIRONMENTS` in `shaders/lib/common.glsl`): their maps are bound as arrays in the frame's descriptor set. **Errors:** an empty list, more than 8, an unknown or non-HDR `sky`, a missing `skyIlluminance`, unknown keys.
 
 ## 3. Quick checklist
 

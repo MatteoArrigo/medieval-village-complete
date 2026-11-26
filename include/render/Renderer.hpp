@@ -19,7 +19,6 @@
  *   binding 3  Joints[]       per frame: joint matrices of the skinned objects
  *   binding 4  Materials[]    static:    the packed parameters of every material
  *   binding 5  skyMaps[]      static:    the environments' HDR sky maps (RendererConfig::skyMaps)
- *   binding 6  skyMaps8bit[]  static:    their 8-bit versions
  * Set 1 holds the textures of the material, one descriptor set for each distinct set of images.
  *
  * Drawing (each pass): objects are grouped by render queue -> technique -> material descriptor set -> mesh;
@@ -58,7 +57,6 @@ struct RendererConfig {
 	Texture *blankTexture;				// image used for IMAGE_BLANK
 	FrameBufferAttachment *shadowMap;	// image used for IMAGE_SHADOW_MAP
 	std::vector<Texture *> skyMaps;		// set 0, binding 5: the environments' HDR sky maps (one per array slot)
-	std::vector<Texture *> skyMaps8bit;	// set 0, binding 6: their 8-bit versions
 	Pipeline *skyPipeline = nullptr;	// the sky: a fullscreen triangle drawn in the main pass before the transparent objects
 };
 

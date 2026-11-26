@@ -64,9 +64,8 @@ void TechniqueLibrary::init(BaseProject *bp, bool sampleShadingVegetation) {
 		{.binding = 2, .type = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, .flags = VS_FS},		// visible instances
 		{.binding = 3, .type = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, .flags = VS_FS},		// joints
 		{.binding = 4, .type = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, .flags = VS_FS},		// materials data
-		// the environments' sky maps (skyRadiance() in common.glsl): HDR, and their 8-bit versions
-		{.binding = 5, .type = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, .flags = VK_SHADER_STAGE_FRAGMENT_BIT, .count = Environment::MAX},
-		{.binding = 6, .type = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, .flags = VK_SHADER_STAGE_FRAGMENT_BIT, .count = Environment::MAX}
+		// the environments' sky maps (skyRadiance() in common.glsl)
+		{.binding = 5, .type = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, .flags = VK_SHADER_STAGE_FRAGMENT_BIT, .count = Environment::MAX}
 	});
 	// Material layouts: the bindings take the images of TechniquePass::images in order
 	const VkDescriptorType TEX = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;

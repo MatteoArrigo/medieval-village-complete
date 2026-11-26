@@ -9,8 +9,8 @@
  *   binding 3: Joints[]    - per-joint matrices of the skinned characters
  *   binding 4: Materials[] - packed parameters of every material (see TechniqueLibrary.cpp for the
  *                            meaning of p[0], p[1] in each technique)
- *   binding 5: skyMaps[]   - the environments' HDR sky maps (scene.json "environments"), binding 6 their
- *                            8-bit versions: read through skyRadiance()
+ *   binding 5: skyMaps[]   - the environments' HDR sky maps (scene.json "environments"): read through
+ *                            skyRadiance()
  * Set 1 is the material: the textures of the technique (see each fragment shader).
  *
  * Other shared files: lib/surface.glsl (vertex -> fragment interface of the lit surfaces), lib/skinning.glsl
@@ -45,7 +45,7 @@ layout(set = 0, binding = 0) uniform FrameUBO {
     int environment;        // index of the current environment (its sky maps)
     int pointLightCount;
     int lightingView;       // lighting debug view: 0 off, 1 sun shadow only, 2 point-light range
-    int hdrSky;             // 1: the HDR sky maps; 0: their 8-bit versions (comparisons)
+    int hdrSky;             // 1: the HDR sky; 0: the same sky clipped and quantized as an 8-bit image (comparisons)
     float emission;         // 1: emissive materials on, 0: off (comparisons)
     float sunOutsideSky;    // share of the sun light that the sky map does not contain (Environment::sunOutsideSky)
     float pad0, pad1;
@@ -92,7 +92,6 @@ layout(std430, set = 0, binding = 4) readonly buffer MaterialsBuffer {
  * resulting luminance in nits goes through toTarget() when written: the camera's exposure is applied there, once */
 
 layout(set = 0, binding = 5) uniform sampler2D skyMaps[MAX_ENVIRONMENTS];
-layout(set = 0, binding = 6) uniform sampler2D skyMaps8bit[MAX_ENVIRONMENTS];
 
 const float PI = 3.14159265359;
 
@@ -114,17 +113,24 @@ vec3 toTarget(vec3 luminance) {
     return min(luminance * frame.exposure, vec3(TARGET_MAX));
 }
 
-/* Radiance of the sky in direction dir (world space), from the current environment's map, turned by frame.skyYaw
- * radians around Y (to put the map's sun where the sun light is):
- *  - HDR (frame.hdrSky = 1): the radiance map, times frame.skyScale: luminance in nits
- *  - otherwise the 8-bit version of the same sky, for comparisons: a tone-mapped image, not a luminance. It is
- *    divided by the exposure so that, written through toTarget(), it keeps its [0, 1] values */
+/* The sky as an 8-bit sRGB image would hold it, at the current exposure: clipped at white, quantized to 256 levels
+ * of the sRGB curve (the comparison of frame.hdrSky = 0: the same sky, without its dynamic range) */
+vec3 eightBitSky(vec3 luminance) {
+    vec3 c = clamp(luminance * frame.exposure, 0.0, 1.0);
+    vec3 srgb = mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c));
+    srgb = round(srgb * 255.0) / 255.0;
+    c = mix(srgb / 12.92, pow((srgb + 0.055) / 1.055, vec3(2.4)), step(0.04045, srgb));
+    return c / frame.exposure;
+}
+
+/* Radiance of the sky in direction dir (world space), in nits: the current environment's map times frame.skyScale,
+ * turned by frame.skyYaw radians around Y (to put the map's sun where the sun light is). With frame.hdrSky = 0, as
+ * an 8-bit image would hold it (eightBitSky) */
 vec3 skyRadiance(vec3 dir) {
     float c = cos(frame.skyYaw), s = sin(frame.skyYaw);
     vec3 d = vec3(c * dir.x + s * dir.z, dir.y, -s * dir.x + c * dir.z);     // rotation by yaw around Y
-    if (frame.hdrSky == 0)
-        return texture(skyMaps8bit[frame.environment], dirToEquirectUV(d)).rgb / frame.exposure;
-    return texture(skyMaps[frame.environment], dirToEquirectUV(d)).rgb * frame.skyScale;
+    vec3 L = texture(skyMaps[frame.environment], dirToEquirectUV(d)).rgb * frame.skyScale;
+    return frame.hdrSky == 0 ? eightBitSky(L) : L;
 }
 
 #endif

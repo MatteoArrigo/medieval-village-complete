@@ -167,7 +167,8 @@ void DebugPanel::lightingSection() {
 			   "Also key 0 (next one). The torches switch on at night.");
 	ImGui::Checkbox("HDR sky", &settings.hdrSky);
 	helpMarker("The sky and its reflection on the water from HDR radiance maps (Poly Haven .hdr),\n"
-			   "with the real brightness of the sun. Off: their 8-bit versions (tone-mapped images), for comparisons.");
+			   "with the real brightness of the sun. Off: the same sky as an 8-bit image would hold it, clipped at\n"
+			   "white and quantized at the current exposure (for comparisons: only the dynamic range changes).");
 	ImGui::Checkbox("Emissive materials", &settings.emissive);
 	helpMarker("Light emitted by the materials themselves: the statue's glow, the lanterns' glass (only while\n"
 			   "their light is on). It lights nothing else: the lanterns have their point lights for that.");

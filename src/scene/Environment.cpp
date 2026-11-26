@@ -38,7 +38,7 @@ bool Environment::load(const nlohmann::json &list, const AssetLibrary &assets) {
 		Entry e;
 		e.name = j.value("name", "environment " + std::to_string(envs.size()));
 		const std::string what = "environment " + e.name;
-		if(!onlyKeys(j, {"name", "sky", "sky8bit", "sun", "skyIlluminance", "ev100", "autoExposure", "night"}, what)) return false;
+		if(!onlyKeys(j, {"name", "sky", "sun", "skyIlluminance", "ev100", "autoExposure", "night"}, what)) return false;
 
 		// The sky maps
 		const std::string skyId = j.value("sky", "");
@@ -48,11 +48,6 @@ bool Environment::load(const nlohmann::json &list, const AssetLibrary &assets) {
 			return false;
 		}
 		e.sky = assets.texture(skyId);
-		e.sky8bit = assets.texture(j.value("sky8bit", skyId));		// (without an 8-bit version: the HDR map)
-		if(e.sky8bit == nullptr) {
-			std::cout << what << ": unknown texture '" << j["sky8bit"] << "'\n";
-			return false;
-		}
 		if(!measured.count(skyId)) measured[skyId] = measureSky(*pixels, skyId);
 		const SkyMeasurement &m = measured[skyId];
 		if(!m.valid) return false;

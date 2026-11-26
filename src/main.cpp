@@ -189,8 +189,7 @@ class CGProject : public BaseProject {
             .maxJointsPerObject = MAX_JOINTS,
             .blankTexture       = assets.texture("@black"),
             .shadowMap          = shadows.shadowMap(),
-            .skyMaps            = skyMapList(false),
-            .skyMaps8bit        = skyMapList(true),
+            .skyMaps            = skyMapList(),
             .skyPipeline        = techniques.skyPipeline()
         });
         RenderSystem::init(world, assets, renderer);	// needs the light indices
@@ -333,10 +332,10 @@ class CGProject : public BaseProject {
 			[this](const Capture::json &v) { playerFootIK.setActive(v.get<bool>()); }});
 	}
 
-	/* The environments' sky maps for set 0 (bindings 5, 6): one per array slot */
-	std::vector<Texture *> skyMapList(bool eightBit) const {
+	/* The environments' sky maps for set 0 (binding 5): one per array slot */
+	std::vector<Texture *> skyMapList() const {
 		std::vector<Texture *> maps;
-		for(int i = 0; i < Environment::MAX; i++) maps.push_back(eightBit ? environment.sky8bitTexture(i) : environment.skyTexture(i));
+		for(int i = 0; i < Environment::MAX; i++) maps.push_back(environment.skyTexture(i));
 		return maps;
 	}
 

@@ -74,7 +74,7 @@ struct FrameUBO {
 	alignas(16) int environment;			// index of the current environment (its sky maps)
 	int pointLightCount;
 	int lightingView;						// lighting debug view: 0 off, 1 sun shadow only, 2 point-light range
-	int hdrSky;								// 1: the HDR sky maps; 0: their 8-bit versions (comparisons)
+	int hdrSky;								// 1: the HDR sky; 0: the same sky clipped and quantized as an 8-bit image (comparisons)
 	alignas(16) float emission;				// 1: emissive materials on, 0: off (comparisons)
 	float sunOutsideSky;					// share of the sun light that the sky map does not contain
 	float pad0, pad1;
