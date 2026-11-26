@@ -1,0 +1,17 @@
+{
+ "_doc": "The versions captured by 'capture.py history' (tools/capture/README.md): each one is built from its commit in a git worktree and captured with the current shots.json, into captures/<label>/. 'worktree' is the current checkout (its own build/). 'patches': later commits applied on top (git cherry-pick --no-commit), for bugs of the capture itself that would distort the comparison. The labels are in the order of the progression.",
+ "milestones": [
+  {"label": "00-baseline", "commit": "d263a84", "about": "8-bit target, the original jpg skyboxes and lights"},
+  {"label": "01-hdr-target", "commit": "8781c04", "about": "RGBA16F scene target: the same image (parity)"},
+  {"label": "02-shader-resolve", "commit": "618d13f", "about": "MSAA resolved in a shader, debug lines in display space (parity)"},
+  {"label": "03-tone-mapping", "commit": "2fece28", "about": "fixed exposure, the tone mappers, dithering"},
+  {"label": "04-hdr-sky", "commit": "1127242", "about": "the sky and its reflection from HDR radiance maps"},
+  {"label": "05-sun-calibrated", "commit": "caac3ea", "about": "sun and ambient light measured from the HDR skies"},
+  {"label": "06-hdr-relit", "commit": "0e6e2e5", "about": "the lights and flames relit for the HDR range"},
+  {"label": "07-karis-emissive", "commit": "a6d910f", "about": "Karis-weighted resolve, emissive materials"},
+  {"label": "08-coherent-lighting", "commit": "9d96283", "about": "environments as data, physical units, one BRDF, exposure applied once"},
+  {"label": "09-auto-exposure", "commit": "ce7aaae", "patches": ["c186024", "dc40757"], "about": "luminance histogram and automatic exposure"},
+  {"label": "10-bloom", "commit": "7da5397", "patches": ["c186024", "dc40757"], "about": "bloom"},
+  {"label": "11-current", "commit": "worktree", "about": "the current checkout"}
+ ]
+}

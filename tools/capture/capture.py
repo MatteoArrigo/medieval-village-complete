@@ -10,12 +10,16 @@
       for each shot, one strip with the versions in order (the step-by-step improvement), plus an HTML page
   capture.py video LABEL [--gif WIDTH]
       (again) makes the videos (MP4, optionally a GIF) of the paths of a capture run with --keep-frames
+  capture.py history [--labels L1,L2] [--assets current|commit] [--workdir DIR] [--only REGEX] [--no-video]
+      captures every version of history.json (each built from its commit in a git worktree) with the current
+      shot list: the whole progression in one command
 """
 import argparse, datetime, html, json, os, re, shutil, subprocess, sys, tempfile
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 CAPTURES = os.path.join(ROOT, 'captures')
 DEFAULT_SHOTS = os.path.join(ROOT, 'tools', 'capture', 'shots.json')
+DEFAULT_HISTORY = os.path.join(ROOT, 'tools', 'capture', 'history.json')
 
 
 def git(*args):
@@ -41,32 +45,37 @@ def shot_images(label):
 
 # ------------------------------------------------------------------------------------------------------------- run
 def cmd_run(a):
-    label = a.label or default_label()
+    shots = json.load(open(a.shots))
+    info = {'commit': git('rev-parse', 'HEAD'), 'describe': git('describe', '--always', '--tags'),
+            'dirty': bool(git('status', '--porcelain', '--untracked-files=no'))}
+    run_capture(a.label or default_label(), shots, os.path.join(ROOT, a.build), a, info)
+
+
+def run_capture(label, shots, build, a, info):
+    """Runs the executable of the build directory in capture mode on a shot list (a dict) into captures/<label>/.
+    a: size, only, timeout, no_video, gif, keep_frames; info: what is recorded in info.json about the version"""
     out = os.path.join(CAPTURES, label)
     if os.path.exists(out):
         shutil.rmtree(out)
     os.makedirs(out)
-    shots = json.load(open(a.shots))
     if a.only:
         rx = re.compile(a.only)
         shots['shots'] = [s for s in shots.get('shots', []) if rx.search(s['name'])]
         shots['paths'] = [p for p in shots.get('paths', []) if rx.search(p['name'])]
     used = os.path.join(out, 'shots.json')
     json.dump(shots, open(used, 'w'), indent=1)
-    exe = os.path.join(ROOT, a.build, 'CGProject')
+    exe = os.path.join(build, 'CGProject')
     # the paths' frames (uncompressed, ~6 MB each) go to a local temporary directory: writing them through the
     # Windows mount of WSL takes about a second per frame
     frames = tempfile.mkdtemp(prefix='cg_capture_')
     env = dict(os.environ, CG_CAPTURE=used, CG_CAPTURE_OUT=out, CG_CAPTURE_FRAMES=frames, CG_WINDOW=a.size)
     print(f'capture {label}: {len(shots.get("shots", []))} shots, {len(shots.get("paths", []))} paths -> {out}')
     t0 = datetime.datetime.now()
-    r = subprocess.run([exe], cwd=os.path.join(ROOT, a.build), env=env, capture_output=True, text=True,
-                       timeout=a.timeout)
+    r = subprocess.run([exe], cwd=build, env=env, capture_output=True, text=True, timeout=a.timeout)
     open(os.path.join(out, 'log.txt'), 'w').write(r.stdout + r.stderr)
     if 'CG_CAPTURE: done' not in r.stdout:
         sys.exit(f'the capture did not finish (exit {r.returncode}), see {out}/log.txt')
-    info = {'label': label, 'commit': git('rev-parse', 'HEAD'), 'describe': git('describe', '--always', '--tags'),
-            'dirty': bool(git('status', '--porcelain', '--untracked-files=no')), 'date': t0.isoformat(timespec='seconds'),
+    info = {'label': label, **info, 'date': t0.isoformat(timespec='seconds'),
             'seconds': round((datetime.datetime.now() - t0).total_seconds(), 1), 'size': a.size}
     json.dump(info, open(os.path.join(out, 'info.json'), 'w'), indent=1)
     if not a.no_video:
@@ -102,6 +111,115 @@ def make_videos(label, frames_root=None, gif_width=0):
                             gif], check=True)
             made.append(gif)
         print(f'  {p["name"]}: ' + ', '.join(os.path.relpath(f, ROOT) for f in made))
+
+
+# -------------------------------------------------------------------------------------------------------- history
+SUBMODULES = ['external/bullet3', 'external/imgui']
+ASSET_DIRS = ['assets/textures', 'assets/models', 'assets/fonts']
+
+
+def run(cmd, cwd=None, quiet=True):
+    r = subprocess.run(cmd, cwd=cwd, capture_output=quiet, text=True)
+    if r.returncode != 0:
+        sys.exit(f'failed: {" ".join(cmd)}' + (f'\n{r.stdout}{r.stderr}' if quiet else ''))
+    return r.stdout.strip() if quiet else ''
+
+
+def known_settings(commit):
+    """The capture settings a version registers (capture.addSetting in its main.cpp)"""
+    return set(re.findall(r'addSetting\("(\w+)"', git('show', f'{commit}:src/main.cpp')))
+
+
+def shots_for(shots, settings):
+    """The shot list without the variants and paths that use settings the version does not have (they would be
+    copies of the shot, with a misleading name)"""
+    s = json.loads(json.dumps(shots))
+    ok = lambda item: set(item.get('settings', {})) <= settings
+    for shot in s.get('shots', []):
+        if 'variants' in shot:
+            shot['variants'] = [v for v in shot['variants'] if ok(v)]
+    s['paths'] = [p for p in s.get('paths', []) if ok(p)]
+    return s
+
+
+def prepare_worktree(m, commit, workdir):
+    """The milestone's sources at its commit (plus its patches) in a worktree under workdir, built; returns its
+    build directory"""
+    wt = os.path.join(workdir, m['label'])
+    if not os.path.isdir(os.path.join(wt, '.git')) and not os.path.isfile(os.path.join(wt, '.git')):
+        os.makedirs(workdir, exist_ok=True)
+        run(['git', 'worktree', 'add', '--detach', '-f', wt, commit], cwd=ROOT)
+    else:
+        for sm in SUBMODULES:          # (the links are not part of the commit: git would restore the empty folders)
+            if os.path.islink(os.path.join(wt, sm)):
+                os.remove(os.path.join(wt, sm))
+        run(['git', 'reset', '--hard', '-q'], cwd=wt)
+        run(['git', 'checkout', '-q', '--detach', commit], cwd=wt)
+    for p in m.get('patches', []):
+        run(['git', 'cherry-pick', '--no-commit', p], cwd=wt)
+    # the submodules: the same commits as the current checkout's along this history, linked instead of cloned
+    for sm in SUBMODULES:
+        dst = os.path.join(wt, sm)
+        if os.path.isdir(dst) and not os.path.islink(dst) and not os.listdir(dst):
+            os.rmdir(dst)
+        if not os.path.exists(dst):
+            os.symlink(os.path.join(ROOT, sm), dst)
+    build = os.path.join(wt, 'build')
+    # (configured every time: the configuration copies the commit's assets into the build, replacing what an
+    # earlier run may have overlaid)
+    run(['cmake', '-S', wt, '-B', build])
+    print(f'  building {m["label"]} ({commit[:7]}{" + " + ", ".join(m["patches"]) if m.get("patches") else ""})')
+    run(['cmake', '--build', build, '-j', str(os.cpu_count() or 4)])
+    return build
+
+
+def overlay_assets(commit, build):
+    """The current version of the textures, models and fonts that the commit also has but that changed since (the
+    same content in every version: only the code differs). The commit's scene.json and shaders stay its own"""
+    changed = git('diff', '--name-only', '--no-renames', commit, '--', *ASSET_DIRS).splitlines()
+    n = 0
+    for f in changed:
+        src, dst = os.path.join(ROOT, f), os.path.join(build, f)
+        if os.path.isfile(src) and os.path.exists(dst):
+            shutil.copy2(src, dst)
+            n += 1
+    return n
+
+
+def cmd_history(a):
+    hist = json.load(open(a.manifest))
+    shots = json.load(open(a.shots))
+    milestones = hist['milestones']
+    if a.labels:
+        wanted = a.labels.split(',')
+        milestones = [m for m in milestones if m['label'] in wanted]
+        if len(milestones) != len(wanted):
+            sys.exit(f'unknown labels: {set(wanted) - {m["label"] for m in milestones}}')
+    workdir = os.path.expanduser(a.workdir)
+    t0 = datetime.datetime.now()
+    for m in milestones:
+        print(f'{m["label"]}: {m.get("about", "")}')
+        if m['commit'] == 'worktree':
+            run(['cmake', '--build', os.path.join(ROOT, 'build'), '-j', str(os.cpu_count() or 4)])
+            info = {'commit': git('rev-parse', 'HEAD'), 'describe': git('describe', '--always', '--tags'),
+                    'dirty': bool(git('status', '--porcelain', '--untracked-files=no'))}
+            run_capture(m['label'], shots, os.path.join(ROOT, 'build'), a, info)
+            continue
+        commit = git('rev-parse', m['commit'])
+        build = prepare_worktree(m, commit, workdir)
+        info = {'commit': commit, 'describe': git('describe', '--always', '--tags', commit),
+                'patches': m.get('patches', []), 'assets': a.assets, 'dirty': False}
+        if a.assets == 'current':
+            info['assets_overlaid'] = overlay_assets(commit, build)
+        settings = known_settings(commit)
+        used = shots_for(shots, settings)
+        dropped = sum(len(s.get('variants', [])) for s in shots['shots']) - sum(len(s.get('variants', [])) for s in used['shots'])
+        dropped += len(shots.get('paths', [])) - len(used['paths'])
+        if dropped:
+            print(f'  {dropped} variants/paths skipped (settings this version does not have)')
+        run_capture(m['label'], used, build, a, info)
+    print(f'history: {len(milestones)} versions in {(datetime.datetime.now() - t0).total_seconds() / 60:.0f} min; '
+          f'compare them with capture.py progression ' + ' '.join(m['label'] for m in milestones))
 
 
 # -------------------------------------------------------------------------------------------------------- compare
@@ -239,9 +357,20 @@ def main():
     c = sub.add_parser('compare'); c.add_argument('A'); c.add_argument('B'); c.add_argument('--out')
     g = sub.add_parser('progression'); g.add_argument('labels', nargs='+'); g.add_argument('--out')
     v = sub.add_parser('video'); v.add_argument('label'); v.add_argument('--gif', type=int, default=0, metavar='WIDTH')
+    h = sub.add_parser('history')
+    h.add_argument('--manifest', default=DEFAULT_HISTORY); h.add_argument('--shots', default=DEFAULT_SHOTS)
+    h.add_argument('--labels', help='comma-separated: only these versions (default: all of the manifest)')
+    h.add_argument('--assets', choices=['current', 'commit'], default='current',
+                   help='current (default): the textures and models of the current checkout in every version, so '
+                        'that only the code differs; commit: each version with its own')
+    h.add_argument('--workdir', default='~/.cache/cg-capture-history',
+                   help='where the worktrees and their builds are kept (a Linux folder: faster than /mnt/c)')
+    h.add_argument('--size', default='1920x1080'); h.add_argument('--only'); h.add_argument('--timeout', type=int, default=3600)
+    h.add_argument('--no-video', action='store_true'); h.add_argument('--gif', type=int, default=0, metavar='WIDTH')
+    h.add_argument('--keep-frames', action='store_true')
     a = p.parse_args()
     {'run': cmd_run, 'compare': cmd_compare, 'progression': cmd_progression,
-     'video': lambda a: make_videos(a.label, None, a.gif)}[a.cmd](a)
+     'video': lambda a: make_videos(a.label, None, a.gif), 'history': cmd_history}[a.cmd](a)
 
 
 if __name__ == '__main__':
