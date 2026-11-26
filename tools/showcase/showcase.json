@@ -9,7 +9,7 @@
    "items": [
     {
      "kind": "strip",
-     "shot": "01_village_overview_day",
+     "shot": "10_bonfire_villagers_night",
      "labels": [
       "00-baseline",
       "03-tone-mapping",
@@ -18,15 +18,15 @@
       "08-coherent-lighting",
       "11-current"
      ],
-     "caption": "The village by day, version by version."
+     "caption": "The feast at night, version by version: the fire's light, the sky, the exposure."
     },
     {
      "kind": "compare",
-     "a": "00-baseline/10_bonfire_villagers_night",
-     "b": "11-current/10_bonfire_villagers_night",
+     "a": "00-baseline/01_village_overview_day",
+     "b": "11-current/01_village_overview_day",
      "aLabel": "start: 8-bit",
      "bLabel": "end: HDR",
-     "caption": "The feast at night: the fire lights the yard over a range the 8-bit version could not hold; the dark stays dark."
+     "caption": "The village by day: sun and sky light measured from the HDR sky, and an exposure chosen for the view."
     }
    ]
   },
@@ -180,20 +180,25 @@
     },
     {
      "kind": "compare",
-     "a": "11-current/17_shore_glitter_sunset__sky8",
-     "b": "11-current/17_shore_glitter_sunset",
+     "a": "11-current/18_moon_stars__sky8",
+     "b": "11-current/18_moon_stars",
      "aLabel": "8-bit sky",
      "bLabel": "HDR sky",
      "crop": "auto",
-     "zoom": 2,
-     "caption": "The reflection on the water: the glints reflect the sky's real luminance, far above white."
+     "cropSize": [
+      320,
+      180
+     ],
+     "zoom": 3,
+     "full": false,
+     "caption": "The moon on the water: in 8 bits the reflection holds the clipped sky, so the glints are dull; in HDR they reflect the moon's real luminance and sparkle."
     }
    ]
   },
   {
    "id": "dithering",
    "title": "Dithering",
-   "text": "The 8-bit output quantizes smooth gradients into bands. A triangular noise of one 8-bit step, added before the quantization, turns the bands into invisible grain. The difference is one step out of 255 by design: the crops are enlarged, and in the first one the contrast is multiplied by 10.",
+   "text": "The 8-bit output quantizes smooth gradients into bands. A triangular noise of one 8-bit step, added before the quantization, turns the bands into invisible grain. The difference is one step out of 255 by design, so it is shown enlarged and with the contrast multiplied by 10 (at the real contrast the bands are faint contour lines, visible on a good screen in a dark room).",
    "items": [
     {
      "kind": "compare",
@@ -211,22 +216,6 @@
      "stretch": 10,
      "full": false,
      "caption": "The sunset sky, contrast x10: without dithering the gradient breaks into contour bands."
-    },
-    {
-     "kind": "compare",
-     "a": "11-current/06_shore_sunset__nodither",
-     "b": "11-current/06_shore_sunset",
-     "aLabel": "without dithering",
-     "bLabel": "dithered",
-     "crop": [
-      300,
-      40,
-      320,
-      180
-     ],
-     "zoom": 3,
-     "full": false,
-     "caption": "The same crop at its real contrast (best seen on a dark screen in a dark room)."
     }
    ]
   },
@@ -249,7 +238,7 @@
      "zoom": 3,
      "full": false,
      "caption": "A roof's edge against the bright sky: the difference view shows the edge pixels the weighting changes.",
-     "diff": 8
+     "diff": 16
     },
     {
      "kind": "compare",
@@ -264,7 +253,7 @@
      ],
      "zoom": 3,
      "full": false,
-     "diff": 8,
+     "diff": 16,
      "caption": "Edges against the fire: the difference view shows that only the edge pixels next to bright areas change."
     },
     {
@@ -344,16 +333,6 @@
      "kind": "image",
      "ref": "11-current/13_statue_night__glow",
      "caption": "The bloom alone (debug view) of the statue shot: what the 4% of scattered light adds, spread over the chain's levels."
-    },
-    {
-     "kind": "compare",
-     "a": "11-current/18_moon_stars__nobloom",
-     "b": "11-current/18_moon_stars",
-     "aLabel": "without bloom",
-     "bLabel": "bloom",
-     "crop": "auto",
-     "zoom": 2,
-     "caption": "The moon and its reflection."
     },
     {
      "kind": "video",
