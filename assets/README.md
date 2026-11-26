@@ -5,7 +5,7 @@
 | `models/`, `textures/` (except below) | The original village: buildings, props, characters, terrain, water, sky |
 | `models/showcase/<asset>/` | The showcase assets (the festival yard north of the village): `<asset>.gltf` + `.bin`, `textures/`, `import.json` |
 | `textures/showcase/` | Texture sets: terrain detail layers, plinth stone, banner linen, and sets kept for later work (floors, water bed, cliffs) |
-| `textures/skybox/hdr/` | HDR skies (day, sunset, night), for the HDR and image-based lighting work |
+| `textures/skybox/` | The skies: `*.hdr` radiance maps (day, sunset, moonlit night, dark night) drawn by the HDR pipeline; `*.jpg` the original 8-bit skyboxes, used by the versions before it |
 | `textures/particles/` | Particle sprites (smoke, sparks, flames), for the particle work |
 | `scene.json` | The scene; the showcase entries have ids starting with `sc_` |
 
@@ -96,7 +96,9 @@ Big binaries (`.png`, `.jpg`, `.bin`, `.hdr`) are stored with Git LFS (see `.git
 | Wooden Spoon | Poly Haven | CC0 | https://polyhaven.com/a/wooden_spoon |
 | Wooden Stool 01 | Poly Haven | CC0 | https://polyhaven.com/a/wooden_stool_01 |
 | Yellow Onion | Poly Haven | CC0 | https://polyhaven.com/a/yellow_onion |
-| Pizzo Pernice Puresky, Industrial Sunset Puresky, Rogland Clear Night | Poly Haven | CC0 | https://polyhaven.com/hdris |
+| Pizzo Pernice Puresky (`skybox/day.hdr`, 2K), Industrial Sunset Puresky (`skybox/sunset.hdr`, 2K) | Poly Haven | CC0 | https://polyhaven.com/hdris |
+| Kloppenheim 02 Pure Sky (`skybox/night.hdr`, 4K) | Poly Haven | CC0 | https://polyhaven.com/a/kloppenheim_02_puresky |
+| Qwantani Night Pure Sky (`skybox/night2.hdr`, 4K) | Poly Haven | CC0 | https://polyhaven.com/a/qwantani_night_puresky |
 | Particle Pack | Kenney | CC0 | https://kenney.nl/assets/particle-pack |
 
 ### Used in the renders, not in this repository
