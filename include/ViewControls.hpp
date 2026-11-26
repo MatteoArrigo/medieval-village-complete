@@ -60,6 +60,9 @@ public:
 	void nextViewMode();
 	/** Turns the camera (and so the walking direction) by an angle in radians (the scripted walk uses it) */
 	void addYaw(float radians) { yaw += radians; }
+	/** A cut (the player teleported): at the next update the third-person camera is at its place instead of being
+	 *  damped towards it from the previous one */
+	void cut() { cutPending = true; }
 
     float getYaw() const {return yaw;}
 	float getPlayerYaw() const {return playerYaw;}
@@ -149,6 +152,7 @@ private:
     const float camHeight = 1.7f;
     const float camDist = 4.5f;
     glm::vec3 dampedCamPos;
+    bool cutPending = false;		// see cut()
 	/* Debug side camera (CG_SIDECAM=distance): in third-person view, the camera looks at the player from its
 	 * left side at this distance, low and without damping, to see the feet against the ground. 0 = off */
 	float sideCamDist = 0.0f;

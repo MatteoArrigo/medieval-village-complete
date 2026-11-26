@@ -128,7 +128,8 @@ void ViewControls::updateViewPrj() {
             glm::mat4 camWorld = glm::translate(glm::mat4(1), feet) *
 					glm::rotate(glm::mat4(1.0f), yaw, glm::vec3(0,1,0));
             cameraPos = camWorld * glm::vec4(0.0f, camHeight - camDist * sin(pitch), camDist * cos(pitch), 1.0);
-            dampedCamPos = efCamera * dampedCamPos + (1.0f - efCamera) * cameraPos;
+            dampedCamPos = cutPending ? cameraPos : efCamera * dampedCamPos + (1.0f - efCamera) * cameraPos;
+            cutPending = false;
             View = glm::lookAt(dampedCamPos, target, glm::vec3(0,1,0));
             // The camera is really at the damped position: use it also for the lighting (eyePos)
             cameraPos = dampedCamPos;

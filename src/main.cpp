@@ -266,6 +266,7 @@ class CGProject : public BaseProject {
 			viewControls->setViewMode(ViewMode::THIRD_PERSON);
 			physicsWorld.setPlayerPosition(p);
 			viewControls->addYaw(glm::radians(yawDeg) - viewControls->getYaw());
+			viewControls->cut();
 		};
 		c.autowalk = [this](const std::string &s) { playerDebug.setScript(s); };
 		c.screenshot = [this](const std::string &file) { benchShot = file; benchShotFrame = (int)frameCounter; };
