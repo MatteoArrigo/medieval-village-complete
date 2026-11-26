@@ -36,6 +36,7 @@ struct DebugSettings {
 	bool karisResolve = true;			// PostProcess::karisResolve
 	bool bloom = true;					// PostProcess::bloom
 	float bloomIntensity = 0.04f;		// PostProcess::bloomIntensity
+	bool bloomKaris = true;				// PostProcess::bloomKaris
 };
 
 /**

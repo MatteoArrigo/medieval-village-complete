@@ -321,6 +321,9 @@ class CGProject : public BaseProject {
 		capture.addSetting("bloomIntensity", {
 			[this]() { return Capture::json(debugPanel.settings.bloomIntensity); },
 			[this](const Capture::json &v) { debugPanel.settings.bloomIntensity = v.get<float>(); }});
+		capture.addSetting("bloomKaris", {
+			[this]() { return Capture::json(debugPanel.settings.bloomKaris); },
+			[this](const Capture::json &v) { debugPanel.settings.bloomKaris = v.get<bool>(); }});
 		capture.addSetting("autoExposure", {
 			[this]() { return Capture::json(debugPanel.settings.autoExposure); },
 			[this](const Capture::json &v) { debugPanel.settings.autoExposure = v.get<bool>(); }});
@@ -514,6 +517,7 @@ class CGProject : public BaseProject {
         	post.karisResolve = s.karisResolve;
         	post.bloom = s.bloom;
         	post.bloomIntensity = s.bloomIntensity;
+        	post.bloomKaris = s.bloomKaris;
         	post.frameIndex = (uint32_t)frameCounter;
         }
         lights.fill(world, frameUbo, time);

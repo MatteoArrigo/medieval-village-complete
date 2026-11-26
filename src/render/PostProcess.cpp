@@ -300,7 +300,7 @@ void PostProcess::recordBloom(VkCommandBuffer cb) {
 	PbloomDown.bind(cb);
 	for(int k = 0; k < bloomLevels; k++) {
 		const glm::vec2 srcSize = k == 0 ? glm::vec2(RPresolve.width, RPresolve.height) : glm::vec2(bloomWidth[k - 1], bloomHeight[k - 1]);
-		BloomPushConstants pc{.srcTexel = 1.0f / srcSize, .srcLod = k == 0 ? 0.0f : (float)(k - 1), .karis = k == 0 ? 1 : 0,
+		BloomPushConstants pc{.srcTexel = 1.0f / srcSize, .srcLod = k == 0 ? 0.0f : (float)(k - 1), .karis = bloomKaris && k == 0 ? 1 : 0,
 							  .dstSize = glm::ivec2(bloomWidth[k], bloomHeight[k])};
 		PbloomDown.bindSet(cb, DSbloomDown[k]);
 		PbloomDown.push(cb, pc);

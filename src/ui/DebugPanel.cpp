@@ -303,7 +303,13 @@ void DebugPanel::toneMappingSection() {
 	helpMarker("The glow around bright areas: a share of every pixel's light spread over a wide area, as the lens\n"
 			   "and the eye scatter it (a chain of half-size levels, Jimenez 2014). No threshold: only the bright\n"
 			   "areas' glow is visible. Mixed in before the tone mapping.");
-	if(settings.bloom) ImGui::SliderFloat("Bloom intensity", &settings.bloomIntensity, 0.0f, 0.3f, "%.3f");
+	if(settings.bloom) {
+		ImGui::SliderFloat("Bloom intensity", &settings.bloomIntensity, 0.0f, 0.3f, "%.3f");
+		ImGui::Checkbox("Bloom: Karis-weighted first downsample", &settings.bloomKaris);
+		helpMarker("Weights the first downsample by 1 / (1 + brightness): a single very bright pixel (a sun glint\n"
+				   "on the water) does not become a bright block of the glow that flickers as it moves.\n"
+				   "The difference shows in motion, with the bloom display view.");
+	}
 	ImGui::Checkbox("Karis-weighted MSAA resolve", &settings.karisResolve);
 	helpMarker("Averages the MSAA samples weighted by 1 / (1 + brightness) of their exposed value, so that edges\n"
 			   "against bright areas (the sky, fires) keep their antialiasing after tone mapping.\n"

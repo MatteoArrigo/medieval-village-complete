@@ -88,6 +88,10 @@ public:
 	 *  the only ones whose scattered light is visible. */
 	bool bloom = true;
 	float bloomIntensity = 0.04f;			// the share of the light scattered into the glow
+	/** The first downsample (from the full-size image) weights its groups of taps by 1 / (1 + luminance) (Karis
+	 *  2013): a single pixel far brighter than its neighbours (a sun glint) counts about as much as an ordinary one,
+	 *  instead of becoming a bright block of the chain that flickers as it moves. Off: plain average */
+	bool bloomKaris = true;
 	static constexpr int BLOOM_MAX_LEVELS = 6;
 	/** Records the bloom chain (compute), after the resolve and before the final pass */
 	void recordBloom(VkCommandBuffer cb);
