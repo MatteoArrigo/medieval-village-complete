@@ -441,6 +441,9 @@ class CGProject : public BaseProject {
 			hud.hideDialogue();
 		}
 
+		// Capture mode: camera, time of day and screenshots of the shot list. Before the view moves: a shot's camera
+		// (and a path's pose) is the one this frame is rendered from, so the frame of a cut already shows the new view
+		capture.update();
 		// moves the view
 		float deltaT = GameLogic();
 		if(!startFreeCam.empty()) {
@@ -453,7 +456,6 @@ class CGProject : public BaseProject {
 			}
 			startFreeCam.clear();
 		}
-		capture.update();		// capture mode: camera, time of day and screenshots of the shot list
 		if(playerDebug.autoWalk()) playerSystem.handleInput(autoInput, deltaT);
 		else if(keyboardFree) playerSystem.handleKeyActions(window, deltaT);
 		else playerSystem.handleInput(PlayerInput{}, deltaT);	// typing in the UI: the player stands still
