@@ -461,7 +461,7 @@ class CGProject : public BaseProject {
 		else playerSystem.handleInput(PlayerInput{}, deltaT);	// typing in the UI: the player stands still
 
         // ----- FRAME UNIFORMS -----
-        const float time = static_cast<float>(appTime());
+        const float time = static_cast<float>(capture.active() ? capture.time() : appTime());
         const glm::mat4 &viewPrj = viewControls->getViewPrj();
         // The shadow box follows the (culling) camera: every point closer than SunShadowBox::DISTANCE has shadows
         const glm::vec3 &shadowFocus = viewControls->getShadowFocus();

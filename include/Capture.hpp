@@ -19,6 +19,10 @@
  *           frame of the video, <frames>/<name>/00000.tga ... (CG_CAPTURE_FRAMES, default CG_CAPTURE_OUT: made into
  *           a video by tools/capture/capture.py, which puts them on a fast local disk)
  *
+ * The scene's clock (time()) runs at 1/60 s per frame through the capture, except that a variant replays the clock
+ * of its shot: what depends on time (the water's waves, the wind, the flames, the lights' flicker) is the same in a
+ * shot and its variants, so that they differ only by their settings.
+ *
  * At the end it writes <out>/metrics.json (frame and GPU times per shot) and quits.
  * The file format is described in tools/capture/README.md.
  */
@@ -50,13 +54,16 @@ public:
 	bool active() const { return on; }
 	/** Settings the shots may change (registered by the features, e.g. "bloom": true/false) */
 	void addSetting(const std::string &name, Setting setting) { settings[name] = std::move(setting); }
-	/** Called once per frame, after the game logic and before the frame's uniforms are built */
+	/** Called once per frame, before the game logic (it moves the camera) */
 	void update();
+	/** The scene's time of the current frame, in seconds (see above) */
+	double time() const { return clock; }
 
 private:
 	struct Item {
 		std::string name;
 		bool isPath = false;
+		bool variant = false;				// a variant of the shot before it: replays its clock
 		int sun = 0;
 		bool hidePlayer = true;
 		json settings = json::object();
@@ -84,6 +91,9 @@ private:
 	std::map<std::string, json> defaults;	// settings' values before the capture changed them
 	size_t current = 0;
 	int frame = -1;							// frame of the current item (-1: not started)
+	long elapsed = 0;						// frames since the capture started
+	long itemStart = 0, shotStart = 0;		// frame (of the clock) where the current item / its shot started
+	double clock = 0.0;
 	size_t measureStart = 0;
 	std::vector<size_t> gpuStart;
 	json metrics = json::object();

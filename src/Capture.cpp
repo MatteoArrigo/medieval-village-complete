@@ -119,6 +119,7 @@ bool Capture::init(const char *shotsFile, const char *outDir, const Context &con
 		// variants: the same shot with other settings (feature on/off), name__suffix
 		for(const json &v : s.value("variants", json::array())) {
 			Item vi = it;
+			vi.variant = true;
 			vi.name = it.name + "__" + v.value("suffix", "variant");
 			const json vs = v.value("settings", json::object());	// (a named copy: items() of a temporary dangles)
 			for(auto &[k, val] : vs.items()) vi.settings[k] = val;
@@ -200,7 +201,12 @@ void Capture::update() {
 	if(frame < 0) {
 		start(it);
 		frame = 0;
+		// a variant starts at the time its shot started; anything else continues the clock
+		if(!it.variant) shotStart = elapsed;
+		itemStart = it.variant ? shotStart : elapsed;
 	}
+	clock = (itemStart + frame) / 60.0;
+	elapsed++;
 	if(!it.isPath) {
 		if(frame == settleFrames) {
 			measureStart = ctx.frameTimes().size();
