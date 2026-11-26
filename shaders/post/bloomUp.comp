@@ -1,0 +1,36 @@
+#version 450
+
+/*
+ * Bloom, upsample step (render/PostProcess, bloom chain; Jimenez 2014): from the smallest level up, each level adds
+ * the next smaller one, blurred by a 3x3 tent filter (weights 1 2 1 / 2 4 2 / 1 2 1, over 16) and enlarged by the
+ * bilinear sampling. After the last step, level 0 holds the sum of all the levels, each blurred in proportion to
+ * its size: a wide, smooth glow made of small blurs, with no large kernel anywhere.
+ */
+
+layout(local_size_x = 8, local_size_y = 8) in;
+
+layout(set = 0, binding = 0) uniform sampler2D src;         // the bloom chain (all levels): the next smaller level
+layout(set = 0, binding = 1, rgba16f) uniform image2D dst;  // this level: read and accumulated in place
+
+// Same order as PostProcess::BloomPushConstants
+layout(push_constant) uniform PushConstants {
+    vec2 srcTexel;      // size of a texel of the smaller level in UV
+    float srcLod;       // its mip level
+    int karis;          // (unused here)
+    ivec2 dstSize;
+} pc;
+
+void main() {
+    ivec2 p = ivec2(gl_GlobalInvocationID.xy);
+    if (p.x >= pc.dstSize.x || p.y >= pc.dstSize.y) return;
+    vec2 uv = (vec2(p) + 0.5) / vec2(pc.dstSize);
+
+    vec3 blur = vec3(0.0);
+    for (int y = -1; y <= 1; ++y) {
+        for (int x = -1; x <= 1; ++x) {
+            float w = (x == 0 ? 2.0 : 1.0) * (y == 0 ? 2.0 : 1.0);
+            blur += textureLod(src, uv + vec2(x, y) * pc.srcTexel, pc.srcLod).rgb * w;
+        }
+    }
+    imageStore(dst, p, vec4(imageLoad(dst, p).rgb + blur / 16.0, 1.0));
+}

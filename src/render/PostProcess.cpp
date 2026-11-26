@@ -160,7 +160,8 @@ void PostProcess::init(BaseProject *bp) {
 		{1, VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE, VK_SHADER_STAGE_FRAGMENT_BIT, 1}		// MSAA depth (texture2DMS)
 	});
 	DSLfinal.init(bp, {
-		{0, VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, VK_SHADER_STAGE_FRAGMENT_BIT, 1}		// resolved color
+		{0, VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, VK_SHADER_STAGE_FRAGMENT_BIT, 1},	// resolved color
+		{1, VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, VK_SHADER_STAGE_FRAGMENT_BIT, 1}		// the bloom
 	});
 	Presolve.init(bp, &VDnone, "shaders/post/fullscreen.vert.spv", "shaders/post/resolve.frag.spv", {&DSLresolve},
 				  {{.stageFlags = VK_SHADER_STAGE_FRAGMENT_BIT, .offset = 0, .size = sizeof(ResolvePushConstants)}});
@@ -175,7 +176,7 @@ void PostProcess::init(BaseProject *bp) {
 
 	BP->DPSZs.setsInPool += 2;
 	BP->DPSZs.sampledImagesInPool += 2;		// resolve: MSAA color and depth
-	BP->DPSZs.texturesInPool += 1;			// final: resolved color
+	BP->DPSZs.texturesInPool += 2;			// final: resolved color, bloom
 
 	// ----- LUMINANCE HISTOGRAM (compute): the resolved color -> one buffer of bins per frame in flight -----
 	DSLhistogram.init(bp, {
@@ -192,6 +193,133 @@ void PostProcess::init(BaseProject *bp) {
 	BP->DPSZs.setsInPool += MAX_FRAMES_IN_FLIGHT;
 	BP->DPSZs.sampledImagesInPool += MAX_FRAMES_IN_FLIGHT;
 	BP->DPSZs.storageBlocksInPool += MAX_FRAMES_IN_FLIGHT;
+
+	// ----- BLOOM (compute): a source level (sampled, bilinear) -> a destination level (storage) -----
+	DSLbloom.init(bp, {
+		{0, VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, VK_SHADER_STAGE_COMPUTE_BIT, 1},
+		{1, VK_DESCRIPTOR_TYPE_STORAGE_IMAGE, VK_SHADER_STAGE_COMPUTE_BIT, 1}
+	});
+	PbloomDown.init(bp->device, "shaders/post/bloomDown.comp.spv", DSLbloom.descriptorSetLayout, sizeof(BloomPushConstants));
+	PbloomUp.init(bp->device, "shaders/post/bloomUp.comp.spv", DSLbloom.descriptorSetLayout, sizeof(BloomPushConstants));
+	VkSamplerCreateInfo samplerInfo{
+		.sType        = VK_STRUCTURE_TYPE_SAMPLER_CREATE_INFO,
+		.magFilter    = VK_FILTER_LINEAR,
+		.minFilter    = VK_FILTER_LINEAR,
+		.mipmapMode   = VK_SAMPLER_MIPMAP_MODE_NEAREST,		// (the shaders pick an exact level)
+		.addressModeU = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE,
+		.addressModeV = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE,
+		.addressModeW = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE,
+		.minLod       = 0.0f,
+		.maxLod       = VK_LOD_CLAMP_NONE
+	};
+	VK_CHECK(vkCreateSampler(bp->device, &samplerInfo, nullptr, &bloomSampler), "failed to create the bloom sampler!");
+	BP->DPSZs.setsInPool += 2 * BLOOM_MAX_LEVELS;
+	BP->DPSZs.texturesInPool += 2 * BLOOM_MAX_LEVELS;
+	BP->DPSZs.storageImagesInPool += 2 * BLOOM_MAX_LEVELS;
+}
+
+void PostProcess::createBloom() {
+	// Half the resolution, then halved per level, down to 4 pixels (at most BLOOM_MAX_LEVELS levels)
+	const int w0 = std::max(1, RPresolve.width / 2), h0 = std::max(1, RPresolve.height / 2);
+	bloomLevels = 0;
+	for(int w = w0, h = h0; bloomLevels < BLOOM_MAX_LEVELS && std::min(w, h) >= 4; w = std::max(1, w / 2), h = std::max(1, h / 2)) {
+		bloomWidth[bloomLevels] = w;
+		bloomHeight[bloomLevels] = h;
+		bloomLevels++;
+	}
+	BP->createImage(w0, h0, bloomLevels, 1, VK_SAMPLE_COUNT_1_BIT, HDR_FORMAT, VK_IMAGE_TILING_OPTIMAL,
+					VK_IMAGE_USAGE_STORAGE_BIT | VK_IMAGE_USAGE_SAMPLED_BIT, 0, VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT,
+					bloomImage, bloomMemory);
+	bloomAllLevels = BP->createImageView(bloomImage, HDR_FORMAT, VK_IMAGE_ASPECT_COLOR_BIT, bloomLevels, VK_IMAGE_VIEW_TYPE_2D, 1);
+	for(int k = 0; k < bloomLevels; k++) {
+		VkImageViewCreateInfo info{
+			.sType            = VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO,
+			.image            = bloomImage,
+			.viewType         = VK_IMAGE_VIEW_TYPE_2D,
+			.format           = HDR_FORMAT,
+			.subresourceRange = {.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT, .baseMipLevel = (uint32_t)k, .levelCount = 1,
+								 .baseArrayLayer = 0, .layerCount = 1}
+		};
+		VK_CHECK(vkCreateImageView(BP->device, &info, nullptr, &bloomLevelViews[k]), "failed to create a bloom level view!");
+	}
+	// Down k: source = the resolved image (k = 0) or level k-1; up k: source = level k+1; destination = level k.
+	// The chain's image stays in the GENERAL layout (sampled and written as storage)
+	const VkDescriptorImageInfo chain{.sampler = bloomSampler, .imageView = bloomAllLevels, .imageLayout = VK_IMAGE_LAYOUT_GENERAL};
+	const VkDescriptorImageInfo resolved{.sampler = bloomSampler, .imageView = RPresolve.attachments[RESOLVED_COLOR].view,
+										 .imageLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL};
+	for(int k = 0; k < bloomLevels; k++) {
+		const VkDescriptorImageInfo level{.sampler = VK_NULL_HANDLE, .imageView = bloomLevelViews[k], .imageLayout = VK_IMAGE_LAYOUT_GENERAL};
+		DSbloomDown[k] = BP->allocateDescriptorSet(&DSLbloom, {k == 0 ? resolved : chain, level});
+		if(k + 1 < bloomLevels) DSbloomUp[k] = BP->allocateDescriptorSet(&DSLbloom, {chain, level});
+	}
+}
+
+void PostProcess::destroyBloom() {
+	for(int k = 0; k < bloomLevels; k++) {
+		vkDestroyImageView(BP->device, bloomLevelViews[k], nullptr);
+		bloomLevelViews[k] = VK_NULL_HANDLE;
+		DSbloomDown[k] = DSbloomUp[k] = VK_NULL_HANDLE;		// (returned to the pool when it is reset)
+	}
+	if(bloomAllLevels != VK_NULL_HANDLE) vkDestroyImageView(BP->device, bloomAllLevels, nullptr);
+	if(bloomImage != VK_NULL_HANDLE) vkDestroyImage(BP->device, bloomImage, nullptr);
+	if(bloomMemory != VK_NULL_HANDLE) vkFreeMemory(BP->device, bloomMemory, nullptr);
+	bloomAllLevels = VK_NULL_HANDLE;
+	bloomImage = VK_NULL_HANDLE;
+	bloomMemory = VK_NULL_HANDLE;
+	bloomLevels = 0;
+}
+
+void PostProcess::recordBloom(VkCommandBuffer cb) {
+	const VkImageSubresourceRange all{.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT, .baseMipLevel = 0, .levelCount = (uint32_t)bloomLevels,
+									  .baseArrayLayer = 0, .layerCount = 1};
+	auto barrier = [&](VkPipelineStageFlags srcStage, VkAccessFlags srcAccess, VkImageLayout oldLayout,
+					   VkPipelineStageFlags dstStage, VkAccessFlags dstAccess) {
+		VkImageMemoryBarrier b{
+			.sType               = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER,
+			.srcAccessMask       = srcAccess,
+			.dstAccessMask       = dstAccess,
+			.oldLayout           = oldLayout,
+			.newLayout           = VK_IMAGE_LAYOUT_GENERAL,
+			.srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
+			.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
+			.image               = bloomImage,
+			.subresourceRange    = all
+		};
+		vkCmdPipelineBarrier(cb, srcStage, dstStage, 0, 0, nullptr, 0, nullptr, 1, &b);
+	};
+	const VkAccessFlags RW = VK_ACCESS_SHADER_READ_BIT | VK_ACCESS_SHADER_WRITE_BIT;
+	if(!bloom) {
+		// The final pass does not read it, but its descriptor declares the GENERAL layout
+		barrier(VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT, 0, VK_IMAGE_LAYOUT_UNDEFINED, VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT, 0);
+		return;
+	}
+	// The previous frame's final pass has read the chain: its content is replaced (UNDEFINED: no need to keep it)
+	barrier(VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT, 0, VK_IMAGE_LAYOUT_UNDEFINED, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, RW);
+
+	// Downsample: the resolved image -> level 0 (Karis-weighted) -> level 1 -> ...
+	PbloomDown.bind(cb);
+	for(int k = 0; k < bloomLevels; k++) {
+		const glm::vec2 srcSize = k == 0 ? glm::vec2(RPresolve.width, RPresolve.height) : glm::vec2(bloomWidth[k - 1], bloomHeight[k - 1]);
+		BloomPushConstants pc{.srcTexel = 1.0f / srcSize, .srcLod = k == 0 ? 0.0f : (float)(k - 1), .karis = k == 0 ? 1 : 0,
+							  .dstSize = glm::ivec2(bloomWidth[k], bloomHeight[k])};
+		PbloomDown.bindSet(cb, DSbloomDown[k]);
+		PbloomDown.push(cb, pc);
+		ComputePipeline::dispatch(cb, bloomWidth[k], bloomHeight[k], 8);
+		barrier(VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, VK_ACCESS_SHADER_WRITE_BIT, VK_IMAGE_LAYOUT_GENERAL, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, RW);
+	}
+	// Upsample: each level adds the blurred next smaller one, from the smallest up to level 0
+	PbloomUp.bind(cb);
+	for(int k = bloomLevels - 2; k >= 0; k--) {
+		BloomPushConstants pc{.srcTexel = 1.0f / glm::vec2(bloomWidth[k + 1], bloomHeight[k + 1]), .srcLod = (float)(k + 1), .karis = 0,
+							  .dstSize = glm::ivec2(bloomWidth[k], bloomHeight[k])};
+		PbloomUp.bindSet(cb, DSbloomUp[k]);
+		PbloomUp.push(cb, pc);
+		ComputePipeline::dispatch(cb, bloomWidth[k], bloomHeight[k], 8);
+		const bool last = k == 0;
+		barrier(VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, VK_ACCESS_SHADER_WRITE_BIT, VK_IMAGE_LAYOUT_GENERAL,
+				last ? VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT : VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT,
+				last ? VK_ACCESS_SHADER_READ_BIT : RW);
+	}
 }
 
 void PostProcess::create() {
@@ -200,11 +328,15 @@ void PostProcess::create() {
 	RPfinal.create();		// after the resolve pass: it uses its depth image
 	Presolve.create(&RPresolve);
 	Pfinal.create(&RPfinal);
+	createBloom();
 	DSresolve = BP->allocateDescriptorSet(&DSLresolve, {
 		RPscene.attachments[SCENE_COLOR].getSampledView(),
 		RPscene.attachments[SCENE_DEPTH].getSampledView()
 	});
-	DSfinal = BP->allocateDescriptorSet(&DSLfinal, {RPresolve.attachments[RESOLVED_COLOR].getViewAndSampler()});
+	DSfinal = BP->allocateDescriptorSet(&DSLfinal, {
+		RPresolve.attachments[RESOLVED_COLOR].getViewAndSampler(),
+		{.sampler = bloomSampler, .imageView = bloomAllLevels, .imageLayout = VK_IMAGE_LAYOUT_GENERAL}
+	});
 	for(int f = 0; f < MAX_FRAMES_IN_FLIGHT; f++) {
 		DShistogram[f] = BP->allocateDescriptorSet(&DSLhistogram, {RPresolve.attachments[RESOLVED_COLOR].getSampledView()},
 												   {{.buffer = histogramBuffers[f].buffer, .offset = 0, .range = VK_WHOLE_SIZE}});
@@ -212,6 +344,7 @@ void PostProcess::create() {
 }
 
 void PostProcess::cleanup() {
+	destroyBloom();
 	Presolve.cleanup();
 	Pfinal.cleanup();
 	RPfinal.cleanup();
@@ -227,6 +360,10 @@ void PostProcess::destroy() {
 	DSLresolve.cleanup();
 	DSLfinal.cleanup();
 	Phistogram.destroy(BP->device);
+	PbloomDown.destroy(BP->device);
+	PbloomUp.destroy(BP->device);
+	DSLbloom.cleanup();
+	vkDestroySampler(BP->device, bloomSampler, nullptr);
 	DSLhistogram.cleanup();
 	for(auto &b : histogramBuffers) BP->destroyHostBuffer(b);
 	VDnone.cleanup();
@@ -295,7 +432,9 @@ void PostProcess::beginFinal(VkCommandBuffer cb, uint32_t currentImage) {
 		.whitePoint = std::max(t.whitePoint, 1e-3f),
 		.agxPunchy  = t.agxPunchy ? 1 : 0,
 		.dither     = dither ? 1 : 0,
-		.frame      = frameIndex
+		.frame      = frameIndex,
+		.bloomIntensity = bloom ? bloomIntensity : 0.0f,
+		.bloomNormalization = 1.0f / std::max(1, bloomLevels)
 	};
 	vkCmdPushConstants(cb, Pfinal.pipelineLayout, VK_SHADER_STAGE_FRAGMENT_BIT, 0, sizeof(pc), &pc);
 	drawFullscreen(cb, Pfinal, DSfinal);

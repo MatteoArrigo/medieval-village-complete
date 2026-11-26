@@ -314,6 +314,12 @@ class CGProject : public BaseProject {
 		capture.addSetting("dither", {
 			[this]() { return Capture::json(debugPanel.settings.dither); },
 			[this](const Capture::json &v) { debugPanel.settings.dither = v.get<bool>(); }});
+		capture.addSetting("bloom", {
+			[this]() { return Capture::json(debugPanel.settings.bloom); },
+			[this](const Capture::json &v) { debugPanel.settings.bloom = v.get<bool>(); }});
+		capture.addSetting("bloomIntensity", {
+			[this]() { return Capture::json(debugPanel.settings.bloomIntensity); },
+			[this](const Capture::json &v) { debugPanel.settings.bloomIntensity = v.get<float>(); }});
 		capture.addSetting("autoExposure", {
 			[this]() { return Capture::json(debugPanel.settings.autoExposure); },
 			[this](const Capture::json &v) { debugPanel.settings.autoExposure = v.get<bool>(); }});
@@ -400,7 +406,8 @@ class CGProject : public BaseProject {
 		// The luminance histogram of this frame (read back MAX_FRAMES_IN_FLIGHT frames later: the exposure meter)
 		post.measureLuminance(commandBuffer, (int)currentFrame, frameUbo.exposure);
 		histogramFrame[currentFrame] = frameCounter;
-        gpuTimestamp(commandBuffer, 4);		// section 4: post-processing (histogram)
+		post.recordBloom(commandBuffer);				// the bloom chain, mixed in by the final pass
+        gpuTimestamp(commandBuffer, 4);		// section 4: post-processing (histogram, bloom)
 
 		post.beginFinal(commandBuffer, currentImage);	// HDR image -> display, then the overlays in display colors
 		if(!capture.active()) {
@@ -502,6 +509,8 @@ class CGProject : public BaseProject {
         	};
         	post.dither = s.dither;
         	post.karisResolve = s.karisResolve;
+        	post.bloom = s.bloom;
+        	post.bloomIntensity = s.bloomIntensity;
         	post.frameIndex = (uint32_t)frameCounter;
         }
         lights.fill(world, frameUbo, time);

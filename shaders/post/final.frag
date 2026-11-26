@@ -4,9 +4,11 @@
  * Final pass (render/PostProcess): converts the scene's HDR radiance into display values. The scene is already
  * EXPOSED: the scene shaders multiply their physical result by the camera's exposure (EV100) when they write it
  * (pre-exposure: toTarget in common.glsl), so that the half-float target holds values around 1.
- *   1. tone mapping: a curve T(x) compresses the exposed values into [0, 1], applied per channel, on the
+ *   1. bloom: the glow of the bright areas, mixed in before the tone mapping: mix(image, bloom, intensity), with
+ *      the bloom image (the sum of the bloom chain's levels, render/PostProcess) normalized to an average
+ *   2. tone mapping: a curve T(x) compresses the exposed values into [0, 1], applied per channel, on the
  *      luminance or a mix of the two (toneMap())
- *   2. dithering: noise of about one step of the 8-bit output, against banding (dither())
+ *   3. dithering: noise of about one step of the 8-bit output, against banding (dither())
  * The output is LINEAR: the swap chain is _SRGB, so the hardware applies the sRGB encoding when storing.
  *
  * Display views (pc.view), to inspect the HDR image itself:
@@ -17,10 +19,12 @@
  *      target stores them instead of clamping them away, and bloom would spread them
  *   3  false color: luminance of the (exposed) image in stops (EV) relative to mid-grey 0.18, one color band
  *      per stop (see falseColor() and the legend in the debug panel)
+ *   4  bloom only: the glow image that is mixed in, at full strength (tone mapped)
  * Theory: docs/improvements/01.hdr (03-exposure, 04-tone-mapping).
  */
 
 layout(set = 0, binding = 0) uniform sampler2D hdrImage;   // resolved scene color, same size as the screen
+layout(set = 0, binding = 1) uniform sampler2D bloomImage; // the bloom (half size, bilinear): the chain's level 0
 
 // Same order and types as PostProcess::FinalPushConstants
 layout(push_constant) uniform PushConstants {
@@ -33,12 +37,14 @@ layout(push_constant) uniform PushConstants {
     int agxPunchy;      // AgX: 1 = the Punchy look
     int dither;         // 1 = dithering
     uint frame;         // frame number: seed of the dithering noise
+    float bloomIntensity;       // the share of the light in the glow (0: no bloom)
+    float bloomNormalization;   // 1 / the number of levels summed in the bloom image
 } pc;
 
 layout(location = 0) in vec2 fragUV;
 layout(location = 0) out vec4 outColor;
 
-const int VIEW_PASS_THROUGH = 1, VIEW_INVALID = 2, VIEW_FALSE_COLOR = 3;
+const int VIEW_PASS_THROUGH = 1, VIEW_INVALID = 2, VIEW_FALSE_COLOR = 3, VIEW_BLOOM = 4;
 const int OP_CLAMP = 0, OP_REINHARD = 1, OP_REINHARD_EXTENDED = 2, OP_HABLE = 3,
           OP_ACES_NARKOWICZ = 4, OP_ACES_HILL = 5, OP_AGX = 6,
           OP_PBR_NEUTRAL = 7;
@@ -285,6 +291,15 @@ void main() {
     }
 
     vec3 exposed = max(c, vec3(0.0));     // (negative values are bugs: see the invalid-pixels view)
+    // Bloom: a share of every pixel's light is spread around it (energy-preserving: a uniform image is unchanged)
+    if (pc.bloomIntensity > 0.0) {
+        vec3 glow = textureLod(bloomImage, fragUV, 0.0).rgb * pc.bloomNormalization;
+        if (pc.view == VIEW_BLOOM) {
+            outColor = vec4(clamp(toneMap(glow), 0.0, 1.0), 1.0);
+            return;
+        }
+        exposed = mix(exposed, glow, pc.bloomIntensity);
+    }
     if (pc.view == VIEW_FALSE_COLOR) {
         float y = max(dot(exposed, LUMA), 1e-6);
         outColor = vec4(falseColor(log2(y / MID_GREY)), 1.0);

@@ -195,8 +195,11 @@ void DebugPanel::lightingSection() {
 	ImGui::RadioButton("invalid pixels", &settings.displayView, 2);
 	ImGui::SameLine();
 	ImGui::RadioButton("false color", &settings.displayView, 3);
+	ImGui::SameLine();
+	ImGui::RadioButton("bloom", &settings.displayView, 4);
 	helpMarker("invalid pixels: NaN, infinite or negative values of the HDR image in magenta.\n"
-			   "false color: luminance in stops (EV) relative to mid-grey (0.18), one color per stop.");
+			   "false color: luminance in stops (EV) relative to mid-grey (0.18), one color per stop.\n"
+			   "bloom: the glow image alone, at full strength (with the bloom on).");
 	if(settings.displayView == 3) {
 		// The colors of falseColor() in shaders/post/final.frag
 		static const ImVec4 FALSE_COLOR_BANDS[11] = {
@@ -295,6 +298,11 @@ void DebugPanel::toneMappingSection() {
 		ImGui::SliderFloat("Mix", &settings.toneMapMix, 0.0f, 1.0f, "%.2f");
 	}
 
+	ImGui::Checkbox("Bloom", &settings.bloom);
+	helpMarker("The glow around bright areas: a share of every pixel's light spread over a wide area, as the lens\n"
+			   "and the eye scatter it (a chain of half-size levels, Jimenez 2014). No threshold: only the bright\n"
+			   "areas' glow is visible. Mixed in before the tone mapping.");
+	if(settings.bloom) ImGui::SliderFloat("Bloom intensity", &settings.bloomIntensity, 0.0f, 0.3f, "%.3f");
 	ImGui::Checkbox("Karis-weighted MSAA resolve", &settings.karisResolve);
 	helpMarker("Averages the MSAA samples weighted by 1 / (1 + brightness) of their exposed value, so that edges\n"
 			   "against bright areas (the sky, fires) keep their antialiasing after tone mapping.\n"

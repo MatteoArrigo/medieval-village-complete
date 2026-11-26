@@ -40,7 +40,7 @@ public:
 	static constexpr VkFormat HDR_FORMAT = VK_FORMAT_R16G16B16A16_SFLOAT;
 
 	/** What the final pass shows (see shaders/post/final.frag) */
-	enum class View : int { Normal = 0, PassThrough = 1, InvalidPixels = 2, FalseColor = 3 };
+	enum class View : int { Normal = 0, PassThrough = 1, InvalidPixels = 2, FalseColor = 3, Bloom = 4 };
 	View view = View::Normal;		// read when the final pass is recorded
 
 	/** Tone mapping operators: the 1D curve T(x). Same values as the OP_ constants of final.frag */
@@ -81,6 +81,18 @@ public:
 	void measureLuminance(VkCommandBuffer cb, int frameIndex, float exposure);
 	const uint32_t *histogram(int frameIndex) const { return static_cast<const uint32_t *>(histogramBuffers[frameIndex].mapped); }
 
+	/** Bloom (Jimenez 2014): the glow of the bright areas, as a camera's lens and the eye scatter part of the light
+	 *  around them. A chain of half-size levels of the resolved image (downsample, then upsample with
+	 *  accumulation: bloomDown.comp, bloomUp.comp), mixed into the image before tone mapping: mix(image, bloom,
+	 *  intensity). Without threshold: every pixel scatters the same share of its light, the bright ones are simply
+	 *  the only ones whose scattered light is visible. */
+	bool bloom = true;
+	float bloomIntensity = 0.04f;			// the share of the light scattered into the glow
+	static constexpr int BLOOM_MAX_LEVELS = 6;
+	/** Records the bloom chain (compute), after the resolve and before the final pass */
+	void recordBloom(VkCommandBuffer cb);
+	int bloomLevelCount() const { return bloomLevels; }
+
 	void init(BaseProject *bp);
 	void create();
 	void cleanup();
@@ -117,6 +129,25 @@ private:
 	ComputePipeline Phistogram;
 	HostBuffer histogramBuffers[MAX_FRAMES_IN_FLIGHT];
 	VkDescriptorSet DShistogram[MAX_FRAMES_IN_FLIGHT] = {};
+	// Bloom: one half-size image with a mip chain, its views (one storage view per level, a sampled one of all of them)
+	DescriptorSetLayout DSLbloom;
+	ComputePipeline PbloomDown, PbloomUp;
+	VkSampler bloomSampler = VK_NULL_HANDLE;	// bilinear, clamp: the chain's levels and the resolved image
+	VkImage bloomImage = VK_NULL_HANDLE;
+	VkDeviceMemory bloomMemory = VK_NULL_HANDLE;
+	VkImageView bloomAllLevels = VK_NULL_HANDLE;
+	VkImageView bloomLevelViews[BLOOM_MAX_LEVELS] = {};
+	int bloomLevels = 0;
+	int bloomWidth[BLOOM_MAX_LEVELS] = {}, bloomHeight[BLOOM_MAX_LEVELS] = {};
+	VkDescriptorSet DSbloomDown[BLOOM_MAX_LEVELS] = {}, DSbloomUp[BLOOM_MAX_LEVELS] = {};
+	void createBloom();
+	void destroyBloom();
+	struct BloomPushConstants {			// same order as bloomDown.comp and bloomUp.comp
+		glm::vec2 srcTexel;
+		float srcLod;
+		int karis;
+		glm::ivec2 dstSize;
+	};
 	struct HistogramPushConstants {		// same order as histogram.comp
 		float exposure;
 		float log2Min;
@@ -142,5 +173,7 @@ private:
 		int agxPunchy;
 		int dither;
 		uint32_t frame;
+		float bloomIntensity;		// 0: no bloom
+		float bloomNormalization;	// 1 / the number of levels summed in the bloom image
 	};
 };

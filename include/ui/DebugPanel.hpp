@@ -19,7 +19,7 @@ struct DebugSettings {
 	bool showFrustumLines = true;	// culling frustum, its footprint and the shadow box (free camera or frozen culling)
 	bool showFrustumFaces = true;	// the same volumes filled with translucent color
 	int lightingView = 0;			// FrameUBO.lightingView: 0 off, 1 sun shadow only, 2 point-light range
-	int displayView = 0;			// final pass (PostProcess::View): 0 normal, 2 invalid pixels, 3 false color
+	int displayView = 0;			// final pass (PostProcess::View): 0 normal, 2 invalid pixels, 3 false color, 4 bloom
 	bool hdrSky = true;				// the HDR sky maps (radiance); off: their 8-bit versions (comparisons)
 	bool emissive = true;			// emissive materials (statue, lantern glass)
 	// Exposure (pre-exposure, see main.cpp) and tone mapping (PostProcess::ToneMapping)
@@ -34,6 +34,8 @@ struct DebugSettings {
 	bool agxPunchy = true;
 	bool dither = true;					// PostProcess::dither
 	bool karisResolve = true;			// PostProcess::karisResolve
+	bool bloom = true;					// PostProcess::bloom
+	float bloomIntensity = 0.04f;		// PostProcess::bloomIntensity
 };
 
 /**
