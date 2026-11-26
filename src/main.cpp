@@ -111,6 +111,14 @@ class CGProject : public BaseProject {
 	float footprintHeight = 0.0f;		// height of the footprint of the culling frustum (frozen with it)
 	std::string startFreeCam;		// applied at the first frame, when the player's camera is known
 	Capture capture;				// CG_CAPTURE: shot list rendered for the before/after comparisons (Capture.hpp)
+	/* The animation state integrated frame by frame, saved by the capture so that a variant replays its shot: the
+	 * characters' blenders, the animated props' clip times, the rotating props' transforms */
+	struct AnimationState {
+		std::vector<AnimBlender> blenders;
+		std::vector<std::pair<Entity, float>> clipTimes;
+		std::vector<std::pair<Entity, glm::mat4>> rotators;
+	};
+	AnimationState captureAnimation[2];
 	bool captureHidesPlayer = false;
 
 	float ar;					// Aspect ratio
@@ -273,6 +281,30 @@ class CGProject : public BaseProject {
 		c.gpuSection = [this](int k) -> const std::vector<double> & { return gpuSectionMs[k]; };
 		c.gpuSectionNames = gpuSectionNames;
 		c.quit = [this]() { glfwSetWindowShouldClose(window, GLFW_TRUE); };
+		c.saveAnimation = [this](int slot) {
+			AnimationState &a = captureAnimation[slot];
+			a.blenders.clear();
+			for(const auto &C : characterSystem.getCharacters()) a.blenders.push_back(*C->getAnimBlender());
+			a.clipTimes = AnimationSystem::times(world);
+			a.rotators.clear();
+			world.each<RotatorComponent>([&](Entity e, RotatorComponent &) { a.rotators.emplace_back(e, world.transform(e)); });
+		};
+		c.restoreAnimation = [this](int slot) {
+			const AnimationState &a = captureAnimation[slot];
+			const auto &chars = characterSystem.getCharacters();
+			for(size_t i = 0; i < chars.size() && i < a.blenders.size(); i++) chars[i]->setAnimBlender(a.blenders[i]);
+			AnimationSystem::setTimes(world, a.clipTimes);
+			for(const auto &[e, T] : a.rotators) world.setTransform(e, T);
+		};
+		c.advanceAnimation = [this](int frames) {
+			// the same steps as the frames would have taken (fixed time step in capture mode)
+			const float dt = 1.0f / 60.0f;
+			for(int i = 0; i < frames; i++) {
+				RotatorSystem::update(world, dt);
+				characterSystem.advanceAnimations(dt);
+				AnimationSystem::advance(world, dt);
+			}
+		};
 		if(!capture.init(getenv("CG_CAPTURE"), getenv("CG_CAPTURE_OUT"), c)) {
 			if(getenv("CG_CAPTURE") && getenv("CG_CAPTURE")[0]) fail("reading the capture's shot list");
 			return;
@@ -518,7 +550,8 @@ class CGProject : public BaseProject {
         	post.bloom = s.bloom;
         	post.bloomIntensity = s.bloomIntensity;
         	post.bloomKaris = s.bloomKaris;
-        	post.frameIndex = (uint32_t)frameCounter;
+        	// (the capture's clock in capture mode: a variant replays the noise of its shot)
+        	post.frameIndex = capture.active() ? (uint32_t)std::lround(capture.time() * 60.0) : (uint32_t)frameCounter;
         }
         lights.fill(world, frameUbo, time);
 

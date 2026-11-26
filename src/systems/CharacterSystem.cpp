@@ -58,12 +58,11 @@ std::shared_ptr<Character> CharacterSystem::getNearestCharacter(const glm::vec3&
 
 void CharacterSystem::updateAnimations(float deltaT, World &world, Renderer &renderer, Entity hidden) {
 	const glm::mat4 &AdaptMat = adaptMatrix();
-	const float SpeedUpAnimFact = 0.85f;
 
 	for (const std::shared_ptr<Character> &C : characters) {
 		AnimBlender* AB = C->getAnimBlender();
 		// updated the animation
-		AB->Advance(deltaT * SpeedUpAnimFact);
+		AB->Advance(deltaT * ANIMATION_SPEED);
 		RenderComponent *rc = world.get<RenderComponent>(C->getEntity());
 		if (rc == nullptr || rc->parts.empty()) continue;	// nothing to draw: no need to sample the skeleton
 
@@ -114,4 +113,8 @@ void CharacterSystem::cleanup() {
     for (auto &clips : anims) {
         for (auto &a : clips) a.cleanup();
     }
+}
+
+void CharacterSystem::advanceAnimations(float deltaT) {
+	for(const std::shared_ptr<Character> &C : characters) C->getAnimBlender()->Advance(deltaT * ANIMATION_SPEED);
 }

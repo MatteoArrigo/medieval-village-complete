@@ -42,6 +42,9 @@ public:
      *                    (NO_ENTITY: none)
      */
     void updateAnimations(float deltaT, World &world, Renderer &renderer, Entity hidden = NO_ENTITY);
+    /** Advances the characters' animations as updateAnimations() does, without sampling the skeletons (the next
+     *  updateAnimations() does): the capture's fast-forward. The state is the characters' AnimBlenders */
+    void advanceAnimations(float deltaT);
 
     /** Matrix from the space of the skinned character meshes (Mixamo: centimeters, Z up) to their entity's space */
     static const glm::mat4 &adaptMatrix();
@@ -59,6 +62,7 @@ public:
     float getMaxDistance() const { return maxDistance; }
 
 private:
+    static constexpr float ANIMATION_SPEED = 0.85f;		// the clips play a little slower than authored
     std::vector<std::shared_ptr<Character>> characters;
     /** Animation clips of each character (deque: the SkeletalAnimations keep pointers into it) */
     std::deque<std::vector<Animations>> anims;

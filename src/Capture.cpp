@@ -140,6 +140,18 @@ bool Capture::init(const char *shotsFile, const char *outDir, const Context &con
 }
 
 void Capture::start(Item &it) {
+	// After a variant: the animation state where it would be without the replay (see Capture.hpp)
+	if(replaying && ctx.restoreAnimation && ctx.advanceAnimation) {
+		ctx.restoreAnimation(1);
+		ctx.advanceAnimation(itemFrames);
+	}
+	replaying = it.variant && ctx.saveAnimation && ctx.restoreAnimation;
+	if(replaying) {
+		ctx.saveAnimation(1);
+		ctx.restoreAnimation(0);		// the state its shot started from
+	} else if(!it.isPath && ctx.saveAnimation) {
+		ctx.saveAnimation(0);
+	}
 	// the settings the previous items changed go back to their values before the capture
 	for(auto &[name, value] : defaults) settings[name].set(value);
 	for(auto &[name, value] : it.settings.items()) {
@@ -207,6 +219,7 @@ void Capture::update() {
 	}
 	clock = (itemStart + frame) / 60.0;
 	elapsed++;
+	itemFrames = frame + 1;
 	if(!it.isPath) {
 		if(frame == settleFrames) {
 			measureStart = ctx.frameTimes().size();

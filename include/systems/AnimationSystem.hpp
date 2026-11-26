@@ -27,6 +27,13 @@
 namespace AnimationSystem {
 	bool init(World &world, const AssetLibrary &assets);
 	void update(World &world, Renderer &renderer, float deltaT);
+
+	/* The animation state, for the capture (a variant replays its shot from the same state): the clip time of every
+	 * animated entity; setTimes() poses them at those times, advance() moves the times on as update() does, without
+	 * posing (the next update() poses them) */
+	std::vector<std::pair<Entity, float>> times(World &world);
+	void setTimes(World &world, const std::vector<std::pair<Entity, float>> &times);
+	void advance(World &world, float deltaT);
 }
 
 /** The data of one animated entity: the file's node hierarchy, the clip's channels, the parts' nodes and skins */

@@ -19,9 +19,13 @@
  *           frame of the video, <frames>/<name>/00000.tga ... (CG_CAPTURE_FRAMES, default CG_CAPTURE_OUT: made into
  *           a video by tools/capture/capture.py, which puts them on a fast local disk)
  *
- * The scene's clock (time()) runs at 1/60 s per frame through the capture, except that a variant replays the clock
- * of its shot: what depends on time (the water's waves, the wind, the flames, the lights' flicker) is the same in a
- * shot and its variants, so that they differ only by their settings.
+ * A variant replays its shot exactly, so that the two differ only by their settings:
+ *  - the scene's clock (time()) runs at 1/60 s per frame through the capture, and a variant starts at the time its
+ *    shot started: what depends on time (the water's waves, the wind, the flames, the lights' flicker) is the same;
+ *  - what is integrated frame by frame (the characters' and props' animations, the rotating props) starts from the
+ *    state its shot started from (Context::saveAnimation / restoreAnimation). When the variant ends, the state goes
+ *    back to where it would be without the replay (restored, then advanced by the variant's frames): every item
+ *    after it sees the same state as in a capture without variants of the same length, e.g. an older version's.
  *
  * At the end it writes <out>/metrics.json (frame and GPU times per shot) and quits.
  * The file format is described in tools/capture/README.md.
@@ -42,6 +46,10 @@ public:
 		std::function<const std::vector<double> &(int)> gpuSection;	// GPU ms per frame of a profiled section
 		std::vector<std::string> gpuSectionNames;					// names of the sections 1, 2, ... (0 is the total)
 		std::function<void()> quit;
+		// the animation state integrated frame by frame (slot 0: a shot's start, 1: the continuous one), and its
+		// fast-forward by a number of frames of 1/60 s (optional)
+		std::function<void(int slot)> saveAnimation, restoreAnimation;
+		std::function<void(int frames)> advanceAnimation;
 	};
 	/** A setting a shot can change (a feature toggle, a debug view): its current value and a setter */
 	struct Setting {
@@ -92,6 +100,8 @@ private:
 	size_t current = 0;
 	int frame = -1;							// frame of the current item (-1: not started)
 	long elapsed = 0;						// frames since the capture started
+	bool replaying = false;					// the current item is a variant: the animation state was replaced
+	int itemFrames = 0;						// frames the current item has run (its last frame included)
 	long itemStart = 0, shotStart = 0;		// frame (of the clock) where the current item / its shot started
 	double clock = 0.0;
 	size_t measureStart = 0;

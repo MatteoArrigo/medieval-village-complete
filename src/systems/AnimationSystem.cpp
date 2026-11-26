@@ -223,19 +223,24 @@ bool AnimationSystem::init(World &world, const AssetLibrary &assets) {
 	return ok;
 }
 
+/** The clip time after deltaT: looping, or playing towards the end while the entity is active and back to the start
+ *  while it is not (a door opening and closing) */
+static float nextTime(const World &world, Entity e, const AnimationComponent &ac, float deltaT) {
+	const AnimationRig &rig = *ac.rig;
+	if(ac.mode == AnimationComponent::Mode::Loop)
+		return world.active(e) && rig.duration > 0.0f ? std::fmod(ac.time + deltaT * ac.speed, rig.duration) : ac.time;
+	const float target = world.active(e) ? rig.duration : 0.0f;
+	const float step = deltaT * ac.speed;
+	return ac.time < target ? std::min(target, ac.time + step) : std::max(target, ac.time - step);
+}
+
 void AnimationSystem::update(World &world, Renderer &renderer, float deltaT) {
 	world.each<AnimationComponent>([&](Entity e, AnimationComponent &ac) {
 		if(!ac.rig) return;
 		AnimationRig &rig = *ac.rig;
 		RenderComponent &rc = *world.get<RenderComponent>(e);
 		const float before = ac.time;
-		if(ac.mode == AnimationComponent::Mode::Loop) {
-			if(world.active(e) && rig.duration > 0.0f) ac.time = std::fmod(ac.time + deltaT * ac.speed, rig.duration);
-		} else {
-			const float target = world.active(e) ? rig.duration : 0.0f;
-			const float step = deltaT * ac.speed;
-			ac.time = ac.time < target ? std::min(target, ac.time + step) : std::max(target, ac.time - step);
-		}
+		ac.time = nextTime(world, e, ac, deltaT);
 		const bool changed = ac.time != before;
 		if(changed) {
 			rig.evaluate(ac.time);
@@ -243,5 +248,28 @@ void AnimationSystem::update(World &world, Renderer &renderer, float deltaT) {
 		}
 		// Skinned parts: their joints include the entity transform, so they are written also when it moved
 		if(changed || !rig.jointsWritten || world.isDirty(e)) writeJoints(world, e, rc, rig, renderer);
+	});
+}
+
+std::vector<std::pair<Entity, float>> AnimationSystem::times(World &world) {
+	std::vector<std::pair<Entity, float>> t;
+	world.each<AnimationComponent>([&](Entity e, AnimationComponent &ac) { if(ac.rig) t.emplace_back(e, ac.time); });
+	return t;
+}
+
+void AnimationSystem::setTimes(World &world, const std::vector<std::pair<Entity, float>> &times) {
+	for(const auto &[e, t] : times) {
+		AnimationComponent *ac = world.get<AnimationComponent>(e);
+		if(ac == nullptr || !ac->rig) continue;
+		ac->time = t;
+		ac->rig->evaluate(t);
+		placeParts(world, e, *world.get<RenderComponent>(e), *ac->rig);
+		ac->rig->jointsWritten = false;		// the next update() writes the skinned parts' joints
+	}
+}
+
+void AnimationSystem::advance(World &world, float deltaT) {
+	world.each<AnimationComponent>([&](Entity e, AnimationComponent &ac) {
+		if(ac.rig) ac.time = nextTime(world, e, ac, deltaT);
 	});
 }
