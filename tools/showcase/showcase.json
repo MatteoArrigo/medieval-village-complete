@@ -1,0 +1,369 @@
+{
+ "title": "HDR rendering: from an 8-bit pipeline to physically based exposure",
+ "intro": "The demo started as an 8-bit forward renderer: lights and sky went straight to the display, so highlights clipped and every time of day needed hand-tuned colors. This chapter made the pipeline high dynamic range end to end: physical light units, HDR skies, exposure, tone mapping and bloom. Every comparison below comes from the capture system: the same camera, frame and animation state, rendered by two versions of the code or by one build with a single feature switched off. Drag a slider to compare.",
+ "features": [
+  {
+   "id": "progression",
+   "title": "The whole chapter",
+   "text": "The same shots in the versions along the way: the 8-bit baseline, tone mapping, the HDR skies, the relit scene, the coherent physical units, and the final version with automatic exposure and bloom.",
+   "items": [
+    {
+     "kind": "strip",
+     "shot": "01_village_overview_day",
+     "labels": [
+      "00-baseline",
+      "03-tone-mapping",
+      "04-hdr-sky",
+      "06-hdr-relit",
+      "08-coherent-lighting",
+      "11-current"
+     ],
+     "caption": "The village by day, version by version."
+    },
+    {
+     "kind": "compare",
+     "a": "00-baseline/10_bonfire_villagers_night",
+     "b": "11-current/10_bonfire_villagers_night",
+     "aLabel": "start: 8-bit",
+     "bLabel": "end: HDR",
+     "caption": "The feast at night: the fire lights the yard over a range the 8-bit version could not hold; the dark stays dark."
+    }
+   ]
+  },
+  {
+   "id": "tone-mapping",
+   "title": "HDR target and tone mapping",
+   "text": "The scene renders into an RGBA16F target in physical luminance (pre-exposed), and a tone mapper compresses its range to the display at the end. Without it, everything above white clips: the sun's surroundings and fire-lit surfaces lose all detail and shift hue.",
+   "items": [
+    {
+     "kind": "compare",
+     "a": "11-current/16_roofs_sun_day__clamp",
+     "b": "11-current/16_roofs_sun_day",
+     "aLabel": "clipped at white",
+     "bLabel": "AgX",
+     "caption": "Looking at the sun: clipped, the clouds around it are a flat white patch; tone mapped, they keep their shape and the sun burns to white smoothly."
+    },
+    {
+     "kind": "compare",
+     "a": "11-current/10_bonfire_villagers_night__clamp",
+     "b": "11-current/10_bonfire_villagers_night",
+     "aLabel": "clipped at white",
+     "bLabel": "AgX",
+     "caption": "Fire light: clipped, the ground near the fire saturates to flat yellow."
+    }
+   ]
+  },
+  {
+   "id": "operators",
+   "title": "Tone mapping operators",
+   "text": "Every operator is implemented and selectable at run time (with per-channel, luminance and mixed application): Reinhard, extended Reinhard, Hable, two ACES fits, AgX (with its Punchy look, the default) and Khronos PBR Neutral. The same frame through each of them.",
+   "items": [
+    {
+     "kind": "grid",
+     "caption": "Night, lit by fires and lanterns.",
+     "columns": 3,
+     "images": [
+      {
+       "ref": "11-current/13_statue_night",
+       "caption": "AgX Punchy (default)"
+      },
+      {
+       "ref": "11-current/13_statue_night__op_agx_base",
+       "caption": "AgX"
+      },
+      {
+       "ref": "11-current/13_statue_night__op_pbr_neutral",
+       "caption": "Khronos PBR Neutral"
+      },
+      {
+       "ref": "11-current/13_statue_night__op_aces_hill",
+       "caption": "ACES (Hill)"
+      },
+      {
+       "ref": "11-current/13_statue_night__op_aces_narkowicz",
+       "caption": "ACES (Narkowicz)"
+      },
+      {
+       "ref": "11-current/13_statue_night__op_hable",
+       "caption": "Hable"
+      },
+      {
+       "ref": "11-current/13_statue_night__op_reinhard_ext",
+       "caption": "Reinhard extended"
+      },
+      {
+       "ref": "11-current/13_statue_night__op_reinhard",
+       "caption": "Reinhard"
+      },
+      {
+       "ref": "11-current/13_statue_night__clamp",
+       "caption": "Clamp (none)"
+      }
+     ]
+    },
+    {
+     "kind": "grid",
+     "caption": "Day, looking at the sun: how each operator takes a bright color to white.",
+     "columns": 3,
+     "images": [
+      {
+       "ref": "11-current/16_roofs_sun_day",
+       "caption": "AgX Punchy (default)"
+      },
+      {
+       "ref": "11-current/16_roofs_sun_day__op_agx_base",
+       "caption": "AgX"
+      },
+      {
+       "ref": "11-current/16_roofs_sun_day__op_pbr_neutral",
+       "caption": "Khronos PBR Neutral"
+      },
+      {
+       "ref": "11-current/16_roofs_sun_day__op_aces_hill",
+       "caption": "ACES (Hill)"
+      },
+      {
+       "ref": "11-current/16_roofs_sun_day__op_aces_narkowicz",
+       "caption": "ACES (Narkowicz)"
+      },
+      {
+       "ref": "11-current/16_roofs_sun_day__op_hable",
+       "caption": "Hable"
+      },
+      {
+       "ref": "11-current/16_roofs_sun_day__op_reinhard_ext",
+       "caption": "Reinhard extended"
+      },
+      {
+       "ref": "11-current/16_roofs_sun_day__op_reinhard",
+       "caption": "Reinhard"
+      },
+      {
+       "ref": "11-current/16_roofs_sun_day__clamp",
+       "caption": "Clamp (none)"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "color",
+   "title": "Per channel or on luminance",
+   "text": "The tone curve can be applied to each channel, the operator's native form (for AgX with its color matrices and look), or to the luminance only, which keeps the scene's color ratios as they are; or a mix of the two.",
+   "items": [
+    {
+     "kind": "compare",
+     "a": "11-current/10_bonfire_villagers_night__mode_luminance",
+     "b": "11-current/10_bonfire_villagers_night",
+     "aLabel": "on luminance",
+     "bLabel": "per channel",
+     "crop": "auto",
+     "zoom": 2,
+     "caption": "Fire light: AgX per channel (its native form) gives more contrast and moves the hottest colors towards white; the curve on luminance alone keeps the raw ratios of the light, brighter and more yellow."
+    }
+   ]
+  },
+  {
+   "id": "hdr-sky",
+   "title": "HDR skies",
+   "text": "The skies are Poly Haven radiance maps with the unclipped sun (17 stops above the sky) and moon; the sun light and the ambient light are measured from the same maps, so the lighting matches the sky. The comparison is the same map as an 8-bit image would hold it: clipped at white and quantized.",
+   "items": [
+    {
+     "kind": "compare",
+     "a": "11-current/16_roofs_sun_day__sky8",
+     "b": "11-current/16_roofs_sun_day",
+     "aLabel": "8-bit sky",
+     "bLabel": "HDR sky",
+     "crop": "auto",
+     "zoom": 2,
+     "caption": "The sun in the clouds: in 8 bits it is a flat disc and the clouds around it are clipped."
+    },
+    {
+     "kind": "compare",
+     "a": "11-current/17_shore_glitter_sunset__sky8",
+     "b": "11-current/17_shore_glitter_sunset",
+     "aLabel": "8-bit sky",
+     "bLabel": "HDR sky",
+     "crop": "auto",
+     "zoom": 2,
+     "caption": "The reflection on the water: the glints reflect the sky's real luminance, far above white."
+    }
+   ]
+  },
+  {
+   "id": "dithering",
+   "title": "Dithering",
+   "text": "The 8-bit output quantizes smooth gradients into bands. A triangular noise of one 8-bit step, added before the quantization, turns the bands into invisible grain. The difference is one step out of 255 by design: the crops are enlarged, and in the first one the contrast is multiplied by 10.",
+   "items": [
+    {
+     "kind": "compare",
+     "a": "11-current/06_shore_sunset__nodither",
+     "b": "11-current/06_shore_sunset",
+     "aLabel": "without dithering",
+     "bLabel": "dithered",
+     "crop": [
+      300,
+      40,
+      320,
+      180
+     ],
+     "zoom": 3,
+     "stretch": 10,
+     "full": false,
+     "caption": "The sunset sky, contrast x10: without dithering the gradient breaks into contour bands."
+    },
+    {
+     "kind": "compare",
+     "a": "11-current/06_shore_sunset__nodither",
+     "b": "11-current/06_shore_sunset",
+     "aLabel": "without dithering",
+     "bLabel": "dithered",
+     "crop": [
+      300,
+      40,
+      320,
+      180
+     ],
+     "zoom": 3,
+     "full": false,
+     "caption": "The same crop at its real contrast (best seen on a dark screen in a dark room)."
+    }
+   ]
+  },
+  {
+   "id": "karis",
+   "title": "MSAA resolve weighted against bright samples",
+   "text": "Averaging the MSAA samples of an edge pixel in HDR lets the bright side dominate: an edge against the sun or a fire becomes white and aliased again after tone mapping. The samples are weighted by 1 / (1 + luminance) (Karis 2013). The effect is on the edges, and in motion, on the flickering glints.",
+   "items": [
+    {
+     "kind": "compare",
+     "a": "11-current/16_roofs_sun_day__box",
+     "b": "11-current/16_roofs_sun_day",
+     "aLabel": "plain average",
+     "bLabel": "Karis-weighted",
+     "crop": "auto",
+     "cropSize": [
+      320,
+      180
+     ],
+     "zoom": 3,
+     "full": false,
+     "caption": "A roof's edge against the bright sky: the difference view shows the edge pixels the weighting changes.",
+     "diff": 8
+    },
+    {
+     "kind": "compare",
+     "a": "11-current/10_bonfire_villagers_night__box",
+     "b": "11-current/10_bonfire_villagers_night",
+     "aLabel": "plain average",
+     "bLabel": "Karis-weighted",
+     "crop": "auto",
+     "cropSize": [
+      320,
+      180
+     ],
+     "zoom": 3,
+     "full": false,
+     "diff": 8,
+     "caption": "Edges against the fire: the difference view shows that only the edge pixels next to bright areas change."
+    },
+    {
+     "kind": "video",
+     "a": "11-current/pan_glitter_sunset_box",
+     "b": "11-current/pan_glitter_sunset",
+     "aLabel": "plain average",
+     "bLabel": "Karis-weighted",
+     "caption": "The sun's glitter on the water: with the plain average the glints flicker and alias."
+    }
+   ]
+  },
+  {
+   "id": "emissive",
+   "title": "Emissive materials",
+   "text": "Materials emit their own light in nits: the statue's glowing details and the lanterns' glass, switched with the lights of their own entity.",
+   "items": [
+    {
+     "kind": "compare",
+     "a": "11-current/13_statue_night__noemissive",
+     "b": "11-current/13_statue_night",
+     "aLabel": "without emission",
+     "bLabel": "emissive",
+     "crop": "auto",
+     "zoom": 2,
+     "caption": "The statue and its lanterns."
+    }
+   ]
+  },
+  {
+   "id": "auto-exposure",
+   "title": "Automatic exposure",
+   "text": "A compute shader builds the luminance histogram of every frame; the exposure meters the average log luminance between two percentiles (ignoring the darkest half and the brightest 5%) and adapts over time, faster towards brighter scenes, within each time of day's limits. A fixed exposure cannot fit both a dark overview and a view of the fire.",
+   "items": [
+    {
+     "kind": "compare",
+     "a": "11-current/03_village_night__fixed",
+     "b": "11-current/03_village_night",
+     "aLabel": "fixed exposure",
+     "bLabel": "automatic",
+     "caption": "The village at night from above: with the night's fixed exposure it is black."
+    },
+    {
+     "kind": "compare",
+     "a": "11-current/10_bonfire_villagers_night__fixed",
+     "b": "11-current/10_bonfire_villagers_night",
+     "aLabel": "fixed exposure",
+     "bLabel": "automatic",
+     "caption": "The same night next to the fire: the same fixed exposure burns it out."
+    },
+    {
+     "kind": "video",
+     "a": "11-current/flight_night_descent_fixed",
+     "b": "11-current/flight_night_descent",
+     "aLabel": "fixed exposure",
+     "bLabel": "automatic",
+     "caption": "Flying down from the overview to the bonfire: the exposure follows 7 stops."
+    }
+   ]
+  },
+  {
+   "id": "bloom",
+   "title": "Bloom",
+   "text": "The glow of bright light scattered by the lens and the eye: a chain of half-size levels (13-tap downsample, tent upsample, Jimenez 2014) mixed in before tone mapping, without a threshold, so it preserves energy. The first downsample is weighted against single very bright pixels, which would otherwise become flickering blocks.",
+   "items": [
+    {
+     "kind": "compare",
+     "a": "11-current/13_statue_night__nobloom",
+     "b": "11-current/13_statue_night",
+     "aLabel": "without bloom",
+     "bLabel": "bloom",
+     "crop": "auto",
+     "zoom": 2,
+     "caption": "The lanterns and torches at night."
+    },
+    {
+     "kind": "image",
+     "ref": "11-current/13_statue_night__glow",
+     "caption": "The bloom alone (debug view) of the statue shot: what the 4% of scattered light adds, spread over the chain's levels."
+    },
+    {
+     "kind": "compare",
+     "a": "11-current/18_moon_stars__nobloom",
+     "b": "11-current/18_moon_stars",
+     "aLabel": "without bloom",
+     "bLabel": "bloom",
+     "crop": "auto",
+     "zoom": 2,
+     "caption": "The moon and its reflection."
+    },
+    {
+     "kind": "video",
+     "a": "11-current/pan_glitter_sunset_glow_nokaris",
+     "b": "11-current/pan_glitter_sunset_glow",
+     "aLabel": "plain first downsample",
+     "bLabel": "Karis-weighted",
+     "caption": "The bloom alone (debug view) over the glitter: without the weighting, single glints become blocks that pop."
+    }
+   ]
+  }
+ ]
+}

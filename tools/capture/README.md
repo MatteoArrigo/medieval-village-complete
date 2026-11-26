@@ -7,12 +7,14 @@ python3 tools/capture/capture.py history                     # every version of 
 python3 tools/capture/capture.py run --label 00-baseline     # all the shots and paths of shots.json
 python3 tools/capture/capture.py run --only '^0[1-4]_'       # some of them (label: the git commit)
 python3 tools/capture/capture.py compare 00-baseline 01-hdr  # side-by-side, slider page, timings table
-python3 tools/capture/capture.py progression 00-baseline 01-hdr 02-pbr 03-csm   # one strip per shot
+python3 tools/capture/capture.py progression 00-baseline 01-hdr 02-pbr 03-csm   # explorer page of the versions
+python3 tools/capture/capture.py view 11-current             # explorer page of one capture (run makes it)
+python3 tools/capture/capture.py pages                       # (again) every page, for the captures already there
 ```
 
 `compare` also reports, per shot, the **clipped pixels** of both images (any channel at 255): the highlights lost by the display mapping.
 
-Everything goes to `captures/<label>/` (git-ignored): one PNG per shot, `metrics.json` (frame and GPU times per shot), the videos of the paths (`.mp4`; `--gif 640` also makes small GIFs), `info.json` (commit, date) and the log. Build the game first (`cmake --build build`); the capture runs `build/CGProject`.
+Everything goes to `captures/<label>/` (git-ignored): `index.html` (the explorer of the capture, below), one PNG per shot, `metrics.json` (frame and GPU times per shot), the videos of the paths (`.mp4`; `--gif 640` also makes small GIFs), `info.json` (commit, date) and the log. Build the game first (`cmake --build build`); the capture runs `build/CGProject`.
 
 Time: the whole shot list (19 shots, 80 variants, 9 videos) takes ~10 minutes at 1080p under WSL (the frames are read back without stalling the GPU and written by a background thread). `--only REGEX` captures a subset.
 
