@@ -87,5 +87,5 @@ void main() {
 
     vec3 finalColor = mix(body, reflectionColor, fresnel) + sunGlint;
     float alpha = mix(0.3, 0.9, fresnel); // more transparent at grazing angles
-    outColor = vec4(finalColor, alpha);
+    outColor = vec4(toTarget(finalColor), alpha);
 }

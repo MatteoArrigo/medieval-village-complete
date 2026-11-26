@@ -69,5 +69,5 @@ void main() {
     float ao = clamp(texture(aoMap, fragUV).r * AO_MAP_WEIGHT +
                      texture(aoMapHighPassed, fragUV).r * AO_HIGH_PASS_WEIGHT, 0.0, 1.0);
     vec3 ambient = ambientLighting(s.diffuse, AO_FACTOR * ao);
-    outColor = vec4(ambient + directLighting(s, shadow), 1.0);
+    outColor = vec4(toTarget(ambient + directLighting(s, shadow)), 1.0);
 }

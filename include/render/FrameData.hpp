@@ -59,14 +59,14 @@ struct FrameUBO {
 	alignas(16) glm::mat4 viewProj;
 	alignas(16) glm::mat4 lightVP;
 	alignas(16) glm::mat4 skyInvViewProj;	// clip space -> view direction (inverse of the camera's rotation-projection)
-	// std140: each vec3 is followed by a float that fills its 16 bytes. The light values are photometric (lux, nits,
-	// candela per channel) and PRE-EXPOSED (multiplied by exposure): see Environment and main.cpp
+	// std140: each vec3 is followed by a float that fills its 16 bytes. The light values are physical (lux, nits,
+	// candela per channel); the shaders apply the exposure when they write their result (toTarget, common.glsl)
 	alignas(16) glm::vec3 sunDirection;		// towards the sun (unit)
 	float time;								// seconds
 	alignas(16) glm::vec3 sunIlluminance;	// rgb illuminance on a surface facing the sun
-	float exposure;							// the pre-exposure multiplier (emitted luminance is multiplied by it)
+	float exposure;							// the camera's exposure multiplier, 1 / (1.2 * 2^EV100)
 	alignas(16) glm::vec3 ambient;			// the sky's illuminance on the ground, E_sky
-	float skyScale;							// from the HDR sky map's pixels to (pre-exposed) nits
+	float skyScale;							// from the HDR sky map's pixels to nits
 	alignas(16) glm::vec3 eyePos;			// camera position
 	float skyYaw;							// rotation of the sky map around Y (radians)
 	alignas(16) glm::vec3 shadowFocus;		// point the shadow map is centered on
@@ -79,7 +79,7 @@ struct FrameUBO {
 	float sunOutsideSky;					// share of the sun light that the sky map does not contain
 	float pad0, pad1;
 	alignas(16) glm::vec4 pointLightPositions[MAX_POINT_LIGHTS];	// xyz (w unused)
-	alignas(16) glm::vec4 pointLightColors[MAX_POINT_LIGHTS];		// rgb: intensity per channel, pre-exposed; black = off
+	alignas(16) glm::vec4 pointLightColors[MAX_POINT_LIGHTS];		// rgb: intensity in candela per channel; black = off
 };
 // The std140 offsets of the GLSL block (shaders/lib/common.glsl): a mismatch would silently shift every field
 static_assert(offsetof(FrameUBO, sunDirection) == 192 && offsetof(FrameUBO, time) == 204, "FrameUBO layout");

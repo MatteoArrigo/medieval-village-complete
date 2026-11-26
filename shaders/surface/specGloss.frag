@@ -19,7 +19,7 @@
  *   albedo * occlusion * E_sky / pi.
  *   matF2 = (emissiveFactor.rgb, emissiveStrength), matF3.x = emissiveFollowsLight
  *   Emission L_e = factor * strength * emissiveMap is added to the reflected light: a luminance in nits (strength;
- *   the factor is its color), times the frame's pre-exposure. It lights nothing: a glowing
+ *   the factor is its color). It lights nothing: a glowing
  *   lantern needs its point light too. With emissiveFollowsLight, it is on only while the point light of the
  *   object's own entity (userInt) is on: a lantern's glass goes dark when its light is switched off.
  */
@@ -72,7 +72,7 @@ void main() {
     bool lightOff = EMISSIVE_FOLLOWS_LIGHT && (userInt < 0 || frame.pointLightColors[userInt].rgb == vec3(0.0));
     if (EMISSIVE_FACTOR != vec3(0.0) && !lightOff) {
         // Add emission only if the material has an emissive factor and either it does not follow the point light or the point light is on.
-        emission = EMISSIVE_FACTOR * EMISSIVE_STRENGTH * texture(emissiveMap, fragUV).rgb * frame.exposure * frame.emission;
+        emission = EMISSIVE_FACTOR * EMISSIVE_STRENGTH * texture(emissiveMap, fragUV).rgb * frame.emission;
     }
-    outColor = vec4(emission + ambient + directLighting(s, shadow), 1.0);
+    outColor = vec4(toTarget(emission + ambient + directLighting(s, shadow)), 1.0);
 }

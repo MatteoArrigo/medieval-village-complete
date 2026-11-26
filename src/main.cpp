@@ -441,15 +441,15 @@ class CGProject : public BaseProject {
         // The sky's view directions: the inverse of the camera's rotation and projection (no translation: the sky is
         // infinitely far), in double precision (the inverse of a perspective projection is badly conditioned in float)
         frameUbo.skyInvViewProj = glm::mat4(glm::inverse(glm::dmat4(viewPrj * glm::translate(glm::mat4(1), viewControls->getCameraPos()))));
-        /* PRE-EXPOSURE: the camera's exposure (EV100 of the environment, minus the capture's compensation in stops)
-         * is folded into every light, the sky and the emission, so that the scene's values, from 100000 lux of sun
-         * to 0.002 of a moonless sky, land around 1 in the half-float render target. The final pass only tone maps */
+        /* The camera's exposure: EV100 of the environment, minus the capture's compensation in stops. The frame's light
+         * values are physical; the shaders apply the exposure when they write their result (toTarget in common.glsl:
+         * pre-exposure, so that the half-float target holds values around 1). The final pass only tone maps */
         const float exposure = Environment::exposure(debugPanel.settings.ev100[environment.index()] - debugPanel.settings.exposureCompensation);
         frameUbo.sunDirection = sun.direction();
-        frameUbo.sunIlluminance = sun.color * exposure;
+        frameUbo.sunIlluminance = sun.color;
         frameUbo.exposure = exposure;
-        frameUbo.ambient = environment.ambient() * exposure;
-        frameUbo.skyScale = environment.skyScale() * exposure;
+        frameUbo.ambient = environment.ambient();
+        frameUbo.skyScale = environment.skyScale();
         frameUbo.skyYaw = glm::radians(environment.skyYawDeg());
         frameUbo.sunOutsideSky = environment.sunOutsideSky();
         frameUbo.environment = environment.index();
@@ -477,7 +477,7 @@ class CGProject : public BaseProject {
         	post.karisResolve = s.karisResolve;
         	post.frameIndex = (uint32_t)frameCounter;
         }
-        lights.fill(world, frameUbo, time, exposure);
+        lights.fill(world, frameUbo, time);
 
 		// ----- CHARACTERS: skeletal animation (joint matrices written in the Renderer) -----
 		characterSystem.updateAnimations(deltaT, world, renderer, (viewControls->hidesPlayer() || captureHidesPlayer) ? playerSystem.getEntity() : NO_ENTITY);

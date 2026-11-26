@@ -2,8 +2,8 @@
 
 /*
  * Final pass (render/PostProcess): converts the scene's HDR radiance into display values. The scene is already
- * EXPOSED: the camera's exposure (EV100) is folded into the lights, the sky and the emission before shading
- * (pre-exposure: Environment::exposure, main.cpp), so that the half-float target holds values around 1.
+ * EXPOSED: the scene shaders multiply their physical result by the camera's exposure (EV100) when they write it
+ * (pre-exposure: toTarget in common.glsl), so that the half-float target holds values around 1.
  *   1. tone mapping: a curve T(x) compresses the exposed values into [0, 1], applied per channel, on the
  *      luminance or a mix of the two (toneMap())
  *   2. dithering: noise of about one step of the 8-bit output, against banding (dither())

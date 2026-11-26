@@ -11,5 +11,5 @@ layout(location = 0) out vec4 outColor;
 void main() {
     // A point of the pixel's view ray, relative to the camera (the near plane: depth 0), then its direction
     vec4 p = frame.skyInvViewProj * vec4(fragClip, 0.0, 1.0);
-    outColor = vec4(skyRadiance(normalize(p.xyz / p.w)), 1.0);
+    outColor = vec4(toTarget(skyRadiance(normalize(p.xyz / p.w))), 1.0);
 }

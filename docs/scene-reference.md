@@ -256,7 +256,7 @@ It has **no fields**: write `{}`. Any key is an error (`player: unknown key …`
 
 The times of day (selected in the debug panel, key 0, and by the capture shots' `"sun"` index, in this order). Each one is an HDR sky map, a sun derived from it, the ambient light and a default exposure. At start-up every map is **measured** (`measureSky`, `src/render/SkyMeasure.cpp`): its sun disc's direction and illuminance, and the sky's illuminance on the ground. The lights are derived from these measurements (`src/scene/Environment.cpp`).
 
-**Units.** The whole scene is in photometric units: illuminance in **lux**, luminance in **nits** (cd/m²), the point lights in **candela**, emission in nits (`emissiveStrength`, the torches' flame `luminance`). The exposure is a camera's **EV100**, applied as a pre-exposure: the lights, the sky and the emission are multiplied by `1 / (1.2 · 2^EV100)` before shading, so that the half-float render target holds values around 1 at any light level.
+**Units.** The whole scene is in photometric units: illuminance in **lux**, luminance in **nits** (cd/m²), the point lights in **candela**, emission in nits (`emissiveStrength`, the torches' flame `luminance`). The exposure is a camera's **EV100**, applied as a pre-exposure: the shaders compute in these physical units and multiply their result by `1 / (1.2 · 2^EV100)` when they write it (`toTarget` in `shaders/lib/common.glsl`), so that the half-float render target holds values around 1 at any light level.
 
 ```json
 "environments": [

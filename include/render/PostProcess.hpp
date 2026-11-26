@@ -19,7 +19,7 @@
  *
  * The values in the HDR image are scene radiance: they can be above 1. The final pass multiplies them by the
  * exposure and compresses them into [0, 1] with a tone mapping curve (toneMapping, see shaders/post/final.frag
- * and docs/improvements/01.hdr). The scene is PRE-EXPOSED (the exposure is folded into the lights: Environment), so
+ * and docs/improvements/01.hdr). The scene is PRE-EXPOSED (the scene shaders write their result times the exposure: toTarget in common.glsl), so
  * the values here are already exposed. With the Clamp operator it gives the same kind of image as the old
  * pipeline (scene resolved directly onto the swap chain).
  *

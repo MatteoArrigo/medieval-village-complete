@@ -41,5 +41,5 @@ void main() {
     s.specular = vec3(SPECULAR);
     s.glossiness = GLOSSINESS;
 
-    outColor = vec4(ambientLighting(s.diffuse, 1.0) + directLighting(s, shadow), 1.0);
+    outColor = vec4(toTarget(ambientLighting(s.diffuse, 1.0) + directLighting(s, shadow)), 1.0);
 }

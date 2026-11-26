@@ -35,9 +35,9 @@ struct Sun {
  * UNITS (photometric, physical): illuminance in lux, luminance in cd/m^2 (nits), the point lights' intensity in
  * candela (scene.json "light"), emission in nits (the materials' emissiveStrength). Colors are linear Rec. 709
  * chromaticities normalized to luminance 1, times one of these magnitudes. The exposure is a camera's EV100
- * (higher = darker), applied as a PRE-EXPOSURE: the multiplier exposure(EV100) is folded into every light, the sky
- * and every emission before shading, so the half-float render target holds values around 1 whether the scene is
- * lit by 100000 lux or by 0.002 (see main.cpp, updateUniformBuffer).
+ * (higher = darker), applied as a PRE-EXPOSURE: the shaders compute in these physical units and multiply their result
+ * by exposure(EV100) when they write it (toTarget in common.glsl), so the half-float render target holds values
+ * around 1 whether the scene is lit by 100000 lux or by 0.002.
  *
  * load() MEASURES each sky map (measureSky: its sun disc's direction and illuminance, the sky's illuminance on the
  * ground) and derives:
@@ -62,7 +62,7 @@ public:
 	const std::string &name(int i) const { return envs[i].name; }
 	float defaultEV100(int i) const { return envs[i].ev100; }
 
-	/** The pre-exposure multiplier of a camera exposure EV100: 1 / (1.2 * 2^EV100), i.e. the luminance that
+	/** The exposure multiplier of a camera exposure EV100: 1 / (1.2 * 2^EV100), i.e. the luminance that
 	 *  saturates the sensor (ISO 12232, Lagarde and de Rousiers 2014) becomes 1 */
 	static float exposure(float ev100) { return 1.0f / (1.2f * std::exp2(ev100)); }
 

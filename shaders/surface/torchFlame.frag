@@ -5,8 +5,7 @@
  * Flame of a torch or a fire (vertex shader surface/rigid.vert): an emitter only, shown while its point light (the
  * light of its own entity, userInt) is on; when the light is off there is no flame, and the mesh is not drawn.
  * Emitted luminance = flame texture (rgb color, alpha = strength) * the material's luminance in nits (a real flame:
- * ~5000 nits, consistent with the torches' and fires' intensities in candela over their flame area) * the frame's
- * pre-exposure, with a shimmer (animated UV distortion) and a flicker that follows the light's own flicker.
+ * ~5000 nits, consistent with the torches' and fires' intensities in candela over their flame area), with a shimmer (animated UV distortion) and a flicker that follows the light's own flicker.
  * Textures (set 1): burningText.
  */
 
@@ -31,5 +30,5 @@ void main() {
 
     // Flicker along the flame (position and time), around 1
     float flicker = 0.8 + 0.4 * sin(TIME * 1.0 + fragPos.x * 0.3 - fragPos.y * 5.0);
-    outColor = vec4(tex.rgb * tex.a * flicker * LUMINANCE * frame.exposure, 1.0);
+    outColor = vec4(toTarget(tex.rgb * tex.a * flicker * LUMINANCE), 1.0);
 }
