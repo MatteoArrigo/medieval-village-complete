@@ -39,7 +39,7 @@ The model's default material is used; add `"material": "..."` to the render part
  "interactable": {"label": "torch", "action": "toggle"}}
 ```
 - `intensity` is in candela and `color` a chromaticity (see [scene-reference.md](scene-reference.md), section 2.3, for the units and typical values).
-- The flame (technique `Torches`) and any emissive part with `emissiveFollowsLight` on the same entity are shown only while this light is on.
+- The flame (technique `Torches`) burns only while this light is on (off: the cold, charred head, `coldAlbedo`), and any emissive part with `emissiveFollowsLight` on the same entity glows only while it is on.
 - There can be at most `MAX_POINT_LIGHTS` (64) lights in total. To raise the limit, change it in **both** `FrameData.hpp` and `lib/common.glsl`.
 
 **A lever that controls something else:** an interactable with `targets`. Pressing Z toggles the `active` flag of the targets, so it starts/stops their rotators and switches their lights:

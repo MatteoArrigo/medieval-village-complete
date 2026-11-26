@@ -560,7 +560,7 @@
   "environments": [
     {"name": "Day", "sky": "hdr_day", "sun": {"fromSky": true, "azimuth": 10, "illuminance": 100000}, "ev100": 14.5, "autoExposure": {"range": [12, 17], "compensation": 0.5}},
     {"name": "Sunset", "sky": "hdr_sunset", "sun": {"fromSky": true, "azimuth": -31, "illuminance": 3000}, "skyIlluminance": 1000, "ev100": 8.5, "autoExposure": {"range": [6, 12], "compensation": 0.5}},
-    {"name": "Night (moonlight)", "sky": "hdr_night", "sun": {"fromSky": true, "azimuth": -60, "illuminance": 0.25}, "ev100": -2.0, "autoExposure": {"range": [-4, 3], "compensation": -1}},
+    {"name": "Night (moonlight)", "sky": "hdr_night", "sun": {"fromSky": true, "azimuth": -60, "illuminance": 0.25}, "ev100": -2.0, "autoExposure": {"range": [-4, 6], "compensation": -1}},
     {"name": "Dark night", "sky": "hdr_night2", "skyIlluminance": 0.002, "ev100": 2.0, "autoExposure": {"range": [-2, 8], "compensation": -1.5}, "night": true}
   ],
   "materials": [

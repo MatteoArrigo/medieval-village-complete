@@ -102,7 +102,8 @@ void TechniqueLibrary::init(BaseProject *bp, bool sampleShadingVegetation) {
 		{.binding = 5, .type = TEX, .flags = FS}
 	});
 	DescriptorSetLayout *DSLmatTorches = addLayout({
-		{.binding = 0, .type = TEX, .flags = FS}
+		{.binding = 0, .type = TEX, .flags = FS},
+		{.binding = 1, .type = TEX, .flags = FS}
 	});
 
 	// --------- VERTEX FORMATS ---------
@@ -229,9 +230,12 @@ void TechniqueLibrary::init(BaseProject *bp, bool sampleShadingVegetation) {
 	{
 		TechniqueDef &T = add("Torches", RenderQueue::Opaque, VDtan);
 		T.textureSlots = {"flame"};
-		T.params = {{"luminance", 0, 1, {5000.0f}}};		// p[0].x: the flame's luminance in nits
+		T.params = {
+			{"luminance", 0, 1, {5000.0f}},						// p[0].x: the flame's luminance in nits
+			{"coldAlbedo", 1, 3, {0.05f, 0.04f, 0.035f}},		// p[0].yzw: the head's albedo when unlit (charred)
+		};
 		T.passes[PASS_SHADOW] = {PshadowMap, {IMAGE_BLANK}};	// never discarded by the alpha test
-		T.passes[PASS_MAIN] = {Ptorches, {"flame"}};
+		T.passes[PASS_MAIN] = {Ptorches, {"flame", IMAGE_SHADOW_MAP}};
 	}
 	// A slot left empty by a material uses a built-in texture that means "no effect" for that kind of slot:
 	//   normal maps (normal, mainNormal, detailNormal, normal0, ...)  @flatNormal  the surface's own normal

@@ -138,7 +138,7 @@ A point light, lit while the entity is `active`.
 - At most **64** lights in the whole scene (`MAX_POINT_LIGHTS` in `render/FrameData.hpp` and `shaders/lib/common.glsl`). Every lit fragment loops over all the active lights: at night, with ~40 lights on, the main pass costs about 1.8 ms more. **Error:** `too many point lights`.
 - An inactive light is sent to the shaders as black, and they skip it.
 - The light's position is updated every frame, so a light on a moving entity follows it.
-- The meshes of the light's entity receive its index: a torch's flame (technique `Torches`) and a lantern's glass (`emissiveFollowsLight`) glow only while the light is on.
+- The meshes of the light's entity receive its index: a torch's flame (technique `Torches`) and a lantern's glass (`emissiveFollowsLight`) glow only while the light is on; off, the torch's head is drawn cold and charred (`coldAlbedo`).
 
 ### 2.4 `interactable`
 
