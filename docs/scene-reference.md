@@ -260,8 +260,8 @@ The times of day (selected in the debug panel, key 0, and by the capture shots' 
 
 ```json
 "environments": [
-  {"name": "Day", "sky": "hdr_day", "sky8bit": "day", "sun": {"fromSky": true, "azimuth": 10, "illuminance": 100000}, "ev100": 15.0},
-  {"name": "Dark night", "sky": "hdr_night2", "sky8bit": "night2", "skyIlluminance": 0.002, "ev100": 5.0, "night": true}
+  {"name": "Day", "sky": "hdr_day", "sky8bit": "day", "sun": {"fromSky": true, "azimuth": 10, "illuminance": 100000}, "ev100": 14.5},
+  {"name": "Dark night", "sky": "hdr_night2", "sky8bit": "night2", "skyIlluminance": 0.002, "ev100": 2.0, "night": true}
 ]
 ```
 
@@ -276,7 +276,7 @@ The times of day (selected in the debug panel, key 0, and by the capture shots' 
 | `sun.color` | vec3 | `[1,1,1]` | Its chromaticity (without `fromSky`), normalized to luminance 1. |
 | `sun.illuminance` | lux | `0` | Illuminance on a surface facing the sun. `0`: no sun light. |
 | `skyIlluminance` | lux | — | The sky's illuminance on the ground: sets the scale from the map's pixels to nits. **Required**, unless the sun comes from the sky with an illuminance: then the scale makes the map's sun match it, and the sky keeps its measured ratio to it. |
-| `ev100` | EV | `0` | The fixed exposure (used when the automatic exposure is off; the debug panel's starting value), as on a light meter: **higher = darker**. Sunny day ~15, sunset ~9, a fire-lit room ~5–7, moonlight ~−1 to −3. |
+| `ev100` | EV | `0` | The fixed exposure (used when the automatic exposure is off; the debug panel's starting value), as on a light meter: **higher = darker**. Sunny day ~15, sunset ~9, a fire-lit room ~5–7, moonlight ~−1 to −3. Best set to what the automatic exposure targets: the median of its targets over many views of the environment. |
 | `autoExposure.range` | [EV, EV] | `ev100` ± 4 | The EV100 the automatic exposure may choose (the camera's, or the eye's, limits: they also keep a night darker than a fully adapted view). |
 | `autoExposure.compensation` | EV | `0` | Stops added to the metered exposure, + = brighter (the standard meter calibration places the average at ~0.1, a little under middle grey: +0.5 by day; nights −1 to −1.5 stay darker). |
 | `night` | bool | `false` | The `nightAuto` lights (torches, lanterns) are on. |
