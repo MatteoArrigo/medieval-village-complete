@@ -8,6 +8,7 @@ class PhysicsWorld;
 class PlayerSystem;
 class FootIK;
 class Environment;
+class ExposureMeter;
 class Renderer;
 class Hud;
 
@@ -60,6 +61,8 @@ public:
 		PlayerSystem *player;
 		FootIK *footIK;
 		Environment *environment;
+		const ExposureMeter *meter;			// the luminance histogram of a recent frame
+		const float *exposure;				// the exposure multiplier of the current frame
 		const Renderer *renderer;
 		Hud *hud;
 		std::function<void(int)> setEnvironment;	// selects the i-th environment
@@ -94,6 +97,7 @@ private:
 	void performanceSection();
 	void lightingSection();
 	void toneMappingSection();
+	void histogramPlot();
 	void cameraSection();
 	void playerSection();
 	void displaySection();

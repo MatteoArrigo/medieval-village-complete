@@ -11,6 +11,8 @@
 #include "FootIK.hpp"
 #include "Hud.hpp"
 #include "render/PostProcess.hpp"
+#include "render/ExposureMeter.hpp"
+#include <cmath>
 #include "Character.hpp"
 #include "systems/PlayerSystem.hpp"
 #include "render/TechniqueLibrary.hpp"
@@ -226,6 +228,8 @@ void DebugPanel::toneMappingSection() {
 				   "Each environment keeps its own value (this one: the current one). Ctrl+click to type a value.");
 	}
 
+	histogramPlot();
+
 	using Op = PostProcess::ToneMapper;
 	if(ImGui::BeginCombo("Operator", PostProcess::toneMapperName((Op)settings.toneMapper))) {
 		for(int i = 0; i < (int)Op::COUNT; i++) {
@@ -280,6 +284,32 @@ void DebugPanel::toneMappingSection() {
 	ImGui::Checkbox("Dithering", &settings.dither);
 	helpMarker("Adds noise of about one 8-bit step before the output is quantized: the steps (banding) of\n"
 			   "smooth dark gradients, such as the night sky, turn into an invisible fine grain.");
+}
+
+/* The luminance histogram of a recent frame (bars: the share of the pixels per bin, on a square-root scale so that
+ * the small groups stay visible), with the luminance that the current exposure maps to middle grey */
+void DebugPanel::histogramPlot() {
+	const ExposureMeter &m = *ctx.meter;
+	if(!m.valid()) return;
+	float values[ExposureMeter::BINS];
+	float peak = 0.0f;
+	for(int i = 0; i < ExposureMeter::BINS; i++) {
+		values[i] = std::sqrt((float)m.bins()[i] / (float)m.pixels());
+		peak = std::max(peak, values[i]);
+	}
+	ImGui::TextUnformatted("Luminance histogram");
+	helpMarker("The pixels of the image by their luminance (log2 of nits, from 6e-5 to 6.7e7: 40 stops),\n"
+			   "measured on the GPU and read back a couple of frames later. Square-root scale.\n"
+			   "White line: the luminance the current exposure shows as middle grey (0.18).");
+	ImGui::PlotHistogram("##luminance", values, ExposureMeter::BINS, 0, nullptr, 0.0f, peak, ImVec2(-1.0f, 70.0f));
+	const ImVec2 lo = ImGui::GetItemRectMin(), hi = ImGui::GetItemRectMax();
+	auto xOf = [&](float log2L) {
+		return lo.x + (hi.x - lo.x) * std::clamp(ExposureMeter::log2ToBin(log2L) / ExposureMeter::BINS, 0.0f, 1.0f);
+	};
+	ImDrawList *dl = ImGui::GetWindowDrawList();
+	const float midGrey = std::log2(0.18f / *ctx.exposure);		// the luminance shown as 0.18
+	dl->AddLine(ImVec2(xOf(midGrey), lo.y), ImVec2(xOf(midGrey), hi.y), IM_COL32(255, 255, 255, 220), 2.0f);
+	ImGui::TextDisabled("middle grey at %.3g nits", std::exp2(midGrey));
 }
 
 void DebugPanel::cameraSection() {

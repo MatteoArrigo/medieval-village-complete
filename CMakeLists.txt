@@ -67,7 +67,7 @@ if(WIN32)
     # shaders/<folder>/<name>.<stage> is compiled to build/shaders/<folder>/<name>.<stage>.spv; the
     # includes (shaders/lib/*.glsl) are not compiled on their own, but every shader depends on them.
     # CONFIGURE_DEPENDS: adding or removing a shader reconfigures automatically at the next build
-    file(GLOB_RECURSE GLSL_SOURCE_FILES CONFIGURE_DEPENDS "${CMAKE_SOURCE_DIR}/shaders/*.vert" "${CMAKE_SOURCE_DIR}/shaders/*.frag")
+    file(GLOB_RECURSE GLSL_SOURCE_FILES CONFIGURE_DEPENDS "${CMAKE_SOURCE_DIR}/shaders/*.vert" "${CMAKE_SOURCE_DIR}/shaders/*.frag" "${CMAKE_SOURCE_DIR}/shaders/*.comp")
     file(GLOB_RECURSE GLSL_INCLUDE_FILES CONFIGURE_DEPENDS "${CMAKE_SOURCE_DIR}/shaders/*.glsl")
 
     set(SPIRV_BINARY_FILES "")
@@ -149,7 +149,7 @@ elseif(UNIX AND NOT APPLE)
     # shaders/<folder>/<name>.<stage> is compiled to build/shaders/<folder>/<name>.<stage>.spv; the
     # includes (shaders/lib/*.glsl) are not compiled on their own, but every shader depends on them.
     # CONFIGURE_DEPENDS: adding or removing a shader reconfigures automatically at the next build
-    file(GLOB_RECURSE GLSL_SOURCE_FILES CONFIGURE_DEPENDS "${CMAKE_SOURCE_DIR}/shaders/*.vert" "${CMAKE_SOURCE_DIR}/shaders/*.frag")
+    file(GLOB_RECURSE GLSL_SOURCE_FILES CONFIGURE_DEPENDS "${CMAKE_SOURCE_DIR}/shaders/*.vert" "${CMAKE_SOURCE_DIR}/shaders/*.frag" "${CMAKE_SOURCE_DIR}/shaders/*.comp")
     file(GLOB_RECURSE GLSL_INCLUDE_FILES CONFIGURE_DEPENDS "${CMAKE_SOURCE_DIR}/shaders/*.glsl")
 
     set(SPIRV_BINARY_FILES "")

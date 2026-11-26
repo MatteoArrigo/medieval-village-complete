@@ -1,0 +1,51 @@
+#version 450
+#extension GL_EXT_samplerless_texture_functions : require
+
+/*
+ * Luminance histogram (render/PostProcess, measureLuminance): every pixel of the resolved HDR image falls in one of
+ * BINS bins by the log2 of its PHYSICAL luminance: the image is pre-exposed, so its luminance is divided by the
+ * exposure it was rendered with. The bins cover [log2Min, log2Max] (log2 of nits); darker pixels (and black ones)
+ * count in the first bin, brighter ones in the last.
+ * One pixel of every 2x2 block is measured (a quarter of the image: half a million samples at 1080p, plenty for
+ * the statistics, and four times less atomic contention). Each 16x16 workgroup counts its samples in shared memory
+ * (fast atomics), then adds its counts to the global bins: 128 global atomics per workgroup instead of 256.
+ */
+
+layout(local_size_x = 16, local_size_y = 16) in;
+
+#define BINS 128
+
+layout(set = 0, binding = 0) uniform texture2D hdrImage;
+layout(std430, set = 0, binding = 1) buffer Histogram {
+    uint bins[BINS];
+};
+
+layout(push_constant) uniform PushConstants {
+    float exposure;     // the multiplier the image was rendered with (frame.exposure)
+    float log2Min;
+    float log2Max;
+    int width;
+    int height;
+} pc;
+
+shared uint localBins[BINS];
+
+const vec3 LUMA = vec3(0.2126, 0.7152, 0.0722);
+
+void main() {
+    uint i = gl_LocalInvocationIndex;
+    if (i < BINS) localBins[i] = 0u;
+    barrier();
+
+    ivec2 p = ivec2(gl_GlobalInvocationID.xy) * 2;
+    if (p.x < pc.width && p.y < pc.height) {
+        float Y = dot(texelFetch(hdrImage, p, 0).rgb, LUMA) / pc.exposure;     // nits
+        if (!isnan(Y)) {
+            float t = (log2(max(Y, 1e-20)) - pc.log2Min) / (pc.log2Max - pc.log2Min);
+            uint bin = uint(clamp(t * float(BINS), 0.0, float(BINS - 1)));
+            atomicAdd(localBins[bin], 1u);
+        }
+    }
+    barrier();
+    if (i < BINS && localBins[i] != 0u) atomicAdd(bins[i], localBins[i]);
+}

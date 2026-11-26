@@ -1,6 +1,7 @@
 #pragma once
 
 #include "modules/Starter.hpp"
+#include "render/ComputePipeline.hpp"
 
 /**
  * The HDR frame after the shadow map: the scene is rendered into a floating-point target, and a final pass
@@ -69,6 +70,17 @@ public:
 	/** Frame number: seeds the dithering noise (deterministic in capture mode, where the frames are fixed) */
 	uint32_t frameIndex = 0;
 
+	/** Luminance histogram of the resolved image: log2 of each pixel's PHYSICAL luminance (its value divided by the
+	 *  exposure it was rendered with), in HISTOGRAM_BINS bins from HISTOGRAM_LOG2_MIN to HISTOGRAM_LOG2_MAX
+	 *  (log2 of nits: 6e-5 to 6.7e7 nits, 40 stops; darker pixels count in the first bin, brighter in the last) */
+	static constexpr int HISTOGRAM_BINS = 128;
+	static constexpr float HISTOGRAM_LOG2_MIN = -14.0f;
+	static constexpr float HISTOGRAM_LOG2_MAX = 26.0f;
+	/** Records the histogram (compute) into this frame in flight's buffer; exposure: the one the frame was rendered
+	 *  with. The CPU reads it after the frame's fence (histogram(), MAX_FRAMES_IN_FLIGHT frames later) */
+	void measureLuminance(VkCommandBuffer cb, int frameIndex, float exposure);
+	const uint32_t *histogram(int frameIndex) const { return static_cast<const uint32_t *>(histogramBuffers[frameIndex].mapped); }
+
 	void init(BaseProject *bp);
 	void create();
 	void cleanup();
@@ -99,6 +111,19 @@ private:
 	DescriptorSetLayout DSLresolve, DSLfinal;
 	Pipeline Presolve, Pfinal;
 	VkDescriptorSet DSresolve = VK_NULL_HANDLE, DSfinal = VK_NULL_HANDLE;
+
+	// Luminance histogram
+	DescriptorSetLayout DSLhistogram;
+	ComputePipeline Phistogram;
+	HostBuffer histogramBuffers[MAX_FRAMES_IN_FLIGHT];
+	VkDescriptorSet DShistogram[MAX_FRAMES_IN_FLIGHT] = {};
+	struct HistogramPushConstants {		// same order as histogram.comp
+		float exposure;
+		float log2Min;
+		float log2Max;
+		int width;
+		int height;
+	};
 
 	/* Fullscreen triangle with its descriptor set (the passes' single input set) */
 	static void drawFullscreen(VkCommandBuffer cb, Pipeline &P, VkDescriptorSet ds);

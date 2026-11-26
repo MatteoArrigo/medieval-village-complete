@@ -30,6 +30,7 @@
 #include "FootIK.hpp"
 #include "render/DebugLines.hpp"
 #include "render/PostProcess.hpp"
+#include "render/ExposureMeter.hpp"
 #include "ui/ImGuiLayer.hpp"
 #include "ui/DebugPanel.hpp"
 #include "ui/PlacementTool.hpp"
@@ -79,6 +80,8 @@ class CGProject : public BaseProject {
 	Renderer renderer;				// instanced drawing of the render objects
 	ShadowRenderer shadows;			// pass 0: shadow map
 	PostProcess post;				// pass 1: scene (HDR), pass 2: final (display + overlays)
+	ExposureMeter meter;			// the luminance histogram of the rendered frames, read back
+	long histogramFrame[MAX_FRAMES_IN_FLIGHT] = {-1, -1};	// the frame measured in each frame-in-flight slot
 	Hud hud;						// text on screen
 	DebugLines debugLines;			// frustum lines of the debug tools
 	ImGuiLayer imgui;				// Dear ImGui (drawn last in the final pass)
@@ -143,7 +146,7 @@ class CGProject : public BaseProject {
         // --------- RENDER PASSES AND TECHNIQUES ---------
         shadows.init(this);
         post.init(this);	// HDR scene pass (MSAA) + final pass on the swap chain
-		gpuSectionNames = {"shadow", "scene", "resolve", "final"};	// the sections of recordCommandBuffer
+		gpuSectionNames = {"shadow", "scene", "resolve", "post", "final"};	// the sections of recordCommandBuffer
         techniques.init(this, SAMPLE_SHADING_VEGETATION);
 
         // --------- SCENE FILE ---------
@@ -222,6 +225,8 @@ class CGProject : public BaseProject {
 			.player   = &playerSystem,
 			.footIK   = &playerFootIK,
 			.environment = &environment,
+			.meter    = &meter,
+			.exposure = &frameUbo.exposure,
 			.renderer = &renderer,
 			.hud      = &hud,
 			.setEnvironment = [this](int i) { setEnvironment(i); },
@@ -383,6 +388,10 @@ class CGProject : public BaseProject {
         gpuTimestamp(commandBuffer, 2);		// section 2: scene pass
 		post.resolve(commandBuffer, currentImage);		// MSAA color and depth -> single sample
         gpuTimestamp(commandBuffer, 3);		// section 3: resolve
+		// The luminance histogram of this frame (read back MAX_FRAMES_IN_FLIGHT frames later: the exposure meter)
+		post.measureLuminance(commandBuffer, (int)currentFrame, frameUbo.exposure);
+		histogramFrame[currentFrame] = frameCounter;
+        gpuTimestamp(commandBuffer, 4);		// section 4: post-processing (histogram)
 
 		post.beginFinal(commandBuffer, currentImage);	// HDR image -> display, then the overlays in display colors
 		if(!capture.active()) {
@@ -391,11 +400,14 @@ class CGProject : public BaseProject {
 			imgui.draw(commandBuffer);
 		}
 		post.endFinal(commandBuffer);
-        gpuTimestamp(commandBuffer, 4);		// section 4: final pass (and overlays)
+        gpuTimestamp(commandBuffer, 5);		// section 5: final pass (and overlays)
 	}
 
 	/* Game logic and data of the frame (called every frame, before recordCommandBuffer) */
 	void updateUniformBuffer(uint32_t currentImage) {
+		// The histogram measured the last time this frame-in-flight slot was used: its fence has been waited
+		if(histogramFrame[currentFrame] >= 0) meter.read(post.histogram((int)currentFrame), histogramFrame[currentFrame]);
+
 		// First: it decides whether the game or the UI gets the mouse and keyboard in this frame
 		imgui.beginFrame();
 		const bool keyboardFree = !imgui.wantsKeyboard();

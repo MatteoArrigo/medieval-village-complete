@@ -10,16 +10,17 @@ namespace {
 	constexpr VkAccessFlags ATTACHMENT_ACCESS = VK_ACCESS_COLOR_ATTACHMENT_READ_BIT | VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT |
 		VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_READ_BIT | VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT;
 
-	/* Dependencies of a pass whose attachments are read by the next pass (and written again by the next frame):
-	 *  - before: the previous frame's reads of the images (by the shaders or the depth test of the next pass)
-	 *    and its writes must be complete before this pass writes them again;
-	 *  - after: the writes must be complete before the next pass samples them or tests against them. */
+	/* Dependencies of a pass whose attachments are read by the next passes (and written again by the next frame):
+	 *  - before: the previous frame's reads of the images (by the shaders, compute included, or the depth test of the
+	 *    next pass) and its writes must be complete before this pass writes them again;
+	 *  - after: the writes must be complete before the next passes sample them (fragment or compute shaders: the
+	 *    luminance histogram, the bloom) or test against them. */
 	std::vector<VkSubpassDependency> producerDependencies() {
 		return {
 			{
 				.srcSubpass      = VK_SUBPASS_EXTERNAL,
 				.dstSubpass      = 0,
-				.srcStageMask    = ATTACHMENT_STAGES | VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT,
+				.srcStageMask    = ATTACHMENT_STAGES | VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT | VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT,
 				.dstStageMask    = ATTACHMENT_STAGES,
 				.srcAccessMask   = ATTACHMENT_WRITES,
 				.dstAccessMask   = ATTACHMENT_ACCESS,
@@ -30,7 +31,7 @@ namespace {
 				.dstSubpass      = VK_SUBPASS_EXTERNAL,
 				.srcStageMask    = ATTACHMENT_STAGES,
 				.dstStageMask    = VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT | VK_PIPELINE_STAGE_EARLY_FRAGMENT_TESTS_BIT |
-								   VK_PIPELINE_STAGE_LATE_FRAGMENT_TESTS_BIT,
+								   VK_PIPELINE_STAGE_LATE_FRAGMENT_TESTS_BIT | VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT,
 				.srcAccessMask   = ATTACHMENT_WRITES,
 				.dstAccessMask   = VK_ACCESS_SHADER_READ_BIT | VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_READ_BIT,
 				.dependencyFlags = 0
@@ -175,6 +176,22 @@ void PostProcess::init(BaseProject *bp) {
 	BP->DPSZs.setsInPool += 2;
 	BP->DPSZs.sampledImagesInPool += 2;		// resolve: MSAA color and depth
 	BP->DPSZs.texturesInPool += 1;			// final: resolved color
+
+	// ----- LUMINANCE HISTOGRAM (compute): the resolved color -> one buffer of bins per frame in flight -----
+	DSLhistogram.init(bp, {
+		{0, VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE, VK_SHADER_STAGE_COMPUTE_BIT, 1},		// resolved color
+		{1, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, VK_SHADER_STAGE_COMPUTE_BIT, 1}		// the bins
+	});
+	Phistogram.init(bp->device, "shaders/post/histogram.comp.spv", DSLhistogram.descriptorSetLayout, sizeof(HistogramPushConstants));
+	for(int f = 0; f < MAX_FRAMES_IN_FLIGHT; f++) {
+		// Host-visible: the CPU reads the bins once the frame's fence is signaled (AutoExposure), without a copy
+		histogramBuffers[f] = bp->createHostBuffer(sizeof(uint32_t) * HISTOGRAM_BINS,
+												   VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT);
+		memset(histogramBuffers[f].mapped, 0, sizeof(uint32_t) * HISTOGRAM_BINS);
+	}
+	BP->DPSZs.setsInPool += MAX_FRAMES_IN_FLIGHT;
+	BP->DPSZs.sampledImagesInPool += MAX_FRAMES_IN_FLIGHT;
+	BP->DPSZs.storageBlocksInPool += MAX_FRAMES_IN_FLIGHT;
 }
 
 void PostProcess::create() {
@@ -188,6 +205,10 @@ void PostProcess::create() {
 		RPscene.attachments[SCENE_DEPTH].getSampledView()
 	});
 	DSfinal = BP->allocateDescriptorSet(&DSLfinal, {RPresolve.attachments[RESOLVED_COLOR].getViewAndSampler()});
+	for(int f = 0; f < MAX_FRAMES_IN_FLIGHT; f++) {
+		DShistogram[f] = BP->allocateDescriptorSet(&DSLhistogram, {RPresolve.attachments[RESOLVED_COLOR].getSampledView()},
+												   {{.buffer = histogramBuffers[f].buffer, .offset = 0, .range = VK_WHOLE_SIZE}});
+	}
 }
 
 void PostProcess::cleanup() {
@@ -197,6 +218,7 @@ void PostProcess::cleanup() {
 	RPresolve.cleanup();
 	RPscene.cleanup();
 	DSresolve = DSfinal = VK_NULL_HANDLE;		// (returned to the pool when it is reset)
+	for(auto &ds : DShistogram) ds = VK_NULL_HANDLE;
 }
 
 void PostProcess::destroy() {
@@ -204,6 +226,9 @@ void PostProcess::destroy() {
 	Pfinal.destroy();
 	DSLresolve.cleanup();
 	DSLfinal.cleanup();
+	Phistogram.destroy(BP->device);
+	DSLhistogram.cleanup();
+	for(auto &b : histogramBuffers) BP->destroyHostBuffer(b);
 	VDnone.cleanup();
 	RPscene.destroy();
 	RPresolve.destroy();
@@ -229,6 +254,33 @@ void PostProcess::resolve(VkCommandBuffer cb, uint32_t currentImage) {
 	vkCmdPushConstants(cb, Presolve.pipelineLayout, VK_SHADER_STAGE_FRAGMENT_BIT, 0, sizeof(pc), &pc);
 	drawFullscreen(cb, Presolve, DSresolve);
 	RPresolve.end(cb);
+}
+
+void PostProcess::measureLuminance(VkCommandBuffer cb, int frameIndex, float exposure) {
+	const HostBuffer &buffer = histogramBuffers[frameIndex];
+	// The bins start from zero (the previous use of this buffer is complete: its frame's fence was waited)
+	vkCmdFillBuffer(cb, buffer.buffer, 0, VK_WHOLE_SIZE, 0);
+	VkMemoryBarrier cleared{.sType = VK_STRUCTURE_TYPE_MEMORY_BARRIER, .srcAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT,
+							.dstAccessMask = VK_ACCESS_SHADER_READ_BIT | VK_ACCESS_SHADER_WRITE_BIT};
+	vkCmdPipelineBarrier(cb, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, 0, 1, &cleared, 0, nullptr, 0, nullptr);
+
+	const int width = RPresolve.width, height = RPresolve.height;
+	HistogramPushConstants pc{
+		.exposure = exposure,
+		.log2Min  = HISTOGRAM_LOG2_MIN,
+		.log2Max  = HISTOGRAM_LOG2_MAX,
+		.width    = width,
+		.height   = height
+	};
+	Phistogram.bind(cb);
+	Phistogram.bindSet(cb, DShistogram[frameIndex]);
+	Phistogram.push(cb, pc);
+	ComputePipeline::dispatch(cb, (width + 1) / 2, (height + 1) / 2, 16);		// one pixel of each 2x2 block
+
+	// The bins are read by the CPU after the frame's fence
+	VkMemoryBarrier done{.sType = VK_STRUCTURE_TYPE_MEMORY_BARRIER, .srcAccessMask = VK_ACCESS_SHADER_WRITE_BIT,
+						 .dstAccessMask = VK_ACCESS_HOST_READ_BIT};
+	vkCmdPipelineBarrier(cb, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, VK_PIPELINE_STAGE_HOST_BIT, 0, 1, &done, 0, nullptr, 0, nullptr);
 }
 
 void PostProcess::beginFinal(VkCommandBuffer cb, uint32_t currentImage) {

@@ -335,7 +335,9 @@ struct Texture {
  *  - VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER: image + sampler (GLSL sampler2D, ...), for filtered lookups
  *  - VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE: the image alone (GLSL texture2D, texture2DMS, ...), read with
  *    texelFetch (GL_EXT_samplerless_texture_functions): exact texels, no sampler needed. Multisampled images
- *    can only be read this way anyway, they cannot be filtered. */
+ *    can only be read this way anyway, they cannot be filtered.
+ *  - VK_DESCRIPTOR_TYPE_STORAGE_IMAGE: an image read and written texel by texel (GLSL image2D: imageLoad,
+ *    imageStore), by compute shaders; its VkDescriptorImageInfo's layout is GENERAL */
 struct DescriptorSetLayoutBinding {
 	uint32_t binding;
 	VkDescriptorType type;
@@ -504,6 +506,7 @@ struct PoolSizes {
 	int uniformBlocksInPool = 0;
 	int texturesInPool = 0;			// COMBINED_IMAGE_SAMPLER descriptors
 	int sampledImagesInPool = 0;	// SAMPLED_IMAGE descriptors (images without a sampler)
+	int storageImagesInPool = 0;	// STORAGE_IMAGE descriptors (images written by compute shaders)
 	int setsInPool = 0;
 	int storageBlocksInPool = 0;
 };
@@ -1919,6 +1922,7 @@ void BaseProject::createDescriptorPool() {
 	addSize(VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER, DPSZs.uniformBlocksInPool);
 	addSize(VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, DPSZs.texturesInPool);
 	addSize(VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE, DPSZs.sampledImagesInPool);
+	addSize(VK_DESCRIPTOR_TYPE_STORAGE_IMAGE, DPSZs.storageImagesInPool);
 	addSize(VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, DPSZs.storageBlocksInPool);
 
 	VkDescriptorPoolCreateInfo poolInfo{
@@ -1955,7 +1959,8 @@ VkDescriptorSet BaseProject::allocateDescriptorSet(DescriptorSetLayout *DSL, con
 			.descriptorCount = static_cast<uint32_t>(B.count),
 			.descriptorType  = B.type
 		};
-		if(B.type == VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER || B.type == VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE) {
+		if(B.type == VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER || B.type == VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE ||
+		   B.type == VK_DESCRIPTOR_TYPE_STORAGE_IMAGE) {
 			if(nextImage + B.count > images.size())
 				throw std::runtime_error("allocateDescriptorSet: not enough images for the layout");
 			w.pImageInfo = &images[nextImage];
