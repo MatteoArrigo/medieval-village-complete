@@ -113,7 +113,7 @@ Run the program from the `build/` directory (it loads `shaders/` and `assets/` w
 | **E** | Talk to the nearest character; press again to continue the dialogue |
 | **Z** | Use the nearest interactive object (torches, crane wheels, ...) |
 | **2** | Next camera mode: third person → first person → shadow clip (the scene seen from the sun) → isometric → dimetric → trimetric → cabinet |
-| **0** | Next sun: day → sunset → night with moonlight → dark night (the torches switch on at night) |
+| **0** | Next environment (time of day): day → sunset → night with moonlight → dark night (the torches switch on at night) |
 | **F1** | Show / hide the debug panel |
 
 ### Debug panel (F1)
@@ -123,7 +123,8 @@ Every debug tool is in a Dear ImGui window, shown and hidden with **F1**. It is 
 | Section | Contents |
 |---|---|
 | **Performance** | FPS, frame-time graph of the last 240 frames, CPU time of each phase of the frame (wait for the GPU, acquire, game update, command recording, submit, present), GPU time of the shadow and main passes, visible objects and draw calls per pass |
-| **Lighting** | Sun (day, sunset, night with moonlight, dark night; the torches switch on at night). Debug view: **sun shadow** (white lit, black in shadow) or **torch range** (white within 4 units of a point light), on buildings, props, characters and terrain |
+| **Lighting** | Environment (day, sunset, night with moonlight, dark night: scene.json's `environments`; the torches switch on at night), HDR sky on / off, emissive materials on / off, the measurements of the current sky. Debug view: **sun shadow** (white lit, black in shadow) or **torch range** (white within 4 units of a point light), on buildings, props, characters and terrain |
+| **Tone mapping** | Exposure (EV100) of the current environment, the tone mapping operator (Clamp, Reinhard, Reinhard extended, Hable, ACES Narkowicz / Hill, AgX with its Punchy look, Khronos PBR Neutral) and how it is applied (per channel, luminance, mix), Karis-weighted MSAA resolve, dithering |
 | **Camera & culling** | View mode. **Free camera**, detached from the player (who stands still): **W/A/S/D** move, **R / F** up / down, mouse or arrows look, **Shift** 4× faster; the scene is drawn from it but still **culled** with the player's camera, so you can see what culling removes. Its pose is shown and **copied as a `CG_FREECAM=...` value** with one click, to take the same screenshot again; **cull with the free camera** to look at places far from the player. **Freeze culling**: the culling camera keeps the visible set of that moment. **Frustum volumes** (with the free camera or frozen culling): culling frustum (yellow, red when frozen), its footprint on the ground (magenta), shadow-map box (cyan), optionally filled |
 | **Player** | Position. **Fly mode**: no gravity nor inertia, **R / F** move up and down; the player still collides. **Foot IK** and **step smoothing** on / off. Play any animation clip of the player |
 | **Display** | HUD text on / off; the **placement tool** window (below) |
@@ -139,7 +140,7 @@ Set them on the command line, e.g. `CG_SUN=2 CG_VIEW=1 ./CGProject`. Flags are e
 
 | Variable | Effect |
 |---|---|
-| `CG_SUN=n` | Start with the n-th next sun: 1 sunset, 2 night with moonlight, 3 dark night |
+| `CG_SUN=n` | Start with the n-th next environment: 1 sunset, 2 night with moonlight, 3 dark night |
 | `CG_VIEW=n` | Start with the n-th next camera mode: 1 first person, 2 shadow clip, 3 isometric, 4 dimetric, 5 trimetric, 6 cabinet |
 | `CG_FLY=1` | Start in fly mode |
 | `CG_FREECAM=1` | Start with the free camera at the player's camera; `CG_FREECAM=x,y,z,yawDeg,pitchDeg` places it at that pose |
@@ -206,7 +207,7 @@ Switch between various camera perspectives:
 - Non-flat terrain with textures and blending
 - Animated water with reflections and refractions
 - Grass and vegetation movement over time
-- Skybox rendering
+- HDR sky from radiance maps, with the sun and the ambient light measured from them
 
 [//]: # (The following GIF is not working :( skipping... )
 [//]: # (<img src="https://media0.giphy.com/media/v1.Y2lkPTc5MGI3NjExZThvcnYzZTIwOGJhaTdxMXZ2bzZic2YxM29iNTg3aTlqZjVzYzlobCZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/5yYSBgeSQN2dFEykbX/giphy.gif" style="display:block; margin: 0 auto; width:50%;" />)
