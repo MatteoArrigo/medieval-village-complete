@@ -67,11 +67,25 @@ so that a variant renders the shot without it. The settings changed by a shot go
 [history.json](history.json) lists the versions of the progression (label, commit, what changed). `capture.py history` captures all of them, in order, into `captures/<label>/`:
 
 - every version is **built from its commit** in a git worktree under `--workdir` (default `~/.cache/cg-capture-history/<label>`, a Linux folder: building on `/mnt/c` is much slower); the worktrees and builds are kept, so a second run only rebuilds what changed. The submodules are linked from the current checkout (the same commits along this history). `"commit": "worktree"` is the current checkout itself (its `build/`);
-- every version is captured with the **current shots.json**, without the variants and paths that use settings it does not have (read from its `initCapture()`): an older version simply has fewer variants, never copies with misleading names. The glow variants also set `bloom`, so they exist only in the versions with bloom;
-- `--assets current` (default): the textures, models and fonts of the **current checkout** are laid over every version's build (those the version also has: its own `scene.json` and shaders stay), so that only the code differs between two versions, e.g. a retouched texture is in the baseline too. `--assets commit`: each version exactly as committed;
+- every version is captured with the **current shots.json**, and runs **all** of its items: the variants and paths that use settings the version does not have (read from its `initCapture()`) are rendered too, so that every version runs the same frames and the animations (characters, props) are at the same point in every shot, and then deleted (they would be copies of the shot with a misleading name). The glow variants also set `bloom`, so they exist only in the versions with bloom;
+- `--assets current` (default): the same content in every version, so that only the code differs between two versions: the textures, models and fonts of the **current checkout** are laid over every version's build (those the version also has: its own `scene.json` and shaders stay), e.g. a retouched texture is in the baseline too; and so is the **local scene** (`assets/scene.local.json` and the files under `assets/models/local/` it uses: git-ignored, so in no commit), with its characters and props. `--assets commit`: each version exactly as committed (without the local scene);
 - `"patches"`: later commits applied on top of a version (`git cherry-pick --no-commit`), for bugs of the capture itself that would distort the comparison (the automatic exposure's versions get the two fixes of the camera at a cut).
 
-`--labels 00-baseline,11-current` captures only some versions; `--only REGEX`, `--size`, `--no-video` as for `run`. A version takes ~2 minutes to build the first time and ~8 minutes to capture (19 shots, 80 variants, 9 paths at 1080p under WSL): the whole history ~2 hours. Then `capture.py progression 00-baseline ... 11-current` gives one strip per shot.
+`--labels 00-baseline,11-current` captures only some versions; `--only REGEX`, `--size`, `--no-video` as for `run`. A version takes ~2 minutes to build the first time and ~8 minutes to capture (19 shots, 80 variants, 9 paths at 1080p under WSL): the whole history ~2 hours. At the end it writes the explorer of the whole progression, `captures/progression/index.html`.
+
+## Exploring the captures: `index.html`
+
+A self-contained page ([explorer.html](explorer.html), filled in by `capture.py`) that references the PNGs and MP4s where they are (nothing copied or recompressed: zooming shows the real pixels). Per shot it sees a matrix **versions × variants**, and compares along either axis:
+
+- `captures/<label>/index.html` (written by `run`, or `view LABEL`): one capture, its shots **and their variants**;
+- `captures/progression/index.html` (written by `history`, or `progression L1 L2 ...`): the versions in order, for the shot or any of its variants (a version without that variant is greyed out); it can switch to the variants of one version too;
+- `pages`: rebuilds both kinds for the captures that already exist (every capture folder, and the progression of the history.json versions that have been captured). `--labels a,b` only these captures' own pages.
+
+Views: **Flip** (one image at a time, ← → or Space to blink between A and B: the best way to see small differences), **Slider** (A left, B right), **Difference** (|A − B| per channel × a gain), **Side by side**, **Grid** (all of them). Wheel zooms at the cursor and dragging pans (left button, or right / middle; in Slider the left button only moves the split), in every pane together; above 150% the pixels are drawn unsmoothed. The timings of every image are in a table (with the GPU time relative to A), with the version's commit and the variant's settings. Paths are videos, played in sync (pause, scrub, step frames with `,` `.`). The state is in the URL (`#s=16_roofs_sun_day&m=diff...`): a link opens the same comparison. `?` lists the keys. `progression --strips` still writes the old JPEG strips (small images for a document).
+
+## The showcase
+
+`python3 tools/showcase/build.py` builds `showcase/index.html` from the captures: for every feature of [tools/showcase/showcase.json](../showcase/showcase.json) a short text and one or two comparisons (before/after sliders, enlarged crops of where two images differ most, contrast-stretched crops for one-step differences such as dithering, grids of the tone mapping operators, synchronized videos). Run it after `history`.
 
 ## Two ways to compare
 

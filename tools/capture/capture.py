@@ -6,8 +6,12 @@
       captures/<label>/ (label: the given name, else the git commit, with "-dirty" for local changes)
   capture.py compare A B [--out DIR]
       side-by-side images of two captures, an HTML page with a slider per shot, and a table of the timings
-  capture.py progression LABEL1 LABEL2 ... [--out DIR]
-      for each shot, one strip with the versions in order (the step-by-step improvement), plus an HTML page
+  capture.py progression LABEL1 LABEL2 ... [--out DIR] [--strips]
+      an HTML page to explore the versions in order, per shot (the step-by-step improvement): captures/progression/
+  capture.py view LABEL [--out DIR]
+      the HTML page of one capture (its shots and their variants): captures/<label>/index.html (run makes it too)
+  capture.py pages [--labels L1,L2]
+      (again) the pages of the existing captures: each capture's own, and the progression of history.json's versions
   capture.py video LABEL [--gif WIDTH]
       (again) makes the videos (MP4, optionally a GIF) of the paths of a capture run with --keep-frames
   capture.py history [--labels L1,L2] [--assets current|commit] [--workdir DIR] [--only REGEX] [--no-video]
@@ -85,7 +89,8 @@ def run_capture(label, shots, build, a, info):
             if os.path.isdir(os.path.join(frames, p['name'])):
                 shutil.move(os.path.join(frames, p['name']), os.path.join(out, p['name']))
     shutil.rmtree(frames, ignore_errors=True)
-    print(f'done in {info["seconds"]} s')
+    page = build_explorer([label], out)
+    print(f'done in {info["seconds"]} s; explore it: {os.path.relpath(page, ROOT)}')
 
 
 def make_videos(label, frames_root=None, gif_width=0):
@@ -130,16 +135,27 @@ def known_settings(commit):
     return set(re.findall(r'addSetting\("(\w+)"', git('show', f'{commit}:src/main.cpp')))
 
 
-def shots_for(shots, settings):
-    """The shot list without the variants and paths that use settings the version does not have (they would be
-    copies of the shot, with a misleading name)"""
-    s = json.loads(json.dumps(shots))
+def unsupported(shots, settings):
+    """The variants and paths that use settings the version does not have: they are still rendered (so that every
+    version runs the same frames, and the animations are at the same point in every shot), then deleted (they
+    would be copies of the shot, with a misleading name)"""
     ok = lambda item: set(item.get('settings', {})) <= settings
-    for shot in s.get('shots', []):
-        if 'variants' in shot:
-            shot['variants'] = [v for v in shot['variants'] if ok(v)]
-    s['paths'] = [p for p in s.get('paths', []) if ok(p)]
-    return s
+    names = [f'{shot["name"]}__{v.get("suffix", "variant")}' for shot in shots.get('shots', [])
+             for v in shot.get('variants', []) if not ok(v)]
+    return names + [p['name'] for p in shots.get('paths', []) if not ok(p)]
+
+
+def remove_items(label, names):
+    out = os.path.join(CAPTURES, label)
+    for n in names:
+        for f in [n + '.png', n + '.mp4', n + '.gif']:
+            if os.path.exists(os.path.join(out, f)):
+                os.remove(os.path.join(out, f))
+        shutil.rmtree(os.path.join(out, n), ignore_errors=True)
+    mp = os.path.join(out, 'metrics.json')
+    if os.path.exists(mp):
+        m = json.load(open(mp))
+        json.dump({k: v for k, v in m.items() if k not in names}, open(mp, 'w'), indent=1)
 
 
 def prepare_worktree(m, commit, workdir):
@@ -174,13 +190,18 @@ def prepare_worktree(m, commit, workdir):
 
 
 def overlay_assets(commit, build):
-    """The current version of the textures, models and fonts that the commit also has but that changed since (the
-    same content in every version: only the code differs). The commit's scene.json and shaders stay its own"""
+    """The same content in every version, so that only the code differs:
+    - the current version of the textures, models and fonts that the commit also has but that changed since (the
+      commit's scene.json and shaders stay its own);
+    - the local scene (assets/scene.local.json and the files it uses: git-ignored, so in no commit), which the
+      current checkout loads: without it the older versions would miss its characters and props"""
     changed = git('diff', '--name-only', '--no-renames', commit, '--', *ASSET_DIRS).splitlines()
+    local = git('ls-files', '--others', '--ignored', '--exclude-standard', '--', 'assets').splitlines()
     n = 0
-    for f in changed:
+    for f in changed + local:
         src, dst = os.path.join(ROOT, f), os.path.join(build, f)
-        if os.path.isfile(src) and os.path.exists(dst):
+        if os.path.isfile(src) and (os.path.exists(dst) or f in local):
+            os.makedirs(os.path.dirname(dst), exist_ok=True)
             shutil.copy2(src, dst)
             n += 1
     return n
@@ -211,15 +232,24 @@ def cmd_history(a):
                 'patches': m.get('patches', []), 'assets': a.assets, 'dirty': False}
         if a.assets == 'current':
             info['assets_overlaid'] = overlay_assets(commit, build)
-        settings = known_settings(commit)
-        used = shots_for(shots, settings)
-        dropped = sum(len(s.get('variants', [])) for s in shots['shots']) - sum(len(s.get('variants', [])) for s in used['shots'])
-        dropped += len(shots.get('paths', [])) - len(used['paths'])
-        if dropped:
-            print(f'  {dropped} variants/paths skipped (settings this version does not have)')
-        run_capture(m['label'], used, build, a, info)
-    print(f'history: {len(milestones)} versions in {(datetime.datetime.now() - t0).total_seconds() / 60:.0f} min; '
-          f'compare them with capture.py progression ' + ' '.join(m['label'] for m in milestones))
+        else:
+            # (exactly as committed: without the local scene an earlier run may have laid over the build)
+            for f in git('ls-files', '--others', '--ignored', '--exclude-standard', '--', 'assets').splitlines():
+                if os.path.isfile(os.path.join(build, f)):
+                    os.remove(os.path.join(build, f))
+        skip = unsupported(shots, known_settings(commit))
+        run_capture(m['label'], shots, build, a, info)
+        if skip:
+            remove_items(m['label'], skip)
+            print(f'  {len(skip)} variants/paths removed (settings this version does not have)')
+    minutes = (datetime.datetime.now() - t0).total_seconds() / 60
+    captured = [m['label'] for m in hist['milestones'] if is_capture(m['label'])]
+    if len(captured) > 1:
+        page = build_explorer(captured, os.path.join(CAPTURES, 'progression'))
+        print(f'history: {len(milestones)} versions in {minutes:.0f} min; the progression of the {len(captured)} '
+              f'captured versions: {os.path.relpath(page, ROOT)}')
+    else:
+        print(f'history: {len(milestones)} versions in {minutes:.0f} min')
 
 
 # -------------------------------------------------------------------------------------------------------- compare
@@ -323,25 +353,173 @@ f.querySelector('.top').style.clipPath='inset(0 '+(100-v)+'% 0 0)'; f.querySelec
 
 
 def cmd_progression(a):
-    from PIL import Image, ImageDraw
     out = a.out or os.path.join(CAPTURES, 'progression')
+    page = build_explorer(a.labels, out)
+    print(f'{len(a.labels)} versions -> {os.path.relpath(page, ROOT)}')
+    if a.strips:
+        write_strips(a.labels, out)
+
+
+def write_strips(labels, out):
+    """For each shot, one JPEG strip with the versions in order (small images for a document or a README)"""
+    from PIL import Image, ImageDraw
     os.makedirs(out, exist_ok=True)
-    common = set(shot_images(a.labels[0]))
-    for l in a.labels[1:]:
+    common = set(shot_images(labels[0]))
+    for l in labels[1:]:
         common &= set(shot_images(l))
-    metrics = [load_metrics(l) for l in a.labels]
+    metrics = [load_metrics(l) for l in labels]
     for n in sorted(common):
-        ims = [Image.open(os.path.join(CAPTURES, l, n + '.png')).convert('RGB') for l in a.labels]
+        ims = [Image.open(os.path.join(CAPTURES, l, n + '.png')).convert('RGB') for l in labels]
         w = 640
         ims = [im.resize((w, int(im.height * w / im.width))) for im in ims]
         h = ims[0].height
         strip = Image.new('RGB', (len(ims) * (w + 6), h + 34), (20, 20, 20))
         dr = ImageDraw.Draw(strip)
-        for i, (im, l, m) in enumerate(zip(ims, a.labels, metrics)):
+        for i, (im, l, m) in enumerate(zip(ims, labels, metrics)):
             strip.paste(im, (i * (w + 6), 34))
             dr.text((i * (w + 6) + 8, 10), f'{i + 1}. {l}   {timing_cell(m.get(n))}', fill=(230, 230, 230))
         strip.save(os.path.join(out, n + '.jpg'), quality=90)
-    print(f'{len(common)} shots x {len(a.labels)} versions -> {os.path.relpath(out, ROOT)}')
+    print(f'{len(common)} strips -> {os.path.relpath(out, ROOT)}')
+
+
+# ------------------------------------------------------------------------------------------------------- explorer
+EXPLORER = os.path.join(ROOT, 'tools', 'capture', 'explorer.html')
+
+
+def is_capture(label):
+    d = os.path.join(CAPTURES, label)
+    return os.path.isdir(d) and (os.path.exists(os.path.join(d, 'metrics.json')) or
+                                 os.path.exists(os.path.join(d, 'info.json')))
+
+
+def explorer_data(labels, out):
+    """The images and videos of some captures as a matrix: per shot (or path), per version (label), per variant.
+    The files are referenced relative to the page in out/"""
+    from urllib.parse import quote
+    about = {}
+    if os.path.exists(DEFAULT_HISTORY):
+        about = {m['label']: m.get('about', '') for m in json.load(open(DEFAULT_HISTORY))['milestones']}
+    groups, order = {}, []          # id -> group; ids in order of appearance
+
+    def group(gid, kind, d=None):
+        if gid not in groups:
+            groups[gid] = {'id': gid, 'kind': kind, 'sun': None, 'shows': [], 'members': [{'suffix': '', 'settings': {}}],
+                           'cells': {}}
+            order.append(gid)
+        g = groups[gid]
+        if d:                       # the newest definition wins (the labels go from the oldest to the newest)
+            g['sun'] = d.get('sun', g['sun'])
+            g['shows'] = d.get('shows', g['shows'])
+        return g
+
+    def member(g, suffix, settings):
+        for m in g['members']:
+            if m['suffix'] == suffix:
+                if settings:
+                    m['settings'] = settings
+                return
+        g['members'].append({'suffix': suffix, 'settings': settings or {}})
+
+    columns = []
+    newest_first = list(reversed(labels))
+    shot_lists = {}
+    for l in labels:
+        p = os.path.join(CAPTURES, l, 'shots.json')
+        shot_lists[l] = json.load(open(p)) if os.path.exists(p) else {}
+    # the groups in the order of the newest shot list, then whatever older ones add
+    for l in newest_first:
+        for sh in shot_lists[l].get('shots', []):
+            group(sh['name'], 'shot')
+    path_names = set()
+    for l in labels:
+        path_names |= {p['name'] for p in shot_lists[l].get('paths', [])}
+        path_names |= {f[:-4] for f in os.listdir(os.path.join(CAPTURES, l)) if f.endswith('.mp4')}
+
+    def path_root(name):            # pan_glitter_sunset_box -> (pan_glitter_sunset, box)
+        roots = [p for p in path_names if name.startswith(p + '_')]
+        if not roots:
+            return name, ''
+        r = min(roots, key=len)
+        return r, name[len(r) + 1:]
+
+    for l in labels:
+        d = os.path.join(CAPTURES, l)
+        info = json.load(open(os.path.join(d, 'info.json'))) if os.path.exists(os.path.join(d, 'info.json')) else {}
+        columns.append({'label': l, 'about': about.get(l, ''), 'describe': info.get('describe', ''),
+                        'dirty': info.get('dirty', False), 'patches': info.get('patches', []),
+                        'date': info.get('date', ''), 'size': info.get('size', '')})
+        metrics = load_metrics(l)
+        defs = {sh['name']: sh for sh in shot_lists[l].get('shots', [])}
+        pdefs = {p['name']: p for p in shot_lists[l].get('paths', [])}
+        url = lambda f: quote(os.path.relpath(os.path.join(d, f), out).replace(os.sep, '/'))
+        for n in shot_images(l):
+            base, _, suffix = n.partition('__')
+            sh = defs.get(base)
+            g = group(base, 'shot', sh)
+            settings = next((v.get('settings', {}) for v in (sh or {}).get('variants', []) if v['suffix'] == suffix), {})
+            member(g, suffix, settings)
+            g['cells'].setdefault(l, {})[suffix] = {'src': url(n + '.png'), 'm': metrics.get(n)}
+        for f in sorted(os.listdir(d)):
+            if not f.endswith('.mp4'):
+                continue
+            name = f[:-4]
+            root, suffix = path_root(name)
+            g = group(root, 'path', pdefs.get(root))
+            member(g, suffix, pdefs.get(name, {}).get('settings', {}))
+            if not suffix and name in pdefs:
+                g['members'][0]['settings'] = pdefs[name].get('settings', {})
+            g['cells'].setdefault(l, {})[suffix] = {'src': url(f), 'm': metrics.get(name)}
+    # the variants in the order of the newest shot list (the default first)
+    ranks = {}
+    for l in labels:                # (the newest definition last: it wins)
+        for sh in shot_lists[l].get('shots', []):
+            ranks[sh['name']] = {v['suffix']: i for i, v in enumerate(sh.get('variants', []))}
+    for gid, g in groups.items():
+        rank = ranks.get(gid, {})
+        g['members'].sort(key=lambda m: (0, 0, '') if not m['suffix'] else (1, rank.get(m['suffix'], 999), m['suffix']))
+    gl = [groups[i] for i in order if groups[i]['cells']]
+    gl.sort(key=lambda g: g['kind'] == 'path')     # (stable) the shots, then the paths
+    for g in gl:
+        g['search'] = ' '.join([g['id'], *g['shows'], *(m['suffix'] for m in g['members'])]).lower()
+    size = next((c['size'] for c in reversed(columns) if c['size']), '1920x1080')
+    w, h = (int(x) for x in size.split('x'))
+    return {'columns': columns, 'groups': gl, 'width': w, 'height': h, 'axis': 'versions' if len(labels) > 1 else 'variants'}
+
+
+def build_explorer(labels, out, title=None):
+    """An HTML page to explore some captures: per shot, its versions and variants with flip, slider, difference,
+    side-by-side and grid views, synchronized zoom (pixel-exact) and the timings. Returns its path"""
+    for l in labels:
+        if not is_capture(l):
+            sys.exit(f'no capture {l} in {os.path.relpath(CAPTURES, ROOT)}/')
+    os.makedirs(out, exist_ok=True)
+    data = explorer_data(labels, out)
+    data['title'] = title or (labels[0] if len(labels) == 1 else 'Progression')
+    data['subtitle'] = (f'{len(labels)} versions: {labels[0]} → {labels[-1]}' if len(labels) > 1 else
+                        ' · '.join(x for x in (data['columns'][0]['describe'], data['columns'][0]['date'].replace('T', ' ')) if x))
+    page = open(EXPLORER).read()
+    js = json.dumps(data, separators=(',', ':')).replace('</', '<\\/')
+    page = page.replace('__TITLE__', html.escape(data['title'])).replace('__DATA__', js)
+    path = os.path.join(out, 'index.html')
+    open(path, 'w').write(page)
+    return path
+
+
+def cmd_view(a):
+    out = a.out or os.path.join(CAPTURES, a.label)
+    print(f'{a.label} -> {os.path.relpath(build_explorer([a.label], out), ROOT)}')
+
+
+def cmd_pages(a):
+    """The pages of captures that already exist: each capture's own page, and the progression of the versions of
+    history.json that have been captured"""
+    labels = a.labels.split(',') if a.labels else sorted(l for l in os.listdir(CAPTURES) if is_capture(l))
+    for l in labels:
+        print(f'  {l}: {os.path.relpath(build_explorer([l], os.path.join(CAPTURES, l)), ROOT)}')
+    hist = [m['label'] for m in json.load(open(a.manifest))['milestones'] if is_capture(m['label'])]
+    if not a.labels and len(hist) > 1:
+        page = build_explorer(hist, os.path.join(CAPTURES, 'progression'))
+        print(f'  progression ({len(hist)} versions): {os.path.relpath(page, ROOT)}')
 
 
 def main():
@@ -356,6 +534,10 @@ def main():
     r.add_argument('--keep-frames', action='store_true', help='keep the path frames in the capture after making the videos')
     c = sub.add_parser('compare'); c.add_argument('A'); c.add_argument('B'); c.add_argument('--out')
     g = sub.add_parser('progression'); g.add_argument('labels', nargs='+'); g.add_argument('--out')
+    g.add_argument('--strips', action='store_true', help='also the JPEG strips (one per shot, 640 px per version)')
+    w = sub.add_parser('view'); w.add_argument('label'); w.add_argument('--out')
+    pg = sub.add_parser('pages'); pg.add_argument('--labels', help='comma-separated (default: every capture, and the progression)')
+    pg.add_argument('--manifest', default=DEFAULT_HISTORY)
     v = sub.add_parser('video'); v.add_argument('label'); v.add_argument('--gif', type=int, default=0, metavar='WIDTH')
     h = sub.add_parser('history')
     h.add_argument('--manifest', default=DEFAULT_HISTORY); h.add_argument('--shots', default=DEFAULT_SHOTS)
@@ -369,7 +551,7 @@ def main():
     h.add_argument('--no-video', action='store_true'); h.add_argument('--gif', type=int, default=0, metavar='WIDTH')
     h.add_argument('--keep-frames', action='store_true')
     a = p.parse_args()
-    {'run': cmd_run, 'compare': cmd_compare, 'progression': cmd_progression,
+    {'run': cmd_run, 'compare': cmd_compare, 'progression': cmd_progression, 'view': cmd_view, 'pages': cmd_pages,
      'video': lambda a: make_videos(a.label, None, a.gif), 'history': cmd_history}[a.cmd](a)
 
 
