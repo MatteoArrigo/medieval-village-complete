@@ -11,7 +11,7 @@
  *
  * Display views (pc.view), to inspect the HDR image itself:
  *   0  normal: tone mapping
- *   1  pass-through: the lighting debug views (FrameUBO.debug.x) write plain black and white that must stay
+ *   1  pass-through: the lighting debug views (FrameUBO.lightingView) write plain black and white that must stay
  *      black and white, so the image is only clamped (never tone mapped)
  *   2  invalid pixels: NaN, infinite or negative values in magenta, over the image in dim grey. The float
  *      target stores them instead of clamping them away, and bloom would spread them

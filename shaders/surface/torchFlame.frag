@@ -15,16 +15,15 @@
 
 layout(location = 0) out vec4 outColor;
 
-#define TIME        (frame.params.x)
+#define TIME        (frame.time)
 #define TORCH_INDEX (userInt)
 #define LUMINANCE   (matF0.x)
 
 layout(set = 1, binding = 0) uniform sampler2D burningText;
 
 void main() {
-    vec3 light = frame.pointLightColors[TORCH_INDEX].rgb;
-    if (light == vec3(0.0))
-        discard;        // its light is off: no flame
+    if (TORCH_INDEX < 0 || frame.pointLightColors[TORCH_INDEX].rgb == vec3(0.0))
+        discard;        // no light, or its light is off: no flame
 
     // Shimmer: the texture distorted with time and height
     vec2 offset = 0.0075 * (1.0 - fragUV.y) * vec2(sin(TIME * 0.5 + fragUV.y * 0.5), cos(TIME * 1.0 + fragUV.x * 1.0));
@@ -32,5 +31,5 @@ void main() {
 
     // Flicker along the flame (position and time), around 1
     float flicker = 0.8 + 0.4 * sin(TIME * 1.0 + fragPos.x * 0.3 - fragPos.y * 5.0);
-    outColor = vec4(tex.rgb * tex.a * flicker * LUMINANCE * EXPOSURE, 1.0);
+    outColor = vec4(tex.rgb * tex.a * flicker * LUMINANCE * frame.exposure, 1.0);
 }

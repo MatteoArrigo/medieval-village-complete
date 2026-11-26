@@ -27,25 +27,30 @@
 #define MAX_ENVIRONMENTS 8      // = Environment::MAX
 
 layout(set = 0, binding = 0) uniform FrameUBO {
-    mat4 viewProj;      // camera view-projection
-    mat4 lightVP;       // sun view-projection (shadow map)
-    mat4 skyInvViewProj; // clip space -> view direction (inverse of the camera's rotation and projection)
-    vec4 lightDir;      // xyz: direction towards the sun
-    vec4 lightColor;
-    vec4 eyePos;        // xyz: camera position
-    /** Debug vector for shadow map rendering.
-     * If debug.x == 1.0, the terrain and buildings render only white if lit and black if in shadow
-     * If debug.x == 2.0, the terrain and buildings show only the point lights illumination */
-    vec4 debug;
-    vec4 params;        // x: time, y: 1 = emissive materials on, 0 = off (comparisons), z: pre-exposure (EXPOSURE)
-    vec4 shadowFocus;   // xyz: point the shadow map is centered on (the camera), w: shadow distance
-    ivec4 iparams;      // x: index of the current environment (its sky map), y: number of point lights
-    vec4 sky;           // x: 1 = HDR sky maps (radiance), 0 = the 8-bit ones; y: scale to nits (pre-exposed); z: yaw (radians);
-                        // w: share of the sun light that the sky map does not contain (Environment::sunOutsideSky)
-    vec4 ambient;       // rgb: the sky's illuminance on the ground, E_sky (Environment::ambient): the ambient light
-    // For padding reasons, positions are in vec4 format, but the last coordinate is not used
-    vec4 pointLightPositions[MAX_POINT_LIGHTS];
-    vec4 pointLightColors[MAX_POINT_LIGHTS];
+    mat4 viewProj;          // camera view-projection
+    mat4 lightVP;           // sun view-projection (shadow map)
+    mat4 skyInvViewProj;    // clip space -> view direction (inverse of the camera's rotation and projection)
+    // std140: each vec3 is followed by a float that fills its 16 bytes. The light values are photometric
+    // (lux, nits, candela per channel) and PRE-EXPOSED (multiplied by exposure): see Environment and main.cpp
+    vec3 sunDirection;      // towards the sun (unit)
+    float time;             // seconds
+    vec3 sunIlluminance;    // rgb illuminance on a surface facing the sun
+    float exposure;         // the pre-exposure multiplier: emitted luminance (nits) is multiplied by it
+    vec3 ambient;           // the sky's illuminance on the ground, E_sky (Environment::ambient)
+    float skyScale;         // from the HDR sky map's pixels to (pre-exposed) nits
+    vec3 eyePos;            // camera position
+    float skyYaw;           // rotation of the sky map around Y (radians): puts its sun where the sun light is
+    vec3 shadowFocus;       // point the shadow map is centered on (the camera)
+    float shadowDistance;   // radius around it where the shadows are guaranteed
+    int environment;        // index of the current environment (its sky maps)
+    int pointLightCount;
+    int lightingView;       // lighting debug view: 0 off, 1 sun shadow only, 2 point-light range
+    int hdrSky;             // 1: the HDR sky maps; 0: their 8-bit versions (comparisons)
+    float emission;         // 1: emissive materials on, 0: off (comparisons)
+    float sunOutsideSky;    // share of the sun light that the sky map does not contain (Environment::sunOutsideSky)
+    float pad0, pad1;
+    vec4 pointLightPositions[MAX_POINT_LIGHTS];     // xyz (w unused)
+    vec4 pointLightColors[MAX_POINT_LIGHTS];        // rgb: intensity per channel, pre-exposed; black = off
 } frame;
 
 struct ObjectData {
@@ -83,12 +88,9 @@ layout(std430, set = 0, binding = 4) readonly buffer MaterialsBuffer {
 #define OBJECT_INDEX (visible[gl_InstanceIndex])
 
 /* UNITS: the light values of the frame are photometric (sun and ambient: lux; point lights: candela per channel; sky
- * map: nits after frame.sky.y), already multiplied by the camera's pre-exposure. Emitted luminance (materials, in
- * nits) must be multiplied by EXPOSURE by the shader that adds it */
-#define EXPOSURE (frame.params.z)
+ * map: nits after frame.skyScale), already multiplied by the camera's pre-exposure. Emitted luminance (materials, in
+ * nits) must be multiplied by frame.exposure by the shader that adds it */
 
-// Index of the current environment (selects its sky map)
-#define ENV_INDEX (frame.iparams.x)
 
 layout(set = 0, binding = 5) uniform sampler2D skyMaps[MAX_ENVIRONMENTS];
 layout(set = 0, binding = 6) uniform sampler2D skyMaps8bit[MAX_ENVIRONMENTS];
@@ -106,16 +108,16 @@ vec2 dirToEquirectUV(vec3 dir) {
 // Largest sky radiance written: the scene target is half float (max 65504), and a scaled sun disc exceeds it
 const float SKY_MAX = 60000.0;
 
-/* Radiance of the sky in direction dir (world space), from the current environment's map, turned by frame.sky.z
+/* Radiance of the sky in direction dir (world space), from the current environment's map, turned by frame.skyYaw
  * radians around Y (to put the map's sun where the sun light is):
- *  - HDR (frame.sky.x = 1): the radiance map, scaled by frame.sky.y (each map has its own exposure)
+ *  - HDR (frame.hdrSky = 1): the radiance map, scaled by frame.skyScale (each map has its own exposure)
  *  - otherwise the 8-bit version of the same sky (a tone-mapped image: values in [0, 1]), for comparisons */
 vec3 skyRadiance(vec3 dir) {
-    float c = cos(frame.sky.z), s = sin(frame.sky.z);
+    float c = cos(frame.skyYaw), s = sin(frame.skyYaw);
     vec3 d = vec3(c * dir.x + s * dir.z, dir.y, -s * dir.x + c * dir.z);     // rotation by yaw around Y
-    if (frame.sky.x == 0.0)
-        return texture(skyMaps8bit[ENV_INDEX], dirToEquirectUV(d)).rgb;
-    return min(texture(skyMaps[ENV_INDEX], dirToEquirectUV(d)).rgb * frame.sky.y, vec3(SKY_MAX));
+    if (frame.hdrSky == 0)
+        return texture(skyMaps8bit[frame.environment], dirToEquirectUV(d)).rgb;
+    return min(texture(skyMaps[frame.environment], dirToEquirectUV(d)).rgb * frame.skyScale, vec3(SKY_MAX));
 }
 
 #endif

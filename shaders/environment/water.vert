@@ -63,7 +63,7 @@ const float normFreq2 = 1e-3;
 
 void main() {
     ObjectData obj = objects[OBJECT_INDEX];
-    float t = frame.params.x;
+    float t = frame.time;
     vec3 pos = inPosition;
 
     // Apply wave function to the Y component of the vertex position

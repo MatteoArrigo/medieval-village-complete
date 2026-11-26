@@ -59,21 +59,31 @@ struct FrameUBO {
 	alignas(16) glm::mat4 viewProj;
 	alignas(16) glm::mat4 lightVP;
 	alignas(16) glm::mat4 skyInvViewProj;	// clip space -> view direction (inverse of the camera's rotation-projection)
-	// Light values (sun color, ambient, point light colors, sky scale) are photometric (lux, candela, nits), times
-	// the pre-exposure (params.z): see Environment and main.cpp
-	alignas(16) glm::vec4 lightDir;
-	alignas(16) glm::vec4 lightColor;
-	alignas(16) glm::vec4 eyePos;
-	alignas(16) glm::vec4 debug;
-	alignas(16) glm::vec4 params;		// x: time, y: emission on (1) / off (0), z: pre-exposure multiplier
-	alignas(16) glm::vec4 shadowFocus;	// xyz: point the shadow map is centered on, w: shadow distance
-	alignas(16) glm::ivec4 iparams;		// x: sun light index, y: number of point lights
-	alignas(16) glm::vec4 sky;			// x: 1 = HDR sky maps, 0 = the 8-bit ones; y: scale to nits (pre-exposed); z: yaw (radians);
-										// w: share of the sun light not in the sky map (Environment::sunOutsideSky)
-	alignas(16) glm::vec4 ambient;		// rgb: the sky's illuminance on the ground, E_sky (the ambient light)
-    // For padding mismatch reasons, positions are in vec4 format, but the last coordinate is not used
-	alignas(16) glm::vec4 pointLightPositions[MAX_POINT_LIGHTS];
-	alignas(16) glm::vec4 pointLightColors[MAX_POINT_LIGHTS];
+	// std140: each vec3 is followed by a float that fills its 16 bytes. The light values are photometric (lux, nits,
+	// candela per channel) and PRE-EXPOSED (multiplied by exposure): see Environment and main.cpp
+	alignas(16) glm::vec3 sunDirection;		// towards the sun (unit)
+	float time;								// seconds
+	alignas(16) glm::vec3 sunIlluminance;	// rgb illuminance on a surface facing the sun
+	float exposure;							// the pre-exposure multiplier (emitted luminance is multiplied by it)
+	alignas(16) glm::vec3 ambient;			// the sky's illuminance on the ground, E_sky
+	float skyScale;							// from the HDR sky map's pixels to (pre-exposed) nits
+	alignas(16) glm::vec3 eyePos;			// camera position
+	float skyYaw;							// rotation of the sky map around Y (radians)
+	alignas(16) glm::vec3 shadowFocus;		// point the shadow map is centered on
+	float shadowDistance;					// radius around it where the shadows are guaranteed
+	alignas(16) int environment;			// index of the current environment (its sky maps)
+	int pointLightCount;
+	int lightingView;						// lighting debug view: 0 off, 1 sun shadow only, 2 point-light range
+	int hdrSky;								// 1: the HDR sky maps; 0: their 8-bit versions (comparisons)
+	alignas(16) float emission;				// 1: emissive materials on, 0: off (comparisons)
+	float sunOutsideSky;					// share of the sun light that the sky map does not contain
+	float pad0, pad1;
+	alignas(16) glm::vec4 pointLightPositions[MAX_POINT_LIGHTS];	// xyz (w unused)
+	alignas(16) glm::vec4 pointLightColors[MAX_POINT_LIGHTS];		// rgb: intensity per channel, pre-exposed; black = off
 };
+// The std140 offsets of the GLSL block (shaders/lib/common.glsl): a mismatch would silently shift every field
+static_assert(offsetof(FrameUBO, sunDirection) == 192 && offsetof(FrameUBO, time) == 204, "FrameUBO layout");
+static_assert(offsetof(FrameUBO, shadowDistance) == 268 && offsetof(FrameUBO, environment) == 272, "FrameUBO layout");
+static_assert(offsetof(FrameUBO, emission) == 288 && offsetof(FrameUBO, pointLightPositions) == 304, "FrameUBO layout");
 // NOTE: Up to now, the point light calculations are present only in terrain, buildings and characters pipelines.
 // If you want the torches to enlight also other meshes, add those calculations in the corresponding pipelines, too

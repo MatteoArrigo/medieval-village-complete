@@ -28,7 +28,7 @@ int Renderer::addObject(int model, const Material *material, const glm::mat4 &tr
 	GPUObject o;
 	o.model = transform;
 	o.normal = glm::inverse(glm::transpose(transform));
-	o.i0 = glm::ivec4(oi.jointBase >= 0 ? oi.jointBase : 0, 0, 0, material->index);
+	o.i0 = glm::ivec4(oi.jointBase >= 0 ? oi.jointBase : 0, 0, -1, material->index);		// user integer: -1 = none
 	objects.push_back(o);
 	dynamicObj.push_back(T->skinned ? 1 : 0);	// skinned objects change every frame
 	return (int)objects.size() - 1;

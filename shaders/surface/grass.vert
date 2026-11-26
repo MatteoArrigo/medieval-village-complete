@@ -23,7 +23,7 @@ const float amplitude = 0.1;    // sway amount
 void main() {
     ObjectData obj = objects[OBJECT_INDEX];
     vec3 pos = inPosition;
-    float sway = sin(pos.y * 5.0 + frame.params.x * frequency) * amplitude;
+    float sway = sin(pos.y * 5.0 + frame.time * frequency) * amplitude;
     pos += windDir * sway * clamp(pos.y, 0.0, 2.0);
 
     emitSurface(obj, obj.model * vec4(pos, 1.0), (obj.normal * vec4(inNorm, 0.0)).xyz,

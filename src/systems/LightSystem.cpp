@@ -33,7 +33,7 @@ void LightSystem::fill(World &world, FrameUBO &ubo, float time, float exposure) 
 			ubo.pointLightColors[i] = glm::vec4(c, 1);
 		}
 	});
-	ubo.iparams.y = nLights;
+	ubo.pointLightCount = nLights;
 }
 
 void LightSystem::setNight(World &world, bool night) {

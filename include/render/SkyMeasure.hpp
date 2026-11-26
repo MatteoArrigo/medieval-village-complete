@@ -2,6 +2,7 @@
 
 #include <string>
 #include <glm/glm.hpp>
+#include "render/Color.hpp"
 
 struct FloatImage;		// modules/Starter.hpp
 
@@ -37,6 +38,3 @@ struct SkyMeasurement {
 /** Measures a map (float RGBA pixels, as decoded by the texture loading; name: for the log).
  *  valid = false if the image is empty */
 SkyMeasurement measureSky(const FloatImage &map, const std::string &name);
-
-/** Luminance (Rec. 709) */
-inline float luminance(const glm::vec3 &c) { return 0.2126f * c.r + 0.7152f * c.g + 0.0722f * c.b; }

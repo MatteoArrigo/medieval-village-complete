@@ -61,16 +61,18 @@ void main() {
     // (With back-face culling the back faces are never drawn, so this changes nothing for the other techniques)
     if (!gl_FrontFacing)
         s.N = -s.N;
-    s.V = normalize(frame.eyePos.xyz - fragPos);
+    s.V = normalize(frame.eyePos - fragPos);
     s.diffuse = albedo.rgb * DIFFUSE_FACTOR;
     s.specular = specGloss.rgb * SPECULAR_FACTOR;
     s.glossiness = specGloss.a * GLOSSINESS_FACTOR;
 
     vec3 ambient = ambientLighting(s.diffuse, AO_FACTOR * texture(aoMap, fragUV).r);
     vec3 emission = vec3(0.0);
-    if (EMISSIVE_FACTOR != vec3(0.0) && !(EMISSIVE_FOLLOWS_LIGHT && frame.pointLightColors[userInt].rgb == vec3(0.0))) {
+    // (An object whose emission follows its light but that has none (userInt < 0) never emits)
+    bool lightOff = EMISSIVE_FOLLOWS_LIGHT && (userInt < 0 || frame.pointLightColors[userInt].rgb == vec3(0.0));
+    if (EMISSIVE_FACTOR != vec3(0.0) && !lightOff) {
         // Add emission only if the material has an emissive factor and either it does not follow the point light or the point light is on.
-        emission = EMISSIVE_FACTOR * EMISSIVE_STRENGTH * texture(emissiveMap, fragUV).rgb * EXPOSURE * frame.params.y;
+        emission = EMISSIVE_FACTOR * EMISSIVE_STRENGTH * texture(emissiveMap, fragUV).rgb * frame.exposure * frame.emission;
     }
     outColor = vec4(emission + ambient + directLighting(s, shadow), 1.0);
 }

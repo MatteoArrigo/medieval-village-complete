@@ -36,7 +36,7 @@ void main() {
     s.N = normalize(tangentFrame() * decodeNormal(texture(normalMap, fragUV)));
     if (!gl_FrontFacing)
         s.N = -s.N;
-    s.V = normalize(frame.eyePos.xyz - fragPos);
+    s.V = normalize(frame.eyePos - fragPos);
     s.diffuse = albedo.rgb;
     s.specular = vec3(SPECULAR);
     s.glossiness = GLOSSINESS;

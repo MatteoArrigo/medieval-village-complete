@@ -441,14 +441,25 @@ class CGProject : public BaseProject {
         // The sky's view directions: the inverse of the camera's rotation and projection (no translation: the sky is
         // infinitely far), in double precision (the inverse of a perspective projection is badly conditioned in float)
         frameUbo.skyInvViewProj = glm::mat4(glm::inverse(glm::dmat4(viewPrj * glm::translate(glm::mat4(1), viewControls->getCameraPos()))));
-        frameUbo.lightDir = glm::vec4(sun.direction(), 0.0f);
         /* PRE-EXPOSURE: the camera's exposure (EV100 of the environment, minus the capture's compensation in stops)
          * is folded into every light, the sky and the emission, so that the scene's values, from 100000 lux of sun
          * to 0.002 of a moonless sky, land around 1 in the half-float render target. The final pass only tone maps */
         const float exposure = Environment::exposure(debugPanel.settings.ev100[environment.index()] - debugPanel.settings.exposureCompensation);
-        frameUbo.lightColor = glm::vec4(sun.color * exposure, 1.0f);
-        frameUbo.eyePos = glm::vec4(viewControls->getCameraPos(), 1.0f);
-        frameUbo.debug = glm::vec4((float)debugPanel.settings.lightingView, 0.0f, 0.0f, 0.0f);
+        frameUbo.sunDirection = sun.direction();
+        frameUbo.sunIlluminance = sun.color * exposure;
+        frameUbo.exposure = exposure;
+        frameUbo.ambient = environment.ambient() * exposure;
+        frameUbo.skyScale = environment.skyScale() * exposure;
+        frameUbo.skyYaw = glm::radians(environment.skyYawDeg());
+        frameUbo.sunOutsideSky = environment.sunOutsideSky();
+        frameUbo.environment = environment.index();
+        frameUbo.hdrSky = debugPanel.settings.hdrSky ? 1 : 0;
+        frameUbo.eyePos = viewControls->getCameraPos();
+        frameUbo.time = time;
+        frameUbo.emission = debugPanel.settings.emissive ? 1.0f : 0.0f;
+        frameUbo.lightingView = debugPanel.settings.lightingView;
+        frameUbo.shadowFocus = shadowFocus;
+        frameUbo.shadowDistance = SunShadowBox::DISTANCE;
         // Final pass: the chosen display view; the lighting debug views pass through unchanged (black and white)
         if(debugPanel.settings.displayView != 0) post.view = (PostProcess::View)debugPanel.settings.displayView;
         else post.view = debugPanel.settings.lightingView != 0 ? PostProcess::View::PassThrough : PostProcess::View::Normal;
@@ -466,12 +477,6 @@ class CGProject : public BaseProject {
         	post.karisResolve = s.karisResolve;
         	post.frameIndex = (uint32_t)frameCounter;
         }
-        frameUbo.params = glm::vec4(time, debugPanel.settings.emissive ? 1.0f : 0.0f, exposure, 0.0f);
-        frameUbo.shadowFocus = glm::vec4(shadowFocus, SunShadowBox::DISTANCE);
-        frameUbo.iparams.x = environment.index();
-        frameUbo.sky = glm::vec4(debugPanel.settings.hdrSky ? 1.0f : 0.0f, environment.skyScale() * exposure, glm::radians(environment.skyYawDeg()),
-        						 environment.sunOutsideSky());
-        frameUbo.ambient = glm::vec4(environment.ambient() * exposure, 0.0f);
         lights.fill(world, frameUbo, time, exposure);
 
 		// ----- CHARACTERS: skeletal animation (joint matrices written in the Renderer) -----

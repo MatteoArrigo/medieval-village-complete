@@ -5,7 +5,7 @@
  * Water surface (vertex shader environment/water.vert, transparent queue): two scrolling normal maps, the
  * reflection of the current environment's sky, and a Fresnel mix between the water's own color and the reflection.
  * More opaque at grazing angles. The sun's glints are its disc in the reflected sky map (with its real luminance);
- * only the part of the sun light that the map does not contain (frame.sky.w: a clear-sky sun stronger than the map's
+ * only the part of the sun light that the map does not contain (frame.sunOutsideSky: a clear-sky sun stronger than the map's
  * hazy disc) is added as a highlight, so the sun is reflected once with its full energy.
  */
 
@@ -58,7 +58,7 @@ void main() {
 
     // ----- Compute reflection through cubemap sampling -----
 
-    vec3 viewDir = normalize(frame.eyePos.xyz - fragPosWorld);
+    vec3 viewDir = normalize(frame.eyePos - fragPosWorld);
     vec3 reflectDir = reflect(-viewDir, N);
 
     // The sky seen in the reflected direction
@@ -71,19 +71,19 @@ void main() {
     float fresnel = fresnelSchlick(cosTheta, WATER_F0);
 
     // Lambertian diffuse lighting --> Controls how much light is scattered in all directions
-    float diffuse = max(dot(N, normalize(frame.lightDir.xyz)), 0.0);
+    float diffuse = max(dot(N, normalize(frame.sunDirection)), 0.0);
 
     // ---- Final color computation ----
 
     // The water's own color, lit by the sun and the sky: a Lambertian body color, albedo / pi times the illuminance
-    vec3 body = WATER_ALBEDO * (frame.lightColor.rgb * diffuse + frame.ambient.rgb) / PI;
+    vec3 body = WATER_ALBEDO * (frame.sunIlluminance * diffuse + frame.ambient) / PI;
     // The sun light that the sky map lacks, reflected by the microfacets: D * F / (4 NdotV) * E (G ~ 1 for a smooth
     // surface), with a normalized Blinn-Phong distribution
-    vec3 L = normalize(frame.lightDir.xyz);
+    vec3 L = normalize(frame.sunDirection);
     vec3 H = normalize(viewDir + L);
     float D = (WATER_EXPONENT + 2.0) / (2.0 * PI) * pow(max(dot(N, H), 0.0), WATER_EXPONENT);
     float Fsun = fresnelSchlick(max(dot(viewDir, H), 0.0), WATER_F0);
-    vec3 sunGlint = (dot(N, L) > 0.0 ? D * Fsun / (4.0 * max(cosTheta, 0.05)) : 0.0) * frame.lightColor.rgb * frame.sky.w;
+    vec3 sunGlint = (dot(N, L) > 0.0 ? D * Fsun / (4.0 * max(cosTheta, 0.05)) : 0.0) * frame.sunIlluminance * frame.sunOutsideSky;
 
     vec3 finalColor = mix(body, reflectionColor, fresnel) + sunGlint;
     float alpha = mix(0.3, 0.9, fresnel); // more transparent at grazing angles

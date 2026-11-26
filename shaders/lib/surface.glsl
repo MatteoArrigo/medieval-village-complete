@@ -26,7 +26,7 @@ layout(location = 4) SURFACE_IO vec4 fragPosLightSpace;  // clip space of the su
 // Per-object constants: not interpolated (flat), the value of the provoking vertex is used
 layout(location = 5) flat SURFACE_IO vec4 matF0;         // material parameters p[0] (meaning: see the technique)
 layout(location = 6) flat SURFACE_IO vec4 matF1;         // material parameters p[1]
-layout(location = 7) flat SURFACE_IO int userInt;        // user integer of the object (e.g. index of a torch)
+layout(location = 7) flat SURFACE_IO int userInt;        // user integer of the object: the index of its entity's light, -1 if none
 layout(location = 8) flat SURFACE_IO vec4 matF2;         // material parameters p[2]
 layout(location = 9) flat SURFACE_IO vec4 matF3;         // material parameters p[3]
 

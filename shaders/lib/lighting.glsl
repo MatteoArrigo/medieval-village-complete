@@ -7,7 +7,7 @@
  *   BRDF terms          Fresnel (Schlick), Blinn-Phong distribution, Smith geometry term
  *   brdfCos()           the BRDF of every lit surface (Cook-Torrance specular + Lambertian diffuse)
  *   directLighting()    sun + point lights
- *   debugView()         the debug views selected by frame.debug.x
+ *   debugView()         the debug views selected by frame.lightingView
  */
 
 #ifndef LIGHTING_GLSL
@@ -23,7 +23,7 @@
 const float SHADOW_BIAS = 0.001;    // depth offset against shadow acne
 
 /* Fraction of sun light reaching the fragment: 1 fully lit, 0 fully in shadow.
- *   0. the shadow map covers only the points closer than SunShadowBox::DISTANCE (frame.shadowFocus.w) to the
+ *   0. the shadow map covers only the points closer than SunShadowBox::DISTANCE (frame.shadowDistance) to the
  *      camera: the shadows fade out over the last 20% of that distance, so their end is not a hard edge
  *   1. light clip space -> NDC (divide by w; the sun projection is orthographic, so w = 1 anyway)
  *   2. NDC xy [-1,1] -> shadow map UV [0,1]; outside the shadow map the fragment is lit
@@ -32,7 +32,7 @@ const float SHADOW_BIAS = 0.001;    // depth offset against shadow acne
  *      returns 1 if lit, 0 if in shadow (with LINEAR filtering, averaged over the 4 nearest texels).
  *      The average of the lookups is the lit fraction, which gives soft shadow edges. */
 float shadowFactor(sampler2DShadow shadowMap, vec4 posLightSpace, int pcfRadius, int pcfStride) {
-    float fade = smoothstep(0.8, 1.0, distance(fragPos, frame.shadowFocus.xyz) / frame.shadowFocus.w);
+    float fade = smoothstep(0.8, 1.0, distance(fragPos, frame.shadowFocus) / frame.shadowDistance);
     if (fade >= 1.0)
         return 1.0;
 
@@ -133,14 +133,14 @@ vec3 brdfCos(Surface s, vec3 L) {
 
 /* Ambient light reflected by a Lambertian surface: albedo * occlusion * E_sky / pi */
 vec3 ambientLighting(vec3 albedo, float occlusion) {
-    return albedo * occlusion * frame.ambient.rgb / PI;
+    return albedo * occlusion * frame.ambient / PI;
 }
 
 /* Light reflected towards the eye from the sun (attenuated by its shadow) and from the point lights
  * (inverse-square distance attenuation). */
 vec3 directLighting(Surface s, float sunShadow) {
-    vec3 Lo = brdfCos(s, normalize(frame.lightDir.xyz)) * frame.lightColor.rgb * sunShadow;
-    for (int i = 0; i < frame.iparams.y; ++i) {
+    vec3 Lo = brdfCos(s, normalize(frame.sunDirection)) * frame.sunIlluminance * sunShadow;
+    for (int i = 0; i < frame.pointLightCount; ++i) {
         vec3 color = frame.pointLightColors[i].rgb;
         // PERFORMANCE: a switched-off torch (black color) gives exactly zero contribution: skip it
         // (all the torches are off during the day). The branch is uniform, hence cheap.
@@ -156,17 +156,17 @@ vec3 directLighting(Surface s, float sunShadow) {
 // Debug views
 // ---------------------------------------------------------------------------------------------------
 
-/* Debug views selected by frame.debug.x (returns false if none is active):
+/* Debug views selected by frame.lightingView (returns false if none is active):
  *   1: sun shadow only: white where lit, black in shadow
  *   2: white within 4 units of a point light, black elsewhere */
 bool debugView(float sunShadow, out vec4 color) {
-    if (frame.debug.x == 1.0) {
+    if (frame.lightingView == 1) {
         color = vec4(vec3(sunShadow), 1.0);
         return true;
     }
-    if (frame.debug.x == 2.0) {
+    if (frame.lightingView == 2) {
         color = vec4(0.0, 0.0, 0.0, 1.0);
-        for (int i = 0; i < frame.iparams.y; ++i) {
+        for (int i = 0; i < frame.pointLightCount; ++i) {
             if (distance(frame.pointLightPositions[i].xyz, fragPos) < 4.0) {
                 color = vec4(1.0);
                 break;
