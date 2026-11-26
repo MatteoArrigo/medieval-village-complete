@@ -19,6 +19,8 @@
  * The histogram arrives a couple of frames late (ExposureMeter): the adaptation hides it. snap() jumps to the
  * target as soon as a frame rendered after the call has been measured: on cuts (another environment, a capture
  * shot), where an adaptation from the previous view would be wrong (and the captures must be deterministic).
+ * Until then the exposure is held. Startup is such a cut: the exposure starts from start()'s value (the
+ * environment's fixed EV100) and jumps at the first measurement.
  */
 class AutoExposure {
 public:
@@ -40,18 +42,18 @@ public:
 	 * @param compensation  stops, + = brighter
 	 */
 	void update(const ExposureMeter &meter, float dt, float minEV, float maxEV, float compensation);
-	/** Jump to the target once a frame from now on has been measured */
+	/** The exposure before the first measurement (the environment's fixed EV100): called once, at startup */
+	void start(float ev100) { ev = target = ev100; }
+	/** A cut: hold the exposure, then jump to the target once a frame from now on has been measured */
 	void snap(long currentFrame) { snapFrame = currentFrame; }
 
 	float ev100() const { return ev; }
 	float targetEV100() const { return target; }
 	/** The last metered average (log2 nits) */
 	float meteredLog2() const { return metered; }
-	bool ready() const { return hasValue; }
 
 private:
 	float ev = 0.0f, target = 0.0f, metered = 0.0f;
-	bool hasValue = false;
 	long lastFrame = -1;		// the frame of the last measurement taken
-	long snapFrame = -1;		// snap at the first measurement of a frame >= this (-1: none pending)
+	long snapFrame = 0;			// jump at the first measurement of a frame >= this (-1: none pending); startup is a cut
 };

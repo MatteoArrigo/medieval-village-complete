@@ -174,6 +174,7 @@ class CGProject : public BaseProject {
         if(assets.load(this, sceneJson, techniques) != 0) fail("loading the assets");
         // The environments: their sky maps are measured (the textures' float pixels, released after) for their lights
         if(!environment.load(sceneJson["environments"], assets)) fail("loading the environments");
+        autoExposure.start(environment.defaultEV100(environment.index()));		// until the first measurement
         assets.releaseHDRImages();
         ComponentRegistry registry;
         registerStandardComponents(registry, assets);
@@ -422,6 +423,7 @@ class CGProject : public BaseProject {
 	/* Game logic and data of the frame (called every frame, before recordCommandBuffer) */
 	void updateUniformBuffer(uint32_t currentImage) {
 		// The histogram measured the last time this frame-in-flight slot was used: its fence has been waited
+		// Except for the limit cases (first frames after start or swapchain re-creation), it is always (current) frameCounter - MAX_FRAMES_IN_FLIGHT
 		if(histogramFrame[currentFrame] >= 0) meter.read(post.histogram((int)currentFrame), histogramFrame[currentFrame]);
 
 		// First: it decides whether the game or the UI gets the mouse and keyboard in this frame
@@ -476,8 +478,7 @@ class CGProject : public BaseProject {
         const DebugSettings &ds = debugPanel.settings;
         autoExposure.update(meter, deltaT, environment.autoMinEV100(), environment.autoMaxEV100(),
         					environment.autoCompensation() + ds.exposureCompensation);
-        const float ev100 = ds.autoExposure && autoExposure.ready() ? autoExposure.ev100()
-        																: ds.ev100[environment.index()] - ds.exposureCompensation;
+        const float ev100 = ds.autoExposure ? autoExposure.ev100() : ds.ev100[environment.index()] - ds.exposureCompensation;
         const float exposure = Environment::exposure(ev100);
         frameUbo.sunDirection = sun.direction();
         frameUbo.sunIlluminance = sun.color;
