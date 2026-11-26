@@ -562,10 +562,10 @@
     {"id": "sc_mossy_rock_specGloss", "texture": "assets/textures/showcase/mossy_rock_specgloss.png", "format": "D"}
   ],
   "environments": [
-    {"name": "Day", "sky": "hdr_day", "sky8bit": "day", "sun": {"fromSky": true, "azimuth": 10, "illuminance": 100000}, "ev100": 15.0},
-    {"name": "Sunset", "sky": "hdr_sunset", "sky8bit": "sunset", "sun": {"fromSky": true, "azimuth": -31, "illuminance": 3000}, "skyIlluminance": 1000, "ev100": 8.5},
-    {"name": "Night (moonlight)", "sky": "hdr_night", "sky8bit": "night", "sun": {"fromSky": true, "azimuth": -60, "illuminance": 0.25}, "ev100": -1.0},
-    {"name": "Dark night", "sky": "hdr_night2", "sky8bit": "night2", "skyIlluminance": 0.002, "ev100": 5.0, "night": true}
+    {"name": "Day", "sky": "hdr_day", "sky8bit": "day", "sun": {"fromSky": true, "azimuth": 10, "illuminance": 100000}, "ev100": 15.0, "autoExposure": {"range": [12, 17], "compensation": 0.5}},
+    {"name": "Sunset", "sky": "hdr_sunset", "sky8bit": "sunset", "sun": {"fromSky": true, "azimuth": -31, "illuminance": 3000}, "skyIlluminance": 1000, "ev100": 8.5, "autoExposure": {"range": [6, 12], "compensation": 0.5}},
+    {"name": "Night (moonlight)", "sky": "hdr_night", "sky8bit": "night", "sun": {"fromSky": true, "azimuth": -60, "illuminance": 0.25}, "ev100": -1.0, "autoExposure": {"range": [-4, 3], "compensation": -1}},
+    {"name": "Dark night", "sky": "hdr_night2", "sky8bit": "night2", "skyIlluminance": 0.002, "ev100": 5.0, "autoExposure": {"range": [-2, 8], "compensation": -1.5}, "night": true}
   ],
   "materials": [
     {"id": "CharPBR:player_d", "technique": "CharPBR", "textures": {"albedo": "player_d", "normal": "player_n", "specGloss": "player_s"}, "params": {"diffuseFactor": [0.5, 0.5, 0.5], "specularFactor": [0.5, 0.5, 0.5], "glossinessFactor": 0.0759, "aoFactor": 0.6}},

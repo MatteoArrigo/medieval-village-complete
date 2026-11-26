@@ -9,6 +9,7 @@ class PlayerSystem;
 class FootIK;
 class Environment;
 class ExposureMeter;
+class AutoExposure;
 class Renderer;
 class Hud;
 
@@ -22,7 +23,8 @@ struct DebugSettings {
 	bool hdrSky = true;				// the HDR sky maps (radiance); off: their 8-bit versions (comparisons)
 	bool emissive = true;			// emissive materials (statue, lantern glass)
 	// Exposure (pre-exposure, see main.cpp) and tone mapping (PostProcess::ToneMapping)
-	std::vector<float> ev100;			// the camera's EV100, one per environment (from their defaults)
+	bool autoExposure = true;			// the EV100 adapted to the metered luminance (AutoExposure); off: ev100 below
+	std::vector<float> ev100;			// the camera's fixed EV100, one per environment (from their defaults)
 	float exposureCompensation = 0.0f;	// stops, brighter when positive (capture variants: "one stop brighter" on any shot)
 	int toneMapper = 6;					// PostProcess::ToneMapper (AgX)
 	int toneMapMode = 0;				// PostProcess::ToneMapMode
@@ -63,6 +65,7 @@ public:
 		Environment *environment;
 		const ExposureMeter *meter;			// the luminance histogram of a recent frame
 		const float *exposure;				// the exposure multiplier of the current frame
+		AutoExposure *autoExposure;
 		const Renderer *renderer;
 		Hud *hud;
 		std::function<void(int)> setEnvironment;	// selects the i-th environment

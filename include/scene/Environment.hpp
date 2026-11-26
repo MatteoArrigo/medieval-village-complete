@@ -61,6 +61,10 @@ public:
 	int count() const { return (int)envs.size(); }
 	const std::string &name(int i) const { return envs[i].name; }
 	float defaultEV100(int i) const { return envs[i].ev100; }
+	/** Automatic exposure in the current environment: the EV100 range it may choose, and its compensation (stops) */
+	float autoMinEV100() const { return envs[current].autoMinEV; }
+	float autoMaxEV100() const { return envs[current].autoMaxEV; }
+	float autoCompensation() const { return envs[current].autoCompensation; }
 
 	/** The exposure multiplier of a camera exposure EV100: 1 / (1.2 * 2^EV100), i.e. the luminance that
 	 *  saturates the sensor (ISO 12232, Lagarde and de Rousiers 2014) becomes 1 */
@@ -98,6 +102,7 @@ private:
 		float skyScale = 1.0f, skyYawDeg = 0.0f;
 		glm::vec3 ambient{0.0f};
 		float ev100 = 0.0f;
+		float autoMinEV = 0.0f, autoMaxEV = 0.0f, autoCompensation = 0.0f;
 		float sunOutsideSky = 0.0f;
 		bool night = false;
 		SkyMeasurement measurement;

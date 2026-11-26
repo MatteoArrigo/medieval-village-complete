@@ -31,6 +31,7 @@
 #include "render/DebugLines.hpp"
 #include "render/PostProcess.hpp"
 #include "render/ExposureMeter.hpp"
+#include "render/AutoExposure.hpp"
 #include "ui/ImGuiLayer.hpp"
 #include "ui/DebugPanel.hpp"
 #include "ui/PlacementTool.hpp"
@@ -82,6 +83,7 @@ class CGProject : public BaseProject {
 	PostProcess post;				// pass 1: scene (HDR), pass 2: final (display + overlays)
 	ExposureMeter meter;			// the luminance histogram of the rendered frames, read back
 	long histogramFrame[MAX_FRAMES_IN_FLIGHT] = {-1, -1};	// the frame measured in each frame-in-flight slot
+	AutoExposure autoExposure;		// the camera's EV100 adapted to the metered luminance
 	Hud hud;						// text on screen
 	DebugLines debugLines;			// frustum lines of the debug tools
 	ImGuiLayer imgui;				// Dear ImGui (drawn last in the final pass)
@@ -227,6 +229,7 @@ class CGProject : public BaseProject {
 			.environment = &environment,
 			.meter    = &meter,
 			.exposure = &frameUbo.exposure,
+			.autoExposure = &autoExposure,
 			.renderer = &renderer,
 			.hud      = &hud,
 			.setEnvironment = [this](int i) { setEnvironment(i); },
@@ -311,6 +314,9 @@ class CGProject : public BaseProject {
 		capture.addSetting("dither", {
 			[this]() { return Capture::json(debugPanel.settings.dither); },
 			[this](const Capture::json &v) { debugPanel.settings.dither = v.get<bool>(); }});
+		capture.addSetting("autoExposure", {
+			[this]() { return Capture::json(debugPanel.settings.autoExposure); },
+			[this](const Capture::json &v) { debugPanel.settings.autoExposure = v.get<bool>(); }});
 		capture.addSetting("exposureEV", {
 			[this]() { return Capture::json(debugPanel.settings.exposureCompensation); },
 			[this](const Capture::json &v) { debugPanel.settings.exposureCompensation = v.get<float>(); }});
@@ -329,6 +335,9 @@ class CGProject : public BaseProject {
 	/* Selects an environment; the "nightAuto" lights (torches, lanterns) follow the transitions between day and night */
 	void setEnvironment(int i) {
 		environment.select(i);
+		// A cut (another time of day, or a capture item, which always selects its environment): the exposure jumps to
+		// the new view's instead of adapting from the previous one
+		autoExposure.snap((long)frameCounter);
 		if(environment.isNight() != night) {
 			night = environment.isNight();
 			lights.setNight(world, night);
@@ -456,7 +465,13 @@ class CGProject : public BaseProject {
         /* The camera's exposure: EV100 of the environment, minus the capture's compensation in stops. The frame's light
          * values are physical; the shaders apply the exposure when they write their result (toTarget in common.glsl:
          * pre-exposure, so that the half-float target holds values around 1). The final pass only tone maps */
-        const float exposure = Environment::exposure(debugPanel.settings.ev100[environment.index()] - debugPanel.settings.exposureCompensation);
+        // Automatic: adapted to the metered luminance, within the environment's range; fixed: the environment's EV100
+        const DebugSettings &ds = debugPanel.settings;
+        autoExposure.update(meter, deltaT, environment.autoMinEV100(), environment.autoMaxEV100(),
+        					environment.autoCompensation() + ds.exposureCompensation);
+        const float ev100 = ds.autoExposure && autoExposure.ready() ? autoExposure.ev100()
+        																: ds.ev100[environment.index()] - ds.exposureCompensation;
+        const float exposure = Environment::exposure(ev100);
         frameUbo.sunDirection = sun.direction();
         frameUbo.sunIlluminance = sun.color;
         frameUbo.exposure = exposure;

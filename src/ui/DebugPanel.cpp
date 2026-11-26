@@ -12,6 +12,7 @@
 #include "Hud.hpp"
 #include "render/PostProcess.hpp"
 #include "render/ExposureMeter.hpp"
+#include "render/AutoExposure.hpp"
 #include <cmath>
 #include "Character.hpp"
 #include "systems/PlayerSystem.hpp"
@@ -220,13 +221,30 @@ void DebugPanel::toneMappingSection() {
 	if(!ImGui::CollapsingHeader("Tone mapping", ImGuiTreeNodeFlags_DefaultOpen)) return;
 
 	const int env = ctx.environment->index();
-	if(env >= 0 && env < (int)settings.ev100.size()) {
+	AutoExposure &ae = *ctx.autoExposure;
+	ImGui::Checkbox("Automatic exposure", &settings.autoExposure);
+	helpMarker("The camera's EV100 follows the image: the average luminance of the pixels between two percentiles\n"
+			   "of the histogram (the band) is exposed at the mid-tones, within the environment's range, and the\n"
+			   "exposure adapts over time (faster towards brighter scenes). Off: the fixed EV100 below.");
+	if(settings.autoExposure) {
+		ImGui::Text("EV100 %.2f  (target %.2f, range %.1f .. %.1f)", ae.ev100(), ae.targetEV100(),
+					ctx.environment->autoMinEV100(), ctx.environment->autoMaxEV100());
+		float band[2] = {ae.settings.lowPercentile * 100.0f, ae.settings.highPercentile * 100.0f};
+		if(ImGui::SliderFloat2("Metered band (%)", band, 0.0f, 100.0f, "%.0f")) {
+			ae.settings.lowPercentile = std::min(band[0], band[1] - 1.0f) / 100.0f;
+			ae.settings.highPercentile = std::max(band[1], band[0] + 1.0f) / 100.0f;
+		}
+		ImGui::SliderFloat("Adaptation to brighter (1/s)", &ae.settings.speedBrighter, 0.1f, 10.0f, "%.1f");
+		ImGui::SliderFloat("Adaptation to darker (1/s)", &ae.settings.speedDarker, 0.1f, 10.0f, "%.1f");
+	} else if(env >= 0 && env < (int)settings.ev100.size()) {
 		ImGui::SliderFloat("Exposure (EV100)", &settings.ev100[env], -12.0f, 18.0f, "%.1f");
 		helpMarker("The camera's exposure value at ISO 100, as on a light meter: HIGHER = DARKER image.\n"
-				   "Sunny day ~15, sunset ~9, a lit room ~7, moonlight ~-3. The lights, the sky and the emission are\n"
-				   "multiplied by 1 / (1.2 * 2^EV100) before shading (pre-exposure).\n"
+				   "Sunny day ~15, sunset ~9, a lit room ~7, moonlight ~-3. The shaders multiply their result by\n"
+				   "1 / (1.2 * 2^EV100) when they write it (pre-exposure).\n"
 				   "Each environment keeps its own value (this one: the current one). Ctrl+click to type a value.");
 	}
+	ImGui::SliderFloat("Exposure compensation (EV)", &settings.exposureCompensation, -4.0f, 4.0f, "%+.1f");
+	helpMarker("Stops added to the exposure: +1 = twice as bright. Applies to both modes.");
 
 	histogramPlot();
 
@@ -300,13 +318,21 @@ void DebugPanel::histogramPlot() {
 	ImGui::TextUnformatted("Luminance histogram");
 	helpMarker("The pixels of the image by their luminance (log2 of nits, from 6e-5 to 6.7e7: 40 stops),\n"
 			   "measured on the GPU and read back a couple of frames later. Square-root scale.\n"
-			   "White line: the luminance the current exposure shows as middle grey (0.18).");
+			   "White line: the luminance the current exposure shows as middle grey (0.18).\n"
+			   "Automatic exposure: the metered band (blue) and its average (yellow).");
 	ImGui::PlotHistogram("##luminance", values, ExposureMeter::BINS, 0, nullptr, 0.0f, peak, ImVec2(-1.0f, 70.0f));
 	const ImVec2 lo = ImGui::GetItemRectMin(), hi = ImGui::GetItemRectMax();
 	auto xOf = [&](float log2L) {
 		return lo.x + (hi.x - lo.x) * std::clamp(ExposureMeter::log2ToBin(log2L) / ExposureMeter::BINS, 0.0f, 1.0f);
 	};
 	ImDrawList *dl = ImGui::GetWindowDrawList();
+	if(settings.autoExposure) {
+		// The metered band (between the two percentiles) and its average
+		const AutoExposure &ae = *ctx.autoExposure;
+		const float a = xOf(m.percentile(ae.settings.lowPercentile)), b = xOf(m.percentile(ae.settings.highPercentile));
+		dl->AddRectFilled(ImVec2(a, lo.y), ImVec2(b, hi.y), IM_COL32(80, 160, 255, 60));
+		dl->AddLine(ImVec2(xOf(ae.meteredLog2()), lo.y), ImVec2(xOf(ae.meteredLog2()), hi.y), IM_COL32(255, 210, 60, 230), 2.0f);
+	}
 	const float midGrey = std::log2(0.18f / *ctx.exposure);		// the luminance shown as 0.18
 	dl->AddLine(ImVec2(xOf(midGrey), lo.y), ImVec2(xOf(midGrey), hi.y), IM_COL32(255, 255, 255, 220), 2.0f);
 	ImGui::TextDisabled("middle grey at %.3g nits", std::exp2(midGrey));

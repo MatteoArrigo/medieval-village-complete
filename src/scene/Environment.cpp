@@ -38,7 +38,7 @@ bool Environment::load(const nlohmann::json &list, const AssetLibrary &assets) {
 		Entry e;
 		e.name = j.value("name", "environment " + std::to_string(envs.size()));
 		const std::string what = "environment " + e.name;
-		if(!onlyKeys(j, {"name", "sky", "sky8bit", "sun", "skyIlluminance", "ev100", "night"}, what)) return false;
+		if(!onlyKeys(j, {"name", "sky", "sky8bit", "sun", "skyIlluminance", "ev100", "autoExposure", "night"}, what)) return false;
 
 		// The sky maps
 		const std::string skyId = j.value("sky", "");
@@ -87,6 +87,17 @@ bool Environment::load(const nlohmann::json &list, const AssetLibrary &assets) {
 		// Ambient: the sky's illuminance on the ground (the shaders reflect albedo * occlusion * E_sky / pi)
 		e.ambient = m.skyIlluminance * e.skyScale;
 		e.ev100 = j.value("ev100", 0.0f);
+		// Automatic exposure: the range of EV100 it may choose (default: 4 stops around the fixed exposure) and a
+		// compensation in stops (+ = brighter)
+		const nlohmann::json aj = j.value("autoExposure", nlohmann::json::object());
+		if(!onlyKeys(aj, {"range", "compensation"}, what + " autoExposure")) return false;
+		e.autoMinEV = aj.contains("range") ? aj["range"][0].get<float>() : e.ev100 - 4.0f;
+		e.autoMaxEV = aj.contains("range") ? aj["range"][1].get<float>() : e.ev100 + 4.0f;
+		e.autoCompensation = aj.value("compensation", 0.0f);
+		if(e.autoMinEV > e.autoMaxEV) {
+			std::cout << what << ": autoExposure range [" << e.autoMinEV << ", " << e.autoMaxEV << "] is empty\n";
+			return false;
+		}
 		e.night = j.value("night", false);
 		envs.push_back(e);
 	}
