@@ -31,6 +31,7 @@ void main() {
         float shadow = shadowFactor(shadowMap, fragPosLightSpace, 1, 1);
         Surface s;
         s.N = normalize(fragNorm);
+        s.Ng = s.N;
         s.V = normalize(frame.eyePos - fragPos);
         s.diffuse = COLD_ALBEDO;
         s.F0 = vec3(0.04);              // a dielectric

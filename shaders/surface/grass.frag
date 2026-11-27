@@ -32,8 +32,11 @@ void main() {
 
     Surface s;
     s.N = normalize(tangentFrame() * decodeNormal(texture(normalMap, fragUV)));
-    if (!gl_FrontFacing)
+    s.Ng = normalize(fragNorm);
+    if (!gl_FrontFacing) {
         s.N = -s.N;
+        s.Ng = -s.Ng;
+    }
     s.V = normalize(frame.eyePos - fragPos);
     s.diffuse = albedo.rgb;
     s.F0 = vec3(SPECULAR);

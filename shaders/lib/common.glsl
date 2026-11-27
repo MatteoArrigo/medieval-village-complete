@@ -48,7 +48,7 @@ layout(set = 0, binding = 0) uniform FrameUBO {
     float shadowDistance;   // radius around it where the shadows are guaranteed
     int environment;        // index of the current environment (its sky maps)
     int pointLightCount;
-    int lightingView;       // lighting debug view: 0 off, 1 sun shadow, 2 point-light range, 3-8 material, 9-11 sky light / furnace only (lighting.glsl)
+    int lightingView;       // lighting debug view: 0 off, 1 sun shadow, 2 point-light range, 3-8 material, 9-12 sky light / furnace / spec. occlusion only (lighting.glsl)
     int hdrSky;             // 1: the HDR sky; 0: the same sky clipped and quantized as an 8-bit image (comparisons)
     float emission;         // 1: emissive materials on, 0: off (comparisons)
     float sunOutsideSky;    // share of the sun light that the sky map does not contain (Environment::sunOutsideSky)
@@ -60,7 +60,7 @@ layout(set = 0, binding = 0) uniform FrameUBO {
     float specularLevels;   // the prefiltered cube maps' last level: lod = roughness * specularLevels
     float skyLod;           // debug: >= 0 draws the sky from that level of the prefiltered cube map (sky.frag)
     int multiScatter;       // 1: the GGX lobe's multiple scattering compensated (energyCompensation in lighting.glsl)
-    float pad3;
+    int specOcclusion;      // 1: the specular IBL attenuated by the specular and horizon occlusion (specularOcclusion)
 } frame;
 
 struct ObjectData {

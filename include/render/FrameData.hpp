@@ -73,7 +73,7 @@ struct FrameUBO {
 	float shadowDistance;					// radius around it where the shadows are guaranteed
 	alignas(16) int environment;			// index of the current environment (its sky maps)
 	int pointLightCount;
-	int lightingView;						// lighting debug view: 0 off, 1 sun shadow, 2 point-light range, 3-8 material, 9-11 sky light / furnace only (lighting.glsl)
+	int lightingView;						// lighting debug view: 0 off, 1 sun shadow, 2 point-light range, 3-8 material, 9-12 sky light / furnace / spec. occlusion only (lighting.glsl)
 	int hdrSky;								// 1: the HDR sky; 0: the same sky clipped and quantized as an 8-bit image (comparisons)
 	alignas(16) float emission;				// 1: emissive materials on, 0: off (comparisons)
 	float sunOutsideSky;					// share of the sun light that the sky map does not contain
@@ -85,7 +85,7 @@ struct FrameUBO {
 	alignas(16) float specularLevels;		// the prefiltered cube maps' last level (SkyIBL::LEVELS - 1): lod = roughness * this
 	float skyLod;							// debug: >= 0 draws the sky from that level of the prefiltered cube map
 	int multiScatter;						// 1: the GGX lobe's multiple scattering compensated (Turquin for the lights, Fdez-Aguera for the IBL)
-	float pad3;
+	int specOcclusion;						// 1: the specular IBL attenuated by the specular and horizon occlusion
 };
 // The std140 offsets of the GLSL block (shaders/lib/common.glsl): a mismatch would silently shift every field
 static_assert(offsetof(FrameUBO, sunDirection) == 192 && offsetof(FrameUBO, time) == 204, "FrameUBO layout");

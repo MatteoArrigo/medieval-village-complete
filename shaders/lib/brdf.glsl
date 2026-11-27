@@ -16,6 +16,8 @@
 
 struct Surface {
     vec3 N;             // shading normal (world space, unit length)
+    vec3 Ng;            // geometric normal: the interpolated vertex normal (unit, on the same side as N), for the
+                        // horizon occlusion of the reflections (lighting.glsl)
     vec3 V;             // direction towards the eye (unit length)
     vec3 diffuse;       // diffuse albedo (linear)
     vec3 F0;            // specular color: the reflectance at normal incidence (linear)

@@ -339,6 +339,9 @@ class CGProject : public BaseProject {
 		capture.addSetting("ibl", {
 			[this]() { return Capture::json(debugPanel.settings.ibl); },
 			[this](const Capture::json &v) { debugPanel.settings.ibl = v.get<int>(); }});
+		capture.addSetting("specOcclusion", {
+			[this]() { return Capture::json(debugPanel.settings.specOcclusion); },
+			[this](const Capture::json &v) { debugPanel.settings.specOcclusion = v.get<bool>(); }});
 		capture.addSetting("multiScatter", {
 			[this]() { return Capture::json(debugPanel.settings.multiScatter); },
 			[this](const Capture::json &v) { debugPanel.settings.multiScatter = v.get<bool>(); }});
@@ -577,6 +580,7 @@ class CGProject : public BaseProject {
         	skyIBL.rebake(environment, debugPanel.settings.iblSyntheticGround);
         frameUbo.specularLevels = (float)(SkyIBL::LEVELS - 1);
         frameUbo.multiScatter = debugPanel.settings.multiScatter ? 1 : 0;
+        frameUbo.specOcclusion = debugPanel.settings.specOcclusion ? 1 : 0;
         frameUbo.skyLod = debugPanel.settings.skyLod;
         {
         	const SH9 &E = environment.irradiance(debugPanel.settings.iblSyntheticGround);

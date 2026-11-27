@@ -59,6 +59,7 @@ void main() {
 
     Surface s;
     s.N = normalize(tangentFrame() * normalTS);
+    s.Ng = normalize(fragNorm);
     s.V = normalize(frame.eyePos - fragPos);
     s.diffuse = albedo.rgb * DIFFUSE_FACTOR;
     s.F0 = specGloss.rgb * SPECULAR_FACTOR;

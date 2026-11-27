@@ -112,8 +112,27 @@ vec2 dfgTerms(float NdotV, float roughness) {
     return texture(dfgLut, vec2(NdotV, roughness)).rg;
 }
 
+/* How much of the sky the specular lobe sees (docs/improvements/02.ibl-pbr/06-occlusion-and-local-probes.md 6.3, 4.8):
+ *  - specular occlusion (Lagarde and de Rousiers 2014): the AO is the visible share of the cosine-weighted hemisphere;
+ *    a lobe narrower than that, looking out of the crevice (N.V large), sees more of the sky, a wide one about the AO:
+ *    s = saturate((N.V + ao)^(2^(-16 alpha - 1)) - 1 + ao), alpha = roughness^2
+ *  - horizon occlusion (Russell 2015, as in Filament): a normal map can bend the reflected direction R below the
+ *    geometric surface, into the object, where the cube map would still return the sky (bright rims on the lower
+ *    side of bumps): h = saturate(1 + 1.1 R.Ng)^2
+ * Both are 1 with frame.specOcclusion = 0 */
+float specularOcclusion(Surface s, float ao) {
+    if (frame.specOcclusion == 0)
+        return 1.0;
+    float NdotV = max(dot(s.N, s.V), 0.0);
+    float r = max(s.roughness, MIN_ROUGHNESS);
+    float so = clamp(pow(NdotV + ao, exp2(-16.0 * r * r - 1.0)) - 1.0 + ao, 0.0, 1.0);
+    float h = clamp(1.0 + 1.1 * dot(reflect(-s.V, s.N), s.Ng), 0.0, 1.0);
+    return so * h * h;
+}
+
 /* The light of the sky reflected towards the eye, through the whole BRDF (docs/improvements/02.ibl-pbr/04-specular-ibl.md):
- *   specular: the split sum (Karis 2013), E_s * L_prefiltered(R, r) with E_s = F0 A + B, R the reflected view
+ *   specular: the split sum (Karis 2013), E_s * L_prefiltered(R, r) with E_s = F0 A + B, R the reflected view,
+ *             times the specular occlusion
  *   diffuse:  albedo * (1 - E_s) * occlusion * E(N) / pi: the light the specular lobe did not reflect
  * frame.ibl < 2: the diffuse term alone, as before the specular IBL (comparisons) */
 vec3 skyLighting(Surface s, float occlusion, bool furnace) {
@@ -126,7 +145,7 @@ vec3 skyLighting(Surface s, float occlusion, bool furnace) {
     // The white furnace (debug view 11): a uniform environment of radiance 1, whose irradiance is pi
     vec3 Lpref = furnace ? vec3(1.0) : prefilteredRadiance(reflect(-s.V, s.N), r);
     vec3 E = furnace ? vec3(PI) : skyIrradiance(s.N);
-    vec3 specular = Es * Lpref;
+    vec3 specular = Es * Lpref * (furnace ? 1.0 : specularOcclusion(s, occlusion));
     if (frame.multiScatter == 0)
         return s.diffuse * (1.0 - Es) * occlusion * E / PI + specular;
     /* Multiple scattering (Fdez-Aguera 2019, file 4.6): the white lobe reflects E_ss = A + B once, and the light it
@@ -192,6 +211,7 @@ vec3 displayValue(vec3 v) {
  *      others it is exposed and tone mapped like the image)
  *  10: the sky's reflections only: the specular IBL of the surface (in shadeSurface, exposed and tone mapped)
  *  11: the white furnace test (in shadeSurface): a white metal of the surface's roughness in a uniform environment
+ *  12: the specular occlusion (in shadeSurface): the share of the reflection the specular and horizon occlusion keep
  *   8: validation (docs/improvements/02.ibl-pbr/02-materials.md, 2.6): what no real material has. Magenta: F0 between
  *      0.08 and 0.5 (neither a dielectric nor a metal); yellow: a metal (F0 >= 0.5) with a diffuse color; red:
  *      diffuse albedo above 0.9; blue: below 0.03 (the dielectrics); grey: plausible (the albedo's luminance) */
@@ -255,6 +275,11 @@ vec4 shadeSurface(Surface s, float occlusion, float sunShadow, vec3 emission) {
         m.diffuse = vec3(0.0);
         m.F0 = vec3(1.0);
         return vec4(displayValue(skyLighting(m, 1.0, true)), 1.0);
+    }
+    if (frame.lightingView == 12) {
+        // The specular occlusion (the value: white = the reflection sees the whole sky)
+        Surface m = s;
+        return vec4(displayValue(vec3(frame.specOcclusion == 0 ? 1.0 : specularOcclusion(m, occlusion))), 1.0);
     }
     return vec4(toTarget(emission + skyLighting(s, occlusion, false) + directLighting(s, sunShadow)), 1.0);
 }

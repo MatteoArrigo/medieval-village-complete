@@ -240,6 +240,11 @@ void DebugPanel::lightingSection() {
 			   "given back: the lights' lobe scaled by 1 + F0 (1 / E_ss - 1) (Turquin 2019), the sky's by the\n"
 			   "multiple-scattering term of Fdez-Aguera 2019. Check it with the furnace view: rough white metal\n"
 			   "spheres turn grey without it, white with it.");
+	ImGui::Checkbox("specular occlusion", &settings.specOcclusion);
+	helpMarker("The sky's reflection attenuated where the surface cannot see the sky (shaders/lib/lighting.glsl,\n"
+			   "specularOcclusion): from the AO map, the view angle and the roughness (Lagarde 2014), and where the\n"
+			   "normal map bends the reflection below the surface (horizon occlusion). Without it, crevices of\n"
+			   "metals and the lower side of bumps show thin bright rims of sky. View: \"spec. occlusion\".");
 	ImGui::TextUnformatted("Material view");
 	ImGui::RadioButton("diffuse", &settings.lightingView, 3);
 	ImGui::SameLine();
@@ -258,6 +263,8 @@ void DebugPanel::lightingSection() {
 	ImGui::RadioButton("sky reflections", &settings.lightingView, 10);
 	ImGui::SameLine();
 	ImGui::RadioButton("furnace", &settings.lightingView, 11);
+	ImGui::SameLine();
+	ImGui::RadioButton("spec. occlusion", &settings.lightingView, 12);
 	helpMarker("What the BRDF receives, decoded from each material's textures and factors, shown as it is\n"
 			   "(no exposure, no tone mapping).\n"
 			   "diffuse: the diffuse albedo, as the texture looks.\n"
@@ -270,7 +277,8 @@ void DebugPanel::lightingSection() {
 			   "tone mapped like the image: the shape of the ambient light.\n"
 			   "sky reflections: only the sky's specular reflection (the split sum), exposed and tone mapped.\n"
 			   "furnace: every surface a white metal (F0 = 1, its own roughness) in a uniform white environment:\n"
-			   "white where the BRDF conserves energy, grey where it loses some (the value: code 255 = 1).");
+			   "white where the BRDF conserves energy, grey where it loses some (the value: code 255 = 1).\n"
+			   "spec. occlusion: the share of the sky's reflection kept by the specular and horizon occlusion.");
 	ImGui::Checkbox("material test spheres", &settings.materialTest);
 	helpMarker("A grid of spheres by the archery field (x 45..49, z -94.5..-97.5): roughness 0 to 1 from left\n"
 			   "to right; rows from the front: dielectric grey (albedo 0.5), iron, gold, and dielectric albedos\n"
