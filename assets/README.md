@@ -20,16 +20,16 @@ They come from Poly Haven, Sketchfab and Kenney, converted offline for this engi
 - the statue's plinth and the armor stand are simple generated boxes;
 - the festival yard's ground is levelled (`models/Terrain.gltf`): a 1 m grid mesh, `terrain_yard_floor`, flat inside the yard and blending into the original terrain at the walls and at the village's rampart, with the original surfaces moved below it (the yard's instance of the far terrain uses its own copy of that mesh, `terrain_far_yard`). Every object stands on it by its real mesh: none floats, none is sunk.
 
-## How the original characters' textures were converted
+## How the characters were made
 
-The paladin, the knight and the two guards came with pre-PBR textures: a diffuse map with shading painted in and a greyscale "specular intensity" map, with no glossiness (their materials compensated with factors: diffuse × 0.5, glossiness 0.017–0.076). `script/assets/char_pbr.py` turned them, once, into the engine's specular-glossiness inputs (`*_albedo.png`, `*_sg.png` next to the originals), so the materials need no factors:
-- metal or not, per UV island of the mesh: a draft score (bright specular map on a grey or gold-colored diffuse) averaged over each island, with a few islands fixed by hand (the eyes, the paladin's breastplate);
-- metals: F0 from the diffuse luminance, scaled so the metal's mean is iron's (0.56), neutral except on the gold trim; glossiness 0.45–0.85 from the specular map; 45% of their color kept as diffuse, like the showcase metals' `metalAlbedo` (until environment reflections);
-- the rest: the diffuse map as albedo (limited to 0.03–0.9), F0 0.04, glossiness 0.15–0.5 from the specular map.
+The player (Paladin), the guards (Viking), the knights (Dark Knight) and the two women of the feast are Sketchfab and Fab downloads re-rigged with Mixamo's auto-rigger, with the animation clips of the village's original characters:
+- `script/assets/mixamo_prep.py` (Blender): the downloaded rig removed (rest pose kept), weapons and transparent eye films dropped, one mesh in metres, feet at the origin; exported as an FBX for Mixamo;
+- Mixamo: auto-rigged (markers on chin, wrists, elbows, knees, groin), downloaded with skin, in T-pose;
+- `script/assets/mixamo_post.py` (Blender): the faces' materials back (Mixamo keeps only the slots), the skin weights fixed where the auto-rigger failed (the Dark Knight's robe follows the hips and swings with the thighs instead of tearing between the legs; the Viking's trousers, greaves and tassets take the weights of the leg skin under them), the original PBR materials rebuilt, at most 4 weights per vertex; exported as glTF;
+- `script/assets/retarget.py`: the clips of the original characters (`assets/models/Characters/`: walking, running, jumping, breathing idle; the guards' idles, salute, crying, fighting; the knight's idle and talking; the peasant girl's standing idle and talking for the women) copied onto the new skeletons by bone name;
+- `import.mjs` (mode `animated`, `keepNodeNames` for the CharacterSystem's `mixamorig:` joints), then `script/assets/characters_scene.py`: one glTF per clip for the characters of the CharacterSystem (`<id>__<clip>.gltf`, sharing the `.bin`), and the scene entries.
 
-The painted shading stays in the albedo: it cannot be separated from the color automatically.
-
-Big binaries (`.png`, `.jpg`, `.bin`, `.hdr`) are stored with Git LFS (see `.gitattributes`).
+Their hair, beards and cut-out cloth use `CharPBRTwoSided` (skinned, both faces drawn).
 
 ## Credits
 
@@ -58,6 +58,7 @@ Big binaries (`.png`, `.jpg`, `.bin`, `.hdr`) are stored with Git LFS (see `.git
 | Cheese Wedge | Meerschaum Digital (https://sketchfab.com/meerschaumdigital) | CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/) | https://sketchfab.com/3d-models/cheese-wedge-90952b6638624b9188b18ad286a3a5de |
 | Coast Sand Rocks 02 | Poly Haven | CC0 | https://polyhaven.com/a/coast_sand_rocks_02 |
 | Dandelion 01 | Poly Haven | CC0 | https://polyhaven.com/a/dandelion_01 |
+| Dark Knight | Nick Scott (https://sketchfab.com/Nickjjscott) | CC-BY-NC-4.0 (http://creativecommons.org/licenses/by-nc/4.0/) | https://sketchfab.com/3d-models/dark-knight-e2208bdc46304f6faa18728778986f35 |
 | Dry Branches Medium 01 | Poly Haven | CC0 | https://polyhaven.com/a/dry_branches_medium_01 |
 | Dry Firewood | DigitalSouls (https://sketchfab.com/DigitalSouls) | CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/) | https://sketchfab.com/3d-models/dry-firewood-01edee22484048ff94c64e404e20771b |
 | Dry River Pebbles | Poly Haven | CC0 | https://polyhaven.com/a/dry_river_pebbles |
@@ -79,6 +80,7 @@ Big binaries (`.png`, `.jpg`, `.bin`, `.hdr`) are stored with Git LFS (see `.git
 | Ornate Medieval Dagger | Poly Haven | CC0 | https://polyhaven.com/a/ornate_medieval_dagger |
 | Ornate Medieval Mace | Poly Haven | CC0 | https://polyhaven.com/a/ornate_medieval_mace |
 | Ornate War Hammer | Poly Haven | CC0 | https://polyhaven.com/a/ornate_war_hammer |
+| Paladin | DJMaesen (https://sketchfab.com/bumstrum) | CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/) | https://sketchfab.com/3d-models/paladin-4f1c320f2cec49dc9bf38c6aad2d8ea9 |
 | Patterned Cobblestone 02 | Poly Haven | CC0 | https://polyhaven.com/a/patterned_cobblestone_02 |
 | Pine Tree | evolveduk (https://sketchfab.com/evolveduk) | CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/) | https://sketchfab.com/3d-models/pine-tree-d45218a3fab349e5b1de040f29e7b6f9 |
 | Realistic Blacksmith Anvil | olahamieholahamieholahamieh (https://sketchfab.com/olahamieholahamieholahamieh) | CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/) | https://sketchfab.com/3d-models/realistic-blacksmith-anvil-9cc130d3ac6f43809d119ceb6b1227c0 |
@@ -88,6 +90,7 @@ Big binaries (`.png`, `.jpg`, `.bin`, `.hdr`) are stored with Git LFS (see `.git
 | Spinning Wheel 01 | Poly Haven | CC0 | https://polyhaven.com/a/spinning_wheel_01 |
 | Stone Fire Pit | Poly Haven | CC0 | https://polyhaven.com/a/stone_fire_pit |
 | Sweet Potato | Poly Haven | CC0 | https://polyhaven.com/a/sweet_potato |
+| Viking Character - Fully Rigged - Game Ready | alihsm (https://sketchfab.com/alihsm) | CC-BY-NC-4.0 (http://creativecommons.org/licenses/by-nc/4.0/) | https://sketchfab.com/3d-models/viking-character-fully-rigged-game-ready-df7d95c63c1a4e12811189d13c215a4b |
 | Viking Lantern | RafaelB (https://sketchfab.com/RafaelB) | CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/) | https://sketchfab.com/3d-models/viking-lantern-66bc526659434ad891b61167feb4d5a4 |
 | Water Lily Flower on Green Lily Pad | emaanrazarizvi (https://sketchfab.com/emaanrazarizvi) | CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/) | https://sketchfab.com/3d-models/water-lily-flower-on-green-lily-pad-88d29ec7bbd34e6f9e9288ab5b4e514f |
 | Wicker Basket 01 | Poly Haven | CC0 | https://polyhaven.com/a/wicker_basket_01 |
@@ -117,8 +120,9 @@ Their license (Sketchfab Standard) does not allow redistributing them. Download 
 | Asset | Author | License | Source |
 |---|---|---|---|
 | Female Armor Model | Alixyz (https://sketchfab.com/ali_kh23) | SKETCHFAB Standard (https://sketchfab.com/licenses) | https://sketchfab.com/3d-models/female-armor-model-8bb9b4b888c34ab9966ba099d6745192 |
+| Free Medieval Assassin Girl | Dimentrius3dArtist | Fab Standard License (no redistribution of the raw asset) | https://www.fab.com/listings/2986b290-90ed-4a0e-a891-cacf442033f9 |
+| Medieval Woman | Trident.AI (https://sketchfab.com/Trident.AI) | SKETCHFAB Standard (https://sketchfab.com/licenses) | https://sketchfab.com/3d-models/medieval-woman-401245e6825547c89adc71ae41ad8a39 |
 | Nordic helmet | Mysanthrope (https://sketchfab.com/Mysanthrope) | SKETCHFAB Standard (https://sketchfab.com/licenses) | https://sketchfab.com/3d-models/nordic-helmet-3bbd3c5727f44280930829e3debf6303 |
 | Medieval Civilian 3 | Leonardo Carvalho (https://sketchfab.com/livrosparacriancas) | SKETCHFAB Standard (https://sketchfab.com/licenses) | https://sketchfab.com/3d-models/medieval-civilian-3-d99ca22f06134e8dab28fdfa75d87f31 |
 | Historic Miscellaneous Drum Mixed Old 05 | Quixel Megascans | Fab Standard License | https://www.fab.com (Megascans) |
 | Ground Cover Foliage Showcase | (see the Fab listing) | Fab Standard License | https://www.fab.com |
-| Peasant Girl | Adobe Mixamo | Mixamo (royalty-free use, no redistribution of the raw asset) | https://www.mixamo.com |

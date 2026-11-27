@@ -1,0 +1,118 @@
+{
+ "id": "paladin",
+ "kind": "animated",
+ "credit": {
+  "title": "Paladin",
+  "source": "https://sketchfab.com/3d-models/paladin-4f1c320f2cec49dc9bf38c6aad2d8ea9",
+  "author": "DJMaesen (https://sketchfab.com/bumstrum)",
+  "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)"
+ },
+ "local": false,
+ "objects": [
+  {
+   "name": "paladin",
+   "offset": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    0.014,
+    0.005,
+    0.02
+   ],
+   "models": [
+    "sc_paladin_paladin-00",
+    "sc_paladin_paladin-01"
+   ],
+   "triangles": 15398
+  }
+ ],
+ "clips": [
+  "walking",
+  "breathing_idle",
+  "running",
+  "jumping"
+ ],
+ "assetfile": {
+  "id": "sc_paladin",
+  "file": "assets/models/showcase/paladin/paladin.gltf",
+  "format": "GLTF"
+ },
+ "textures": [
+  {
+   "id": "sc_paladin_paladin_albedo",
+   "texture": "assets/models/showcase/paladin/textures/sc_paladin_paladin_albedo.jpg",
+   "format": "C"
+  },
+  {
+   "id": "sc_paladin_paladin_specGloss",
+   "texture": "assets/models/showcase/paladin/textures/sc_paladin_paladin_sg.png",
+   "format": "C"
+  },
+  {
+   "id": "sc_paladin_paladin_normal",
+   "texture": "assets/models/showcase/paladin/textures/sc_paladin_paladin_normal.jpg",
+   "format": "D"
+  },
+  {
+   "id": "sc_paladin_cloth_albedo",
+   "texture": "assets/models/showcase/paladin/textures/sc_paladin_cloth_albedo.jpg",
+   "format": "C"
+  },
+  {
+   "id": "sc_paladin_cloth_specGloss",
+   "texture": "assets/models/showcase/paladin/textures/sc_paladin_cloth_sg.png",
+   "format": "C"
+  },
+  {
+   "id": "sc_paladin_cloth_normal",
+   "texture": "assets/models/showcase/paladin/textures/sc_paladin_cloth_normal.jpg",
+   "format": "D"
+  }
+ ],
+ "materials": [
+  {
+   "id": "CharPBR:sc_paladin_paladin",
+   "technique": "CharPBR",
+   "textures": {
+    "albedo": "sc_paladin_paladin_albedo",
+    "specGloss": "sc_paladin_paladin_specGloss",
+    "normal": "sc_paladin_paladin_normal"
+   },
+   "params": {}
+  },
+  {
+   "id": "CharPBR:sc_paladin_cloth",
+   "technique": "CharPBR",
+   "textures": {
+    "albedo": "sc_paladin_cloth_albedo",
+    "specGloss": "sc_paladin_cloth_specGloss",
+    "normal": "sc_paladin_cloth_normal"
+   },
+   "params": {}
+  }
+ ],
+ "models": [
+  {
+   "id": "sc_paladin_paladin-00",
+   "VD": "VDchar",
+   "model": "paladin",
+   "node": "paladin",
+   "meshId": 0,
+   "asset": "sc_paladin",
+   "format": "ASSET",
+   "material": "CharPBR:sc_paladin_paladin"
+  },
+  {
+   "id": "sc_paladin_paladin-01",
+   "VD": "VDchar",
+   "model": "paladin",
+   "node": "paladin",
+   "meshId": 1,
+   "asset": "sc_paladin",
+   "format": "ASSET",
+   "material": "CharPBR:sc_paladin_cloth"
+  }
+ ]
+}

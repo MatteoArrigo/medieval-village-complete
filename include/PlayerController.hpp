@@ -6,9 +6,10 @@
 /* Tunables of the player's movement (all in world units, seconds, degrees) */
 struct PlayerConfig {
     // Capsule: Bullet's height excludes the two hemispheres, so the capsule spans
-    // capsuleHeight + 2 * capsuleRadius = 2.2, about the height of the player's model (1.73 x scale 1.33 = 2.3)
+    // capsuleHeight + 2 * capsuleRadius = 2.0, about the height of the player's model (the Paladin: 1.98 m with the
+    // horns of its helmet)
     static constexpr float capsuleRadius = 0.3f;
-    static constexpr float capsuleHeight = 1.6f;
+    static constexpr float capsuleHeight = 1.4f;
 
     static constexpr float moveSpeed = 2.3f;        // walking speed
     static constexpr float runSpeed = 3.5f;         // running speed

@@ -1,0 +1,1007 @@
+{
+ "id": "viking",
+ "kind": "animated",
+ "credit": {
+  "title": "Viking Character - Fully Rigged - Game Ready",
+  "source": "https://sketchfab.com/3d-models/viking-character-fully-rigged-game-ready-df7d95c63c1a4e12811189d13c215a4b",
+  "author": "alihsm (https://sketchfab.com/alihsm)",
+  "license": "CC-BY-NC-4.0 (http://creativecommons.org/licenses/by-nc/4.0/)"
+ },
+ "local": false,
+ "objects": [
+  {
+   "name": "viking",
+   "offset": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    0.017,
+    0.005,
+    0.019
+   ],
+   "models": [
+    "sc_viking_viking-00",
+    "sc_viking_viking-01",
+    "sc_viking_viking-02",
+    "sc_viking_viking-03",
+    "sc_viking_viking-04",
+    "sc_viking_viking-05",
+    "sc_viking_viking-06",
+    "sc_viking_viking-07",
+    "sc_viking_viking-08",
+    "sc_viking_viking-09",
+    "sc_viking_viking-10",
+    "sc_viking_viking-11",
+    "sc_viking_viking-12",
+    "sc_viking_viking-13",
+    "sc_viking_viking-14",
+    "sc_viking_viking-15",
+    "sc_viking_viking-16",
+    "sc_viking_viking-17",
+    "sc_viking_viking-18",
+    "sc_viking_viking-19",
+    "sc_viking_viking-20",
+    "sc_viking_viking-21",
+    "sc_viking_viking-22",
+    "sc_viking_viking-23",
+    "sc_viking_viking-24",
+    "sc_viking_viking-25",
+    "sc_viking_viking-26",
+    "sc_viking_viking-27",
+    "sc_viking_viking-28",
+    "sc_viking_viking-29"
+   ],
+   "triangles": 60203
+  }
+ ],
+ "clips": [
+  "idle",
+  "idle2",
+  "salute",
+  "crying",
+  "fighting"
+ ],
+ "assetfile": {
+  "id": "sc_viking",
+  "file": "assets/models/showcase/viking/viking.gltf",
+  "format": "GLTF"
+ },
+ "textures": [
+  {
+   "id": "sc_viking_std_skin_body_pbr_albedo",
+   "texture": "assets/models/showcase/viking/textures/sc_viking_std_skin_body_pbr_albedo.jpg",
+   "format": "C"
+  },
+  {
+   "id": "sc_viking_std_skin_body_pbr_specGloss",
+   "texture": "assets/models/showcase/viking/textures/sc_viking_std_skin_body_pbr_sg.png",
+   "format": "C"
+  },
+  {
+   "id": "sc_viking_std_skin_body_pbr_normal",
+   "texture": "assets/models/showcase/viking/textures/sc_viking_std_skin_body_pbr_normal.jpg",
+   "format": "D"
+  },
+  {
+   "id": "sc_viking_std_tongue_pbr_albedo",
+   "texture": "assets/models/showcase/viking/textures/sc_viking_std_tongue_pbr_albedo.jpg",
+   "format": "C"
+  },
+  {
+   "id": "sc_viking_std_tongue_pbr_specGloss",
+   "texture": "assets/models/showcase/viking/textures/sc_viking_std_tongue_pbr_sg.png",
+   "format": "C"
+  },
+  {
+   "id": "sc_viking_std_skin_head_pbr_albedo",
+   "texture": "assets/models/showcase/viking/textures/sc_viking_std_skin_head_pbr_albedo.jpg",
+   "format": "C"
+  },
+  {
+   "id": "sc_viking_std_skin_head_pbr_specGloss",
+   "texture": "assets/models/showcase/viking/textures/sc_viking_std_skin_head_pbr_sg.png",
+   "format": "C"
+  },
+  {
+   "id": "sc_viking_std_skin_head_pbr_normal",
+   "texture": "assets/models/showcase/viking/textures/sc_viking_std_skin_head_pbr_normal.jpg",
+   "format": "D"
+  },
+  {
+   "id": "sc_viking_std_skin_arm_pbr_albedo",
+   "texture": "assets/models/showcase/viking/textures/sc_viking_std_skin_arm_pbr_albedo.jpg",
+   "format": "C"
+  },
+  {
+   "id": "sc_viking_std_skin_arm_pbr_specGloss",
+   "texture": "assets/models/showcase/viking/textures/sc_viking_std_skin_arm_pbr_sg.png",
+   "format": "C"
+  },
+  {
+   "id": "sc_viking_std_skin_arm_pbr_normal",
+   "texture": "assets/models/showcase/viking/textures/sc_viking_std_skin_arm_pbr_normal.jpg",
+   "format": "D"
+  },
+  {
+   "id": "sc_viking_std_skin_leg_pbr_albedo",
+   "texture": "assets/models/showcase/viking/textures/sc_viking_std_skin_leg_pbr_albedo.jpg",
+   "format": "C"
+  },
+  {
+   "id": "sc_viking_std_skin_leg_pbr_specGloss",
+   "texture": "assets/models/showcase/viking/textures/sc_viking_std_skin_leg_pbr_sg.png",
+   "format": "C"
+  },
+  {
+   "id": "sc_viking_std_skin_leg_pbr_normal",
+   "texture": "assets/models/showcase/viking/textures/sc_viking_std_skin_leg_pbr_normal.jpg",
+   "format": "D"
+  },
+  {
+   "id": "sc_viking_std_nails_pbr_albedo",
+   "texture": "assets/models/showcase/viking/textures/sc_viking_std_nails_pbr_albedo.jpg",
+   "format": "C"
+  },
+  {
+   "id": "sc_viking_std_nails_pbr_specGloss",
+   "texture": "assets/models/showcase/viking/textures/sc_viking_std_nails_pbr_sg.png",
+   "format": "C"
+  },
+  {
+   "id": "sc_viking_std_eyelash_pbr_albedo",
+   "texture": "assets/models/showcase/viking/textures/sc_viking_std_eyelash_pbr_albedo.png",
+   "format": "C"
+  },
+  {
+   "id": "sc_viking_std_eyelash_pbr_specGloss",
+   "texture": "assets/models/showcase/viking/textures/sc_viking_std_eyelash_pbr_sg.png",
+   "format": "C"
+  },
+  {
+   "id": "sc_viking_std_eye_r_pbr_albedo",
+   "texture": "assets/models/showcase/viking/textures/sc_viking_std_eye_r_pbr_albedo.jpg",
+   "format": "C"
+  },
+  {
+   "id": "sc_viking_std_eye_r_pbr_specGloss",
+   "texture": "assets/models/showcase/viking/textures/sc_viking_std_eye_r_pbr_sg.png",
+   "format": "C"
+  },
+  {
+   "id": "sc_viking_std_cornea_r_pbr_albedo",
+   "texture": "assets/models/showcase/viking/textures/sc_viking_std_cornea_r_pbr_albedo.jpg",
+   "format": "C"
+  },
+  {
+   "id": "sc_viking_std_cornea_r_pbr_specGloss",
+   "texture": "assets/models/showcase/viking/textures/sc_viking_std_cornea_r_pbr_sg.png",
+   "format": "C"
+  },
+  {
+   "id": "sc_viking_std_eye_l_pbr_albedo",
+   "texture": "assets/models/showcase/viking/textures/sc_viking_std_eye_l_pbr_albedo.jpg",
+   "format": "C"
+  },
+  {
+   "id": "sc_viking_std_eye_l_pbr_specGloss",
+   "texture": "assets/models/showcase/viking/textures/sc_viking_std_eye_l_pbr_sg.png",
+   "format": "C"
+  },
+  {
+   "id": "sc_viking_std_cornea_l_pbr_albedo",
+   "texture": "assets/models/showcase/viking/textures/sc_viking_std_cornea_l_pbr_albedo.jpg",
+   "format": "C"
+  },
+  {
+   "id": "sc_viking_std_cornea_l_pbr_specGloss",
+   "texture": "assets/models/showcase/viking/textures/sc_viking_std_cornea_l_pbr_sg.png",
+   "format": "C"
+  },
+  {
+   "id": "sc_viking_std_upper_teeth_pbr_albedo",
+   "texture": "assets/models/showcase/viking/textures/sc_viking_std_upper_teeth_pbr_albedo.jpg",
+   "format": "C"
+  },
+  {
+   "id": "sc_viking_std_upper_teeth_pbr_specGloss",
+   "texture": "assets/models/showcase/viking/textures/sc_viking_std_upper_teeth_pbr_sg.png",
+   "format": "C"
+  },
+  {
+   "id": "sc_viking_std_lower_teeth_pbr_albedo",
+   "texture": "assets/models/showcase/viking/textures/sc_viking_std_lower_teeth_pbr_albedo.jpg",
+   "format": "C"
+  },
+  {
+   "id": "sc_viking_std_lower_teeth_pbr_specGloss",
+   "texture": "assets/models/showcase/viking/textures/sc_viking_std_lower_teeth_pbr_sg.png",
+   "format": "C"
+  },
+  {
+   "id": "sc_viking_beard_transparency_pbr_albedo",
+   "texture": "assets/models/showcase/viking/textures/sc_viking_beard_transparency_pbr_albedo.png",
+   "format": "C"
+  },
+  {
+   "id": "sc_viking_beard_transparency_pbr_specGloss",
+   "texture": "assets/models/showcase/viking/textures/sc_viking_beard_transparency_pbr_sg.png",
+   "format": "C"
+  },
+  {
+   "id": "sc_viking_beard_transparency_0_pbr_albedo",
+   "texture": "assets/models/showcase/viking/textures/sc_viking_beard_transparency_0_pbr_albedo.png",
+   "format": "C"
+  },
+  {
+   "id": "sc_viking_beard_transparency_0_pbr_specGloss",
+   "texture": "assets/models/showcase/viking/textures/sc_viking_beard_transparency_0_pbr_sg.png",
+   "format": "C"
+  },
+  {
+   "id": "sc_viking_beard_transparency_1_pbr_albedo",
+   "texture": "assets/models/showcase/viking/textures/sc_viking_beard_transparency_1_pbr_albedo.png",
+   "format": "C"
+  },
+  {
+   "id": "sc_viking_beard_transparency_1_pbr_specGloss",
+   "texture": "assets/models/showcase/viking/textures/sc_viking_beard_transparency_1_pbr_sg.png",
+   "format": "C"
+  },
+  {
+   "id": "sc_viking_beard_transparency_2_pbr_albedo",
+   "texture": "assets/models/showcase/viking/textures/sc_viking_beard_transparency_2_pbr_albedo.png",
+   "format": "C"
+  },
+  {
+   "id": "sc_viking_beard_transparency_2_pbr_specGloss",
+   "texture": "assets/models/showcase/viking/textures/sc_viking_beard_transparency_2_pbr_sg.png",
+   "format": "C"
+  },
+  {
+   "id": "sc_viking_trouser_pbr_albedo",
+   "texture": "assets/models/showcase/viking/textures/sc_viking_trouser_pbr_albedo.jpg",
+   "format": "C"
+  },
+  {
+   "id": "sc_viking_trouser_pbr_specGloss",
+   "texture": "assets/models/showcase/viking/textures/sc_viking_trouser_pbr_sg.png",
+   "format": "C"
+  },
+  {
+   "id": "sc_viking_trouser_pbr_normal",
+   "texture": "assets/models/showcase/viking/textures/sc_viking_trouser_pbr_normal.jpg",
+   "format": "D"
+  },
+  {
+   "id": "sc_viking_tunic_pbr_albedo",
+   "texture": "assets/models/showcase/viking/textures/sc_viking_tunic_pbr_albedo.jpg",
+   "format": "C"
+  },
+  {
+   "id": "sc_viking_tunic_pbr_specGloss",
+   "texture": "assets/models/showcase/viking/textures/sc_viking_tunic_pbr_sg.png",
+   "format": "C"
+  },
+  {
+   "id": "sc_viking_tunic_pbr_normal",
+   "texture": "assets/models/showcase/viking/textures/sc_viking_tunic_pbr_normal.jpg",
+   "format": "D"
+  },
+  {
+   "id": "sc_viking_pauldron_pbr_albedo",
+   "texture": "assets/models/showcase/viking/textures/sc_viking_pauldron_pbr_albedo.png",
+   "format": "C"
+  },
+  {
+   "id": "sc_viking_pauldron_pbr_specGloss",
+   "texture": "assets/models/showcase/viking/textures/sc_viking_pauldron_pbr_sg.png",
+   "format": "C"
+  },
+  {
+   "id": "sc_viking_pauldron_pbr_normal",
+   "texture": "assets/models/showcase/viking/textures/sc_viking_pauldron_pbr_normal.jpg",
+   "format": "D"
+  },
+  {
+   "id": "sc_viking_tasset_pbr_albedo",
+   "texture": "assets/models/showcase/viking/textures/sc_viking_tasset_pbr_albedo.png",
+   "format": "C"
+  },
+  {
+   "id": "sc_viking_tasset_pbr_specGloss",
+   "texture": "assets/models/showcase/viking/textures/sc_viking_tasset_pbr_sg.png",
+   "format": "C"
+  },
+  {
+   "id": "sc_viking_tasset_pbr_normal",
+   "texture": "assets/models/showcase/viking/textures/sc_viking_tasset_pbr_normal.jpg",
+   "format": "D"
+  },
+  {
+   "id": "sc_viking_greave_pbr_albedo",
+   "texture": "assets/models/showcase/viking/textures/sc_viking_greave_pbr_albedo.jpg",
+   "format": "C"
+  },
+  {
+   "id": "sc_viking_greave_pbr_specGloss",
+   "texture": "assets/models/showcase/viking/textures/sc_viking_greave_pbr_sg.png",
+   "format": "C"
+  },
+  {
+   "id": "sc_viking_greave_pbr_normal",
+   "texture": "assets/models/showcase/viking/textures/sc_viking_greave_pbr_normal.jpg",
+   "format": "D"
+  },
+  {
+   "id": "sc_viking_vambrace_pbr_albedo",
+   "texture": "assets/models/showcase/viking/textures/sc_viking_vambrace_pbr_albedo.jpg",
+   "format": "C"
+  },
+  {
+   "id": "sc_viking_vambrace_pbr_specGloss",
+   "texture": "assets/models/showcase/viking/textures/sc_viking_vambrace_pbr_sg.png",
+   "format": "C"
+  },
+  {
+   "id": "sc_viking_vambrace_pbr_normal",
+   "texture": "assets/models/showcase/viking/textures/sc_viking_vambrace_pbr_normal.jpg",
+   "format": "D"
+  },
+  {
+   "id": "sc_viking_scalp_high_polytail_transparency_pbr_albedo",
+   "texture": "assets/models/showcase/viking/textures/sc_viking_scalp_high_polytail_transparency_pbr_albedo.png",
+   "format": "C"
+  },
+  {
+   "id": "sc_viking_scalp_high_polytail_transparency_pbr_specGloss",
+   "texture": "assets/models/showcase/viking/textures/sc_viking_scalp_high_polytail_transparency_pbr_sg.png",
+   "format": "C"
+  },
+  {
+   "id": "sc_viking_high_polytail_transparency_pbr_albedo",
+   "texture": "assets/models/showcase/viking/textures/sc_viking_high_polytail_transparency_pbr_albedo.png",
+   "format": "C"
+  },
+  {
+   "id": "sc_viking_high_polytail_transparency_pbr_specGloss",
+   "texture": "assets/models/showcase/viking/textures/sc_viking_high_polytail_transparency_pbr_sg.png",
+   "format": "C"
+  },
+  {
+   "id": "sc_viking_beard_transparency_3_pbr_albedo",
+   "texture": "assets/models/showcase/viking/textures/sc_viking_beard_transparency_3_pbr_albedo.png",
+   "format": "C"
+  },
+  {
+   "id": "sc_viking_beard_transparency_3_pbr_specGloss",
+   "texture": "assets/models/showcase/viking/textures/sc_viking_beard_transparency_3_pbr_sg.png",
+   "format": "C"
+  },
+  {
+   "id": "sc_viking_bead_transparency_pbr_albedo",
+   "texture": "assets/models/showcase/viking/textures/sc_viking_bead_transparency_pbr_albedo.jpg",
+   "format": "C"
+  },
+  {
+   "id": "sc_viking_bead_transparency_pbr_specGloss",
+   "texture": "assets/models/showcase/viking/textures/sc_viking_bead_transparency_pbr_sg.png",
+   "format": "C"
+  },
+  {
+   "id": "sc_viking_hair_transparency_pbr_albedo",
+   "texture": "assets/models/showcase/viking/textures/sc_viking_hair_transparency_pbr_albedo.jpg",
+   "format": "C"
+  },
+  {
+   "id": "sc_viking_hair_transparency_pbr_specGloss",
+   "texture": "assets/models/showcase/viking/textures/sc_viking_hair_transparency_pbr_sg.png",
+   "format": "C"
+  },
+  {
+   "id": "sc_viking_ring1_transparency_pbr_albedo",
+   "texture": "assets/models/showcase/viking/textures/sc_viking_ring1_transparency_pbr_albedo.jpg",
+   "format": "C"
+  },
+  {
+   "id": "sc_viking_ring1_transparency_pbr_specGloss",
+   "texture": "assets/models/showcase/viking/textures/sc_viking_ring1_transparency_pbr_sg.png",
+   "format": "C"
+  },
+  {
+   "id": "sc_viking_ring2_transparency_pbr_albedo",
+   "texture": "assets/models/showcase/viking/textures/sc_viking_ring2_transparency_pbr_albedo.jpg",
+   "format": "C"
+  },
+  {
+   "id": "sc_viking_ring2_transparency_pbr_specGloss",
+   "texture": "assets/models/showcase/viking/textures/sc_viking_ring2_transparency_pbr_sg.png",
+   "format": "C"
+  }
+ ],
+ "materials": [
+  {
+   "id": "CharPBR:sc_viking_std_skin_body_pbr",
+   "technique": "CharPBR",
+   "textures": {
+    "albedo": "sc_viking_std_skin_body_pbr_albedo",
+    "specGloss": "sc_viking_std_skin_body_pbr_specGloss",
+    "normal": "sc_viking_std_skin_body_pbr_normal"
+   },
+   "params": {}
+  },
+  {
+   "id": "CharPBR:sc_viking_std_tongue_pbr",
+   "technique": "CharPBR",
+   "textures": {
+    "albedo": "sc_viking_std_tongue_pbr_albedo",
+    "specGloss": "sc_viking_std_tongue_pbr_specGloss"
+   },
+   "params": {}
+  },
+  {
+   "id": "CharPBR:sc_viking_std_skin_head_pbr",
+   "technique": "CharPBR",
+   "textures": {
+    "albedo": "sc_viking_std_skin_head_pbr_albedo",
+    "specGloss": "sc_viking_std_skin_head_pbr_specGloss",
+    "normal": "sc_viking_std_skin_head_pbr_normal"
+   },
+   "params": {}
+  },
+  {
+   "id": "CharPBR:sc_viking_std_skin_arm_pbr",
+   "technique": "CharPBR",
+   "textures": {
+    "albedo": "sc_viking_std_skin_arm_pbr_albedo",
+    "specGloss": "sc_viking_std_skin_arm_pbr_specGloss",
+    "normal": "sc_viking_std_skin_arm_pbr_normal"
+   },
+   "params": {}
+  },
+  {
+   "id": "CharPBR:sc_viking_std_skin_leg_pbr",
+   "technique": "CharPBR",
+   "textures": {
+    "albedo": "sc_viking_std_skin_leg_pbr_albedo",
+    "specGloss": "sc_viking_std_skin_leg_pbr_specGloss",
+    "normal": "sc_viking_std_skin_leg_pbr_normal"
+   },
+   "params": {}
+  },
+  {
+   "id": "CharPBR:sc_viking_std_nails_pbr",
+   "technique": "CharPBR",
+   "textures": {
+    "albedo": "sc_viking_std_nails_pbr_albedo",
+    "specGloss": "sc_viking_std_nails_pbr_specGloss"
+   },
+   "params": {}
+  },
+  {
+   "id": "CharPBRTwoSided:sc_viking_std_eyelash_pbr",
+   "technique": "CharPBRTwoSided",
+   "textures": {
+    "albedo": "sc_viking_std_eyelash_pbr_albedo",
+    "specGloss": "sc_viking_std_eyelash_pbr_specGloss"
+   },
+   "params": {}
+  },
+  {
+   "id": "CharPBR:sc_viking_std_eye_r_pbr",
+   "technique": "CharPBR",
+   "textures": {
+    "albedo": "sc_viking_std_eye_r_pbr_albedo",
+    "specGloss": "sc_viking_std_eye_r_pbr_specGloss"
+   },
+   "params": {}
+  },
+  {
+   "id": "CharPBR:sc_viking_std_cornea_r_pbr",
+   "technique": "CharPBR",
+   "textures": {
+    "albedo": "sc_viking_std_cornea_r_pbr_albedo",
+    "specGloss": "sc_viking_std_cornea_r_pbr_specGloss"
+   },
+   "params": {}
+  },
+  {
+   "id": "CharPBR:sc_viking_std_eye_l_pbr",
+   "technique": "CharPBR",
+   "textures": {
+    "albedo": "sc_viking_std_eye_l_pbr_albedo",
+    "specGloss": "sc_viking_std_eye_l_pbr_specGloss"
+   },
+   "params": {}
+  },
+  {
+   "id": "CharPBR:sc_viking_std_cornea_l_pbr",
+   "technique": "CharPBR",
+   "textures": {
+    "albedo": "sc_viking_std_cornea_l_pbr_albedo",
+    "specGloss": "sc_viking_std_cornea_l_pbr_specGloss"
+   },
+   "params": {}
+  },
+  {
+   "id": "CharPBR:sc_viking_std_upper_teeth_pbr",
+   "technique": "CharPBR",
+   "textures": {
+    "albedo": "sc_viking_std_upper_teeth_pbr_albedo",
+    "specGloss": "sc_viking_std_upper_teeth_pbr_specGloss"
+   },
+   "params": {}
+  },
+  {
+   "id": "CharPBR:sc_viking_std_lower_teeth_pbr",
+   "technique": "CharPBR",
+   "textures": {
+    "albedo": "sc_viking_std_lower_teeth_pbr_albedo",
+    "specGloss": "sc_viking_std_lower_teeth_pbr_specGloss"
+   },
+   "params": {}
+  },
+  {
+   "id": "CharPBRTwoSided:sc_viking_beard_transparency_pbr",
+   "technique": "CharPBRTwoSided",
+   "textures": {
+    "albedo": "sc_viking_beard_transparency_pbr_albedo",
+    "specGloss": "sc_viking_beard_transparency_pbr_specGloss"
+   },
+   "params": {}
+  },
+  {
+   "id": "CharPBRTwoSided:sc_viking_beard_transparency_0_pbr",
+   "technique": "CharPBRTwoSided",
+   "textures": {
+    "albedo": "sc_viking_beard_transparency_0_pbr_albedo",
+    "specGloss": "sc_viking_beard_transparency_0_pbr_specGloss"
+   },
+   "params": {}
+  },
+  {
+   "id": "CharPBRTwoSided:sc_viking_beard_transparency_1_pbr",
+   "technique": "CharPBRTwoSided",
+   "textures": {
+    "albedo": "sc_viking_beard_transparency_1_pbr_albedo",
+    "specGloss": "sc_viking_beard_transparency_1_pbr_specGloss"
+   },
+   "params": {}
+  },
+  {
+   "id": "CharPBRTwoSided:sc_viking_beard_transparency_2_pbr",
+   "technique": "CharPBRTwoSided",
+   "textures": {
+    "albedo": "sc_viking_beard_transparency_2_pbr_albedo",
+    "specGloss": "sc_viking_beard_transparency_2_pbr_specGloss"
+   },
+   "params": {}
+  },
+  {
+   "id": "CharPBR:sc_viking_trouser_pbr",
+   "technique": "CharPBR",
+   "textures": {
+    "albedo": "sc_viking_trouser_pbr_albedo",
+    "specGloss": "sc_viking_trouser_pbr_specGloss",
+    "normal": "sc_viking_trouser_pbr_normal"
+   },
+   "params": {}
+  },
+  {
+   "id": "CharPBR:sc_viking_tunic_pbr",
+   "technique": "CharPBR",
+   "textures": {
+    "albedo": "sc_viking_tunic_pbr_albedo",
+    "specGloss": "sc_viking_tunic_pbr_specGloss",
+    "normal": "sc_viking_tunic_pbr_normal"
+   },
+   "params": {}
+  },
+  {
+   "id": "CharPBRTwoSided:sc_viking_pauldron_pbr",
+   "technique": "CharPBRTwoSided",
+   "textures": {
+    "albedo": "sc_viking_pauldron_pbr_albedo",
+    "specGloss": "sc_viking_pauldron_pbr_specGloss",
+    "normal": "sc_viking_pauldron_pbr_normal"
+   },
+   "params": {}
+  },
+  {
+   "id": "CharPBRTwoSided:sc_viking_tasset_pbr",
+   "technique": "CharPBRTwoSided",
+   "textures": {
+    "albedo": "sc_viking_tasset_pbr_albedo",
+    "specGloss": "sc_viking_tasset_pbr_specGloss",
+    "normal": "sc_viking_tasset_pbr_normal"
+   },
+   "params": {}
+  },
+  {
+   "id": "CharPBR:sc_viking_greave_pbr",
+   "technique": "CharPBR",
+   "textures": {
+    "albedo": "sc_viking_greave_pbr_albedo",
+    "specGloss": "sc_viking_greave_pbr_specGloss",
+    "normal": "sc_viking_greave_pbr_normal"
+   },
+   "params": {}
+  },
+  {
+   "id": "CharPBR:sc_viking_vambrace_pbr",
+   "technique": "CharPBR",
+   "textures": {
+    "albedo": "sc_viking_vambrace_pbr_albedo",
+    "specGloss": "sc_viking_vambrace_pbr_specGloss",
+    "normal": "sc_viking_vambrace_pbr_normal"
+   },
+   "params": {}
+  },
+  {
+   "id": "CharPBRTwoSided:sc_viking_scalp_high_polytail_transparency_pbr",
+   "technique": "CharPBRTwoSided",
+   "textures": {
+    "albedo": "sc_viking_scalp_high_polytail_transparency_pbr_albedo",
+    "specGloss": "sc_viking_scalp_high_polytail_transparency_pbr_specGloss"
+   },
+   "params": {}
+  },
+  {
+   "id": "CharPBRTwoSided:sc_viking_high_polytail_transparency_pbr",
+   "technique": "CharPBRTwoSided",
+   "textures": {
+    "albedo": "sc_viking_high_polytail_transparency_pbr_albedo",
+    "specGloss": "sc_viking_high_polytail_transparency_pbr_specGloss"
+   },
+   "params": {}
+  },
+  {
+   "id": "CharPBRTwoSided:sc_viking_beard_transparency_3_pbr",
+   "technique": "CharPBRTwoSided",
+   "textures": {
+    "albedo": "sc_viking_beard_transparency_3_pbr_albedo",
+    "specGloss": "sc_viking_beard_transparency_3_pbr_specGloss"
+   },
+   "params": {}
+  },
+  {
+   "id": "CharPBR:sc_viking_bead_transparency_pbr",
+   "technique": "CharPBR",
+   "textures": {
+    "albedo": "sc_viking_bead_transparency_pbr_albedo",
+    "specGloss": "sc_viking_bead_transparency_pbr_specGloss"
+   },
+   "params": {}
+  },
+  {
+   "id": "CharPBR:sc_viking_hair_transparency_pbr",
+   "technique": "CharPBR",
+   "textures": {
+    "albedo": "sc_viking_hair_transparency_pbr_albedo",
+    "specGloss": "sc_viking_hair_transparency_pbr_specGloss"
+   },
+   "params": {}
+  },
+  {
+   "id": "CharPBR:sc_viking_ring1_transparency_pbr",
+   "technique": "CharPBR",
+   "textures": {
+    "albedo": "sc_viking_ring1_transparency_pbr_albedo",
+    "specGloss": "sc_viking_ring1_transparency_pbr_specGloss"
+   },
+   "params": {}
+  },
+  {
+   "id": "CharPBR:sc_viking_ring2_transparency_pbr",
+   "technique": "CharPBR",
+   "textures": {
+    "albedo": "sc_viking_ring2_transparency_pbr_albedo",
+    "specGloss": "sc_viking_ring2_transparency_pbr_specGloss"
+   },
+   "params": {}
+  }
+ ],
+ "models": [
+  {
+   "id": "sc_viking_viking-00",
+   "VD": "VDchar",
+   "model": "viking",
+   "node": "viking",
+   "meshId": 0,
+   "asset": "sc_viking",
+   "format": "ASSET",
+   "material": "CharPBR:sc_viking_std_skin_body_pbr"
+  },
+  {
+   "id": "sc_viking_viking-01",
+   "VD": "VDchar",
+   "model": "viking",
+   "node": "viking",
+   "meshId": 1,
+   "asset": "sc_viking",
+   "format": "ASSET",
+   "material": "CharPBR:sc_viking_std_tongue_pbr"
+  },
+  {
+   "id": "sc_viking_viking-02",
+   "VD": "VDchar",
+   "model": "viking",
+   "node": "viking",
+   "meshId": 2,
+   "asset": "sc_viking",
+   "format": "ASSET",
+   "material": "CharPBR:sc_viking_std_skin_head_pbr"
+  },
+  {
+   "id": "sc_viking_viking-03",
+   "VD": "VDchar",
+   "model": "viking",
+   "node": "viking",
+   "meshId": 3,
+   "asset": "sc_viking",
+   "format": "ASSET",
+   "material": "CharPBR:sc_viking_std_skin_arm_pbr"
+  },
+  {
+   "id": "sc_viking_viking-04",
+   "VD": "VDchar",
+   "model": "viking",
+   "node": "viking",
+   "meshId": 4,
+   "asset": "sc_viking",
+   "format": "ASSET",
+   "material": "CharPBR:sc_viking_std_skin_leg_pbr"
+  },
+  {
+   "id": "sc_viking_viking-05",
+   "VD": "VDchar",
+   "model": "viking",
+   "node": "viking",
+   "meshId": 5,
+   "asset": "sc_viking",
+   "format": "ASSET",
+   "material": "CharPBR:sc_viking_std_nails_pbr"
+  },
+  {
+   "id": "sc_viking_viking-06",
+   "VD": "VDchar",
+   "model": "viking",
+   "node": "viking",
+   "meshId": 6,
+   "asset": "sc_viking",
+   "format": "ASSET",
+   "material": "CharPBRTwoSided:sc_viking_std_eyelash_pbr"
+  },
+  {
+   "id": "sc_viking_viking-07",
+   "VD": "VDchar",
+   "model": "viking",
+   "node": "viking",
+   "meshId": 7,
+   "asset": "sc_viking",
+   "format": "ASSET",
+   "material": "CharPBR:sc_viking_std_eye_r_pbr"
+  },
+  {
+   "id": "sc_viking_viking-08",
+   "VD": "VDchar",
+   "model": "viking",
+   "node": "viking",
+   "meshId": 8,
+   "asset": "sc_viking",
+   "format": "ASSET",
+   "material": "CharPBR:sc_viking_std_cornea_r_pbr"
+  },
+  {
+   "id": "sc_viking_viking-09",
+   "VD": "VDchar",
+   "model": "viking",
+   "node": "viking",
+   "meshId": 9,
+   "asset": "sc_viking",
+   "format": "ASSET",
+   "material": "CharPBR:sc_viking_std_eye_l_pbr"
+  },
+  {
+   "id": "sc_viking_viking-10",
+   "VD": "VDchar",
+   "model": "viking",
+   "node": "viking",
+   "meshId": 10,
+   "asset": "sc_viking",
+   "format": "ASSET",
+   "material": "CharPBR:sc_viking_std_cornea_l_pbr"
+  },
+  {
+   "id": "sc_viking_viking-11",
+   "VD": "VDchar",
+   "model": "viking",
+   "node": "viking",
+   "meshId": 11,
+   "asset": "sc_viking",
+   "format": "ASSET",
+   "material": "CharPBR:sc_viking_std_upper_teeth_pbr"
+  },
+  {
+   "id": "sc_viking_viking-12",
+   "VD": "VDchar",
+   "model": "viking",
+   "node": "viking",
+   "meshId": 12,
+   "asset": "sc_viking",
+   "format": "ASSET",
+   "material": "CharPBR:sc_viking_std_lower_teeth_pbr"
+  },
+  {
+   "id": "sc_viking_viking-13",
+   "VD": "VDchar",
+   "model": "viking",
+   "node": "viking",
+   "meshId": 13,
+   "asset": "sc_viking",
+   "format": "ASSET",
+   "material": "CharPBRTwoSided:sc_viking_beard_transparency_pbr"
+  },
+  {
+   "id": "sc_viking_viking-14",
+   "VD": "VDchar",
+   "model": "viking",
+   "node": "viking",
+   "meshId": 14,
+   "asset": "sc_viking",
+   "format": "ASSET",
+   "material": "CharPBRTwoSided:sc_viking_beard_transparency_0_pbr"
+  },
+  {
+   "id": "sc_viking_viking-15",
+   "VD": "VDchar",
+   "model": "viking",
+   "node": "viking",
+   "meshId": 15,
+   "asset": "sc_viking",
+   "format": "ASSET",
+   "material": "CharPBRTwoSided:sc_viking_beard_transparency_1_pbr"
+  },
+  {
+   "id": "sc_viking_viking-16",
+   "VD": "VDchar",
+   "model": "viking",
+   "node": "viking",
+   "meshId": 16,
+   "asset": "sc_viking",
+   "format": "ASSET",
+   "material": "CharPBRTwoSided:sc_viking_beard_transparency_2_pbr"
+  },
+  {
+   "id": "sc_viking_viking-17",
+   "VD": "VDchar",
+   "model": "viking",
+   "node": "viking",
+   "meshId": 17,
+   "asset": "sc_viking",
+   "format": "ASSET",
+   "material": "CharPBR:sc_viking_trouser_pbr"
+  },
+  {
+   "id": "sc_viking_viking-18",
+   "VD": "VDchar",
+   "model": "viking",
+   "node": "viking",
+   "meshId": 18,
+   "asset": "sc_viking",
+   "format": "ASSET",
+   "material": "CharPBR:sc_viking_tunic_pbr"
+  },
+  {
+   "id": "sc_viking_viking-19",
+   "VD": "VDchar",
+   "model": "viking",
+   "node": "viking",
+   "meshId": 19,
+   "asset": "sc_viking",
+   "format": "ASSET",
+   "material": "CharPBRTwoSided:sc_viking_pauldron_pbr"
+  },
+  {
+   "id": "sc_viking_viking-20",
+   "VD": "VDchar",
+   "model": "viking",
+   "node": "viking",
+   "meshId": 20,
+   "asset": "sc_viking",
+   "format": "ASSET",
+   "material": "CharPBRTwoSided:sc_viking_tasset_pbr"
+  },
+  {
+   "id": "sc_viking_viking-21",
+   "VD": "VDchar",
+   "model": "viking",
+   "node": "viking",
+   "meshId": 21,
+   "asset": "sc_viking",
+   "format": "ASSET",
+   "material": "CharPBR:sc_viking_greave_pbr"
+  },
+  {
+   "id": "sc_viking_viking-22",
+   "VD": "VDchar",
+   "model": "viking",
+   "node": "viking",
+   "meshId": 22,
+   "asset": "sc_viking",
+   "format": "ASSET",
+   "material": "CharPBR:sc_viking_vambrace_pbr"
+  },
+  {
+   "id": "sc_viking_viking-23",
+   "VD": "VDchar",
+   "model": "viking",
+   "node": "viking",
+   "meshId": 23,
+   "asset": "sc_viking",
+   "format": "ASSET",
+   "material": "CharPBRTwoSided:sc_viking_scalp_high_polytail_transparency_pbr"
+  },
+  {
+   "id": "sc_viking_viking-24",
+   "VD": "VDchar",
+   "model": "viking",
+   "node": "viking",
+   "meshId": 24,
+   "asset": "sc_viking",
+   "format": "ASSET",
+   "material": "CharPBRTwoSided:sc_viking_high_polytail_transparency_pbr"
+  },
+  {
+   "id": "sc_viking_viking-25",
+   "VD": "VDchar",
+   "model": "viking",
+   "node": "viking",
+   "meshId": 25,
+   "asset": "sc_viking",
+   "format": "ASSET",
+   "material": "CharPBRTwoSided:sc_viking_beard_transparency_3_pbr"
+  },
+  {
+   "id": "sc_viking_viking-26",
+   "VD": "VDchar",
+   "model": "viking",
+   "node": "viking",
+   "meshId": 26,
+   "asset": "sc_viking",
+   "format": "ASSET",
+   "material": "CharPBR:sc_viking_bead_transparency_pbr"
+  },
+  {
+   "id": "sc_viking_viking-27",
+   "VD": "VDchar",
+   "model": "viking",
+   "node": "viking",
+   "meshId": 27,
+   "asset": "sc_viking",
+   "format": "ASSET",
+   "material": "CharPBR:sc_viking_hair_transparency_pbr"
+  },
+  {
+   "id": "sc_viking_viking-28",
+   "VD": "VDchar",
+   "model": "viking",
+   "node": "viking",
+   "meshId": 28,
+   "asset": "sc_viking",
+   "format": "ASSET",
+   "material": "CharPBR:sc_viking_ring1_transparency_pbr"
+  },
+  {
+   "id": "sc_viking_viking-29",
+   "VD": "VDchar",
+   "model": "viking",
+   "node": "viking",
+   "meshId": 29,
+   "asset": "sc_viking",
+   "format": "ASSET",
+   "material": "CharPBR:sc_viking_ring2_transparency_pbr"
+  }
+ ]
+}

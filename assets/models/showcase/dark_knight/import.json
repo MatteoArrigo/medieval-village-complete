@@ -1,0 +1,128 @@
+{
+ "id": "dark_knight",
+ "kind": "animated",
+ "credit": {
+  "title": "Dark Knight",
+  "source": "https://sketchfab.com/3d-models/dark-knight-e2208bdc46304f6faa18728778986f35",
+  "author": "Nick Scott (https://sketchfab.com/Nickjjscott)",
+  "license": "CC-BY-NC-4.0 (http://creativecommons.org/licenses/by-nc/4.0/)"
+ },
+ "local": false,
+ "objects": [
+  {
+   "name": "dark_knight",
+   "offset": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    0.007,
+    0.006,
+    0.018
+   ],
+   "models": [
+    "sc_dark_knight_dark_knight-00",
+    "sc_dark_knight_dark_knight-01"
+   ],
+   "triangles": 41607
+  }
+ ],
+ "clips": [
+  "idle",
+  "talking"
+ ],
+ "assetfile": {
+  "id": "sc_dark_knight",
+  "file": "assets/models/showcase/dark_knight/dark_knight.gltf",
+  "format": "GLTF"
+ },
+ "textures": [
+  {
+   "id": "sc_dark_knight_mat_metal_albedo",
+   "texture": "assets/models/showcase/dark_knight/textures/sc_dark_knight_mat_metal_albedo.jpg",
+   "format": "C"
+  },
+  {
+   "id": "sc_dark_knight_mat_metal_specGloss",
+   "texture": "assets/models/showcase/dark_knight/textures/sc_dark_knight_mat_metal_sg.png",
+   "format": "C"
+  },
+  {
+   "id": "sc_dark_knight_mat_metal_normal",
+   "texture": "assets/models/showcase/dark_knight/textures/sc_dark_knight_mat_metal_normal.jpg",
+   "format": "D"
+  },
+  {
+   "id": "sc_dark_knight_mat_metal_ao",
+   "texture": "assets/models/showcase/dark_knight/textures/sc_dark_knight_mat_metal_ao.jpg",
+   "format": "D"
+  },
+  {
+   "id": "sc_dark_knight_mat_cloth_albedo",
+   "texture": "assets/models/showcase/dark_knight/textures/sc_dark_knight_mat_cloth_albedo.png",
+   "format": "C"
+  },
+  {
+   "id": "sc_dark_knight_mat_cloth_specGloss",
+   "texture": "assets/models/showcase/dark_knight/textures/sc_dark_knight_mat_cloth_sg.png",
+   "format": "C"
+  },
+  {
+   "id": "sc_dark_knight_mat_cloth_normal",
+   "texture": "assets/models/showcase/dark_knight/textures/sc_dark_knight_mat_cloth_normal.jpg",
+   "format": "D"
+  },
+  {
+   "id": "sc_dark_knight_mat_cloth_ao",
+   "texture": "assets/models/showcase/dark_knight/textures/sc_dark_knight_mat_cloth_ao.jpg",
+   "format": "D"
+  }
+ ],
+ "materials": [
+  {
+   "id": "CharPBR:sc_dark_knight_mat_metal",
+   "technique": "CharPBR",
+   "textures": {
+    "albedo": "sc_dark_knight_mat_metal_albedo",
+    "specGloss": "sc_dark_knight_mat_metal_specGloss",
+    "normal": "sc_dark_knight_mat_metal_normal",
+    "ao": "sc_dark_knight_mat_metal_ao"
+   },
+   "params": {}
+  },
+  {
+   "id": "CharPBRTwoSided:sc_dark_knight_mat_cloth",
+   "technique": "CharPBRTwoSided",
+   "textures": {
+    "albedo": "sc_dark_knight_mat_cloth_albedo",
+    "specGloss": "sc_dark_knight_mat_cloth_specGloss",
+    "normal": "sc_dark_knight_mat_cloth_normal",
+    "ao": "sc_dark_knight_mat_cloth_ao"
+   },
+   "params": {}
+  }
+ ],
+ "models": [
+  {
+   "id": "sc_dark_knight_dark_knight-00",
+   "VD": "VDchar",
+   "model": "dark_knight",
+   "node": "dark_knight",
+   "meshId": 0,
+   "asset": "sc_dark_knight",
+   "format": "ASSET",
+   "material": "CharPBR:sc_dark_knight_mat_metal"
+  },
+  {
+   "id": "sc_dark_knight_dark_knight-01",
+   "VD": "VDchar",
+   "model": "dark_knight",
+   "node": "dark_knight",
+   "meshId": 1,
+   "asset": "sc_dark_knight",
+   "format": "ASSET",
+   "material": "CharPBRTwoSided:sc_dark_knight_mat_cloth"
+  }
+ ]
+}
