@@ -235,6 +235,11 @@ void DebugPanel::lightingSection() {
 			   "alpha = sqrt(2 / (n + 2)): the same highlights, with GGX's long tail.\n"
 			   "GGX: alpha = roughness^2, the roughness the materials are authored for, with the exact\n"
 			   "height-correlated Smith visibility of the same alpha (the default).");
+	ImGui::Checkbox("multiple scattering", &settings.multiScatter);
+	helpMarker("The energy that single-scattering GGX loses between the microfacets (up to ~40% for a rough metal)\n"
+			   "given back: the lights' lobe scaled by 1 + F0 (1 / E_ss - 1) (Turquin 2019), the sky's by the\n"
+			   "multiple-scattering term of Fdez-Aguera 2019. Check it with the furnace view: rough white metal\n"
+			   "spheres turn grey without it, white with it.");
 	ImGui::TextUnformatted("Material view");
 	ImGui::RadioButton("diffuse", &settings.lightingView, 3);
 	ImGui::SameLine();
@@ -251,6 +256,8 @@ void DebugPanel::lightingSection() {
 	ImGui::RadioButton("sky light", &settings.lightingView, 9);
 	ImGui::SameLine();
 	ImGui::RadioButton("sky reflections", &settings.lightingView, 10);
+	ImGui::SameLine();
+	ImGui::RadioButton("furnace", &settings.lightingView, 11);
 	helpMarker("What the BRDF receives, decoded from each material's textures and factors, shown as it is\n"
 			   "(no exposure, no tone mapping).\n"
 			   "diffuse: the diffuse albedo, as the texture looks.\n"
@@ -261,7 +268,9 @@ void DebugPanel::lightingSection() {
 			   "albedo above 0.9; blue: below 0.03. Grey: plausible (the albedo's luminance).\n"
 			   "sky light: only the sky's diffuse light, on white surfaces (occlusion * E(n) / pi), exposed and\n"
 			   "tone mapped like the image: the shape of the ambient light.\n"
-			   "sky reflections: only the sky's specular reflection (the split sum), exposed and tone mapped.");
+			   "sky reflections: only the sky's specular reflection (the split sum), exposed and tone mapped.\n"
+			   "furnace: every surface a white metal (F0 = 1, its own roughness) in a uniform white environment:\n"
+			   "white where the BRDF conserves energy, grey where it loses some (the value: code 255 = 1).");
 	ImGui::Checkbox("material test spheres", &settings.materialTest);
 	helpMarker("A grid of spheres by the archery field (x 45..49, z -94.5..-97.5): roughness 0 to 1 from left\n"
 			   "to right; rows from the front: dielectric grey (albedo 0.5), iron, gold, and dielectric albedos\n"

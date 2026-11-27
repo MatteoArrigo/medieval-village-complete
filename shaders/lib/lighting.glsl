@@ -116,21 +116,47 @@ vec2 dfgTerms(float NdotV, float roughness) {
  *   specular: the split sum (Karis 2013), E_s * L_prefiltered(R, r) with E_s = F0 A + B, R the reflected view
  *   diffuse:  albedo * (1 - E_s) * occlusion * E(N) / pi: the light the specular lobe did not reflect
  * frame.ibl < 2: the diffuse term alone, as before the specular IBL (comparisons) */
-vec3 skyLighting(Surface s, float occlusion) {
-    if (frame.ibl < 2)
+vec3 skyLighting(Surface s, float occlusion, bool furnace) {
+    if (frame.ibl < 2 && !furnace)
         return ambientLighting(s.diffuse, s.N, occlusion);
     float NdotV = max(dot(s.N, s.V), 1e-4);
     float r = max(s.roughness, MIN_ROUGHNESS);
     vec2 AB = dfgTerms(NdotV, r);
     vec3 Es = s.F0 * AB.x + AB.y;
-    vec3 specular = Es * prefilteredRadiance(reflect(-s.V, s.N), r);
-    return ambientLighting(s.diffuse * (1.0 - Es), s.N, occlusion) + specular;
+    // The white furnace (debug view 11): a uniform environment of radiance 1, whose irradiance is pi
+    vec3 Lpref = furnace ? vec3(1.0) : prefilteredRadiance(reflect(-s.V, s.N), r);
+    vec3 E = furnace ? vec3(PI) : skyIrradiance(s.N);
+    vec3 specular = Es * Lpref;
+    if (frame.multiScatter == 0)
+        return s.diffuse * (1.0 - Es) * occlusion * E / PI + specular;
+    /* Multiple scattering (Fdez-Aguera 2019, file 4.6): the white lobe reflects E_ss = A + B once, and the light it
+     * loses, E_ms = 1 - E_ss, bounces between the microfacets and leaves after more reflections, each one tinted by the
+     * average Fresnel F_avg: F_ms = E_s F_avg / (1 - E_ms F_avg). Having bounced several times it is spread like a
+     * diffuse reflection, so it is lit by the irradiance; the diffuse albedo gets exactly what the specular did not
+     * take, 1 - E_s - F_ms E_ms */
+    float Ess = AB.x + AB.y, Ems = 1.0 - Ess;
+    vec3 Favg = s.F0 + (1.0 - s.F0) / 21.0;
+    vec3 Fms = Es * Favg / (1.0 - Ems * Favg);
+    vec3 kD = s.diffuse * (1.0 - Es - Fms * Ems);
+    return (Fms * Ems + kD) * occlusion * E / PI + specular;
+}
+
+/* The multiple-scattering compensation of the lights' specular lobe (Turquin 2019): single-scattering GGX reflects only
+ * E_ss = A + B of a white lobe's light, the rest is lost between the microfacets (rough metals look too dark); scaling
+ * the lobe by 1 + F0 (1 / E_ss - 1) gives back that energy, tinted by F0. Only for GGX (frame.brdf = 2): the table is
+ * GGX's */
+vec3 energyCompensation(Surface s) {
+    if (frame.multiScatter == 0 || frame.brdf != 2)
+        return vec3(1.0);
+    vec2 AB = dfgTerms(max(dot(s.N, s.V), 1e-4), max(s.roughness, MIN_ROUGHNESS));
+    return 1.0 + s.F0 * (1.0 / max(AB.x + AB.y, 1e-3) - 1.0);
 }
 
 /* Light reflected towards the eye from the sun (attenuated by its shadow) and from the point lights
  * (inverse-square distance attenuation). */
 vec3 directLighting(Surface s, float sunShadow) {
-    vec3 Lo = brdfCos(s, normalize(frame.sunDirection)) * frame.sunIlluminance * sunShadow;
+    vec3 comp = energyCompensation(s);
+    vec3 Lo = brdfCos(s, normalize(frame.sunDirection), comp) * frame.sunIlluminance * sunShadow;
     for (int i = 0; i < frame.pointLightCount; ++i) {
         vec3 color = frame.pointLightColors[i].rgb;
         // PERFORMANCE: a switched-off torch (black color) gives exactly zero contribution: skip it
@@ -138,7 +164,7 @@ vec3 directLighting(Surface s, float sunShadow) {
         if (color == vec3(0.0)) continue;
         vec3 toLight = frame.pointLightPositions[i].xyz - fragPos;
         float dist2 = dot(toLight, toLight);
-        Lo += brdfCos(s, toLight * inversesqrt(dist2)) * color / dist2;
+        Lo += brdfCos(s, toLight * inversesqrt(dist2), comp) * color / dist2;
     }
     return Lo;
 }
@@ -165,6 +191,7 @@ vec3 displayValue(vec3 v) {
  *   9: the sky's light only, on a white Lambertian surface: occlusion * E(N) / pi (in shadeSurface: unlike the
  *      others it is exposed and tone mapped like the image)
  *  10: the sky's reflections only: the specular IBL of the surface (in shadeSurface, exposed and tone mapped)
+ *  11: the white furnace test (in shadeSurface): a white metal of the surface's roughness in a uniform environment
  *   8: validation (docs/improvements/02.ibl-pbr/02-materials.md, 2.6): what no real material has. Magenta: F0 between
  *      0.08 and 0.5 (neither a dielectric nor a metal); yellow: a metal (F0 >= 0.5) with a diffuse color; red:
  *      diffuse albedo above 0.9; blue: below 0.03 (the dielectrics); grey: plausible (the albedo's luminance) */
@@ -217,9 +244,19 @@ vec4 shadeSurface(Surface s, float occlusion, float sunShadow, vec3 emission) {
     if (frame.lightingView == 10) {
         Surface m = s;
         m.diffuse = vec3(0.0);
-        return vec4(toTarget(skyLighting(m, occlusion)), 1.0);
+        return vec4(toTarget(skyLighting(m, occlusion, false)), 1.0);
     }
-    return vec4(toTarget(emission + skyLighting(s, occlusion) + directLighting(s, sunShadow)), 1.0);
+    if (frame.lightingView == 11) {
+        // The white furnace test: a white metal (F0 = 1, no diffuse) with the surface's roughness, in a uniform
+        // environment of radiance 1, without occlusion. An energy-conserving BRDF that loses nothing reflects exactly
+        // 1 (white): single scattering is darker at high roughness, multiple scattering brings it back to 1. Written as
+        // a value (the 8-bit code is 255 * the reflected radiance)
+        Surface m = s;
+        m.diffuse = vec3(0.0);
+        m.F0 = vec3(1.0);
+        return vec4(displayValue(skyLighting(m, 1.0, true)), 1.0);
+    }
+    return vec4(toTarget(emission + skyLighting(s, occlusion, false) + directLighting(s, sunShadow)), 1.0);
 }
 
 #endif

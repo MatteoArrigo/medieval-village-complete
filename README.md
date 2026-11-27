@@ -119,7 +119,7 @@ Everything is computed in **physical photometric units**: illuminance in lux, lu
 - $V$: height-correlated Smith visibility of the same $\alpha$.
 - $F$: Schlick, from $F_0$ to 1.
 
-Normalized Blinn-Phong and "GGX at Blinn-Phong's size" remain as comparison toggles (`brdf`). Planned with the specular IBL: multiple-scattering energy compensation, specular and horizon occlusion, and the sun and point lights as area lights.
+Normalized Blinn-Phong and "GGX at Blinn-Phong's size" remain as comparison toggles (`brdf`). **Multiple scattering** gives back the energy single-scattering GGX loses between the microfacets (up to ~70% for a rough metal): the lights' lobe is scaled by $1 + F_0(1/E_{ss} - 1)$ (Turquin 2019) and the sky's gets the multiple-scattering term of Fdez-Agüera (2019), both from the DFG table ($E_{ss} = A+B$); the *furnace* view checks it. Planned: specular and horizon occlusion; the sun and point lights as area lights.
 
 **Materials.** Each shader decodes its textures into one `Surface`: diffuse albedo ρ, $F_0$, roughness $r = 1 - \text{gloss}$, AO, emission. The village, showcase and character assets use the specular-glossiness workflow, with color and specular maps in sRGB. Terrain and grass use their own decoders. Textures hold **physically valid values** (dielectrics $F_0 \approx 0.04$, metals without a diffuse color, albedo between 0.03 and 0.9), and the debug panel's *validation* view highlights any value no real material has.
 

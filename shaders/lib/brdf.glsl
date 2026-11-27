@@ -35,10 +35,11 @@ struct Surface {
  *   1: GGX with the highlight size of the old Blinn-Phong (alpha = sqrt(2 / (n + 2))), Schlick-GGX geometry
  *   0: the old normalized Blinn-Phong, exponent n = 256 * (1 - roughness), Schlick-GGX geometry on the roughness
  *      (0 and 1: comparisons; their D and G describe two different surfaces)
- * plus a Lambertian
+ * The specular term is multiplied by specularScale: the multiple-scattering compensation (energyCompensation in
+ * lighting.glsl; 1 without it). Plus a Lambertian
  * diffuse albedo / pi scaled by the light not reflected specularly (1 - F). Energy-conserving: a white diffuse
  * surface lit by E reflects at most E / pi. */
-vec3 brdfCos(Surface s, vec3 L) {
+vec3 brdfCos(Surface s, vec3 L, vec3 specularScale) {
     vec3 H = normalize(s.V + L);
     float NdotL = max(dot(s.N, L), 0.0);
     float NdotV = max(dot(s.N, s.V), 0.0001);
@@ -59,7 +60,7 @@ vec3 brdfCos(Surface s, vec3 L) {
     }
 
     vec3 kD = vec3(1.0) - F;
-    return (kD * s.diffuse / PI + specular) * NdotL;
+    return (kD * s.diffuse / PI + specular * specularScale) * NdotL;
 }
 
 #endif
