@@ -100,7 +100,7 @@ every frame: recordCommandBuffer()                                        ③
 
 ### 💡 Light, materials and BRDF
 
-Everything is computed in **physical photometric units**: illuminance in lux, luminance in nits, point lights in candela. A camera exposure (EV100, automatic from a luminance histogram, or fixed per environment) is applied as a **pre-exposure** when the shaders write the half-float target. Then come the Karis-weighted MSAA resolve, bloom, tone mapping (AgX by default) and dithering. Every lit surface (buildings, props, characters, terrain, grass, flames) goes through one function, `shadeSurface()` in [shaders/lib/lighting.glsl](shaders/lib/lighting.glsl).
+Everything is computed in **physical photometric units**: illuminance in lux, luminance in nits, point lights in candela. A camera exposure (EV100, automatic from a luminance histogram, or fixed per environment) is applied as a **pre-exposure** when the shaders write the half-float target. Then come the Karis-weighted MSAA resolve, bloom, tone mapping (AgX by default) and dithering. Every lit surface (buildings, props, characters, terrain, grass, flames, water) goes through one function, `shadeSurface()` in [shaders/lib/lighting.glsl](shaders/lib/lighting.glsl).
 
 **Light sources.** The sky's light is split in two: the sun's disc reaches surfaces only through the directional light, which has a shadow. The IBL sees the sky without the disc, so the sun is never counted twice.
 
@@ -112,7 +112,7 @@ Everything is computed in **physical photometric units**: illuminance in lux, lu
 | Sky, diffuse | **SH9 irradiance** projected on the CPU at load, per environment, in the world's axes. The sun's disc is replaced by the sky around it; below the horizon a **synthetic ground** of albedo `groundAlbedo` (0.18) is lit by the same sun and sky. Times the AO map | ✅ |
 | Sky, specular | **Split sum**: GGX-prefiltered cube map (256², filtered importance sampling, one mip per roughness) built on the GPU at load from the same masked sky, times the lobe's albedo $F_0A+B$ from a DFG lookup table; the diffuse gets $1-(F_0A+B)$ | ✅ |
 | Local reflections | **Box-projected reflection probes** (yard, smithy, market lane), captured at load for each environment. They contain the static scene, including the fires at night; outside them the sky is used | 🔜 |
-| Water | Its own shader for now: Fresnel reflection of the sky map, plus the sun's glint for the share the map lacks. It will move to `shadeSurface()` with the specular IBL | 🔜 |
+| Water | The same `shadeSurface()`: a dielectric ($F_0$ 0.02) with the ripples' roughness (0.18) and the water body's color as its diffuse albedo; it reflects the prefiltered sky, the sun's glints (shadowed by the shore) and the torches through the GGX lobe | ✅ |
 
 **BRDF** ([shaders/lib/brdf.glsl](shaders/lib/brdf.glsl)), per light: $f = (1-F)\,\rho/\pi + D\,V\,F$, with $V$ including the $1/(4\,n\cdot l\;n\cdot v)$ factor.
 - $D$: GGX with $\alpha = r^2$, perceptual roughness $r \ge 0.045$.

@@ -566,7 +566,6 @@ class CGProject : public BaseProject {
         frameUbo.ambient = environment.ambient();
         frameUbo.skyScale = environment.skyScale();
         frameUbo.skyYaw = glm::radians(environment.skyYawDeg());
-        frameUbo.sunOutsideSky = environment.sunOutsideSky();
         frameUbo.environment = environment.index();
         frameUbo.hdrSky = debugPanel.settings.hdrSky ? 1 : 0;
         frameUbo.eyePos = viewControls->getCameraPos();

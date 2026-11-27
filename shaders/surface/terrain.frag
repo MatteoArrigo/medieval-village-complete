@@ -46,7 +46,7 @@ layout(set = 1, binding = 9) uniform sampler2DShadow shadowMap;
 #define SPECULAR_FACTOR     (matF3.rgb)
 
 void main() {
-    float shadow = shadowFactor(shadowMap, fragPosLightSpace, 4, 2);    // 5x5 PCF over a 9x9 texel area
+    float shadow = shadowFactor(shadowMap, fragPosLightSpace, fragPos, 4, 2);    // 5x5 PCF over a 9x9 texel area
 
     // Weight of the detail set: 0 where the mask alpha is 0, maskBlendFactor where it is 1
     float blend = texture(maskMap, fragUV).a * MASK_BLEND_FACTOR;
@@ -60,6 +60,7 @@ void main() {
     Surface s;
     s.N = normalize(tangentFrame() * normalTS);
     s.Ng = normalize(fragNorm);
+    s.P = fragPos;
     s.V = normalize(frame.eyePos - fragPos);
     s.diffuse = albedo.rgb * DIFFUSE_FACTOR;
     s.F0 = specGloss.rgb * SPECULAR_FACTOR;

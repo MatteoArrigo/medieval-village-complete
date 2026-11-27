@@ -84,11 +84,6 @@ public:
 	float skyYawDeg() const { return envs[current].skyYawDeg; }
 	/** Ambient light (rgb): the sky's illuminance on the ground, E_sky, in lux */
 	const glm::vec3 &ambient() const { return envs[current].ambient; }
-	/** Share of the sun light that the sky map does not contain (0..1): its sun disc carries E_map, so a sun light
-	 *  of E_sun > E_map has (E_sun - E_map) / E_sun more. 0 when the sun comes from the map at its own level (day,
-	 *  moon); at sunset the clear-sky sun is far stronger than the map's hazy disc. Reflections of the sky (the water)
-	 *  add this part as a highlight, so that the sun is reflected once with its full energy */
-	float sunOutsideSky() const { return envs[current].sunOutsideSky; }
 	/** The sky's irradiance (SH9, lux, world axes: E(n) = sum c_i Y_i(n)), with the synthetic ground or the map's */
 	const SH9 &irradiance(bool syntheticGround) const {
 		return syntheticGround ? envs[current].irradianceSynthetic : envs[current].irradianceMapGround;
@@ -122,7 +117,6 @@ private:
 		glm::vec3 ambient{0.0f};
 		float ev100 = 0.0f;
 		float autoMinEV = 0.0f, autoMaxEV = 0.0f, autoCompensation = 0.0f;
-		float sunOutsideSky = 0.0f;
 		glm::vec3 groundAlbedo{0.18f};
 		glm::vec3 groundRadiance{0.0f};		// L_g of the synthetic ground, nits
 		bool sunFromSky = false;

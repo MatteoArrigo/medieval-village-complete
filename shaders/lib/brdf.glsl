@@ -15,6 +15,7 @@
 #include "microfacet.glsl"
 
 struct Surface {
+    vec3 P;             // position (world space)
     vec3 N;             // shading normal (world space, unit length)
     vec3 Ng;            // geometric normal: the interpolated vertex normal (unit, on the same side as N), for the
                         // horizon occlusion of the reflections (lighting.glsl)

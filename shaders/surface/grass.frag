@@ -28,7 +28,7 @@ void main() {
     if (albedo.a < 0.5)
         discard;
 
-    float shadow = shadowFactor(shadowMap, fragPosLightSpace, 1, 1);    // 3x3 PCF
+    float shadow = shadowFactor(shadowMap, fragPosLightSpace, fragPos, 1, 1);    // 3x3 PCF
 
     Surface s;
     s.N = normalize(tangentFrame() * decodeNormal(texture(normalMap, fragUV)));
@@ -37,6 +37,7 @@ void main() {
         s.N = -s.N;
         s.Ng = -s.Ng;
     }
+    s.P = fragPos;
     s.V = normalize(frame.eyePos - fragPos);
     s.diffuse = albedo.rgb;
     s.F0 = vec3(SPECULAR);

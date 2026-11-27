@@ -48,6 +48,16 @@ void emitSurface(ObjectData obj, vec4 worldPos, vec3 worldNorm, vec3 worldTan, f
     matF3 = mat.p[3];
     userInt = obj.i0.z;
 }
+#else
+/* Tangent frame of the fragment (fragment shaders): columns T (direction of increasing u), B (direction of v), N.
+ * TBN * n converts a tangent-space normal (as stored in a normal map) to world space. The bitangent is
+ * rebuilt from N and T; the handedness (fragTan.w) flips it where the UVs are mirrored. */
+mat3 tangentFrame() {
+    vec3 N = normalize(fragNorm);
+    vec3 T = normalize(fragTan.xyz);
+    vec3 B = normalize(cross(N, T) * fragTan.w);
+    return mat3(T, B, N);
+}
 #endif
 
 #endif

@@ -76,9 +76,6 @@ bool Environment::load(const nlohmann::json &list, const AssetLibrary &assets) {
 			std::cout << what << ": \"skyIlluminance\" is required (unless the sun comes from the sky)\n";
 			return false;
 		}
-		// The part of the sun light that the map's own sun disc (scaled to lux) does not contain
-		const float Emap = luminance(m.sunIlluminance) * e.skyScale;
-		e.sunOutsideSky = illuminance > Emap ? (illuminance - Emap) / illuminance : 0.0f;
 		// Ambient: the sky's illuminance on the ground (the shaders reflect albedo * occlusion * E_sky / pi)
 		e.ambient = m.skyIlluminance * e.skyScale;
 

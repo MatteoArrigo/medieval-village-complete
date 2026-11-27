@@ -89,7 +89,8 @@ void TechniqueLibrary::init(BaseProject *bp, bool sampleShadingVegetation) {
 		{.binding = 9, .type = TEX, .flags = FS}
 	});
 	DescriptorSetLayout *DSLmatWater = addLayout({
-		{.binding = 0, .type = TEX, .flags = FS, .count = 2}		// normal maps (the sky it reflects: set 0)
+		{.binding = 0, .type = TEX, .flags = FS, .count = 2},		// normal maps (the sky it reflects: set 0)
+		{.binding = 1, .type = TEX, .flags = FS}					// the sun's shadow map (shadowed glints)
 	});
 	DescriptorSetLayout *DSLmatGrass = addLayout({		// albedo, normal, shadow map
 		{.binding = 0, .type = TEX, .flags = FS},
@@ -222,7 +223,9 @@ void TechniqueLibrary::init(BaseProject *bp, bool sampleShadingVegetation) {
 		// Transparent queue: drawn after everything else, so what is behind/under the water shows through it
 		TechniqueDef &T = add("Water", RenderQueue::Transparent, VDnormUV);
 		T.textureSlots = waterSlots;		// 2 normal maps (the sky it reflects: set 0)
-		T.passes[PASS_MAIN] = {Pwater, waterSlots};		// does not cast shadows
+		std::vector<std::string> mainImages = waterSlots;
+		mainImages.push_back(IMAGE_SHADOW_MAP);
+		T.passes[PASS_MAIN] = {Pwater, mainImages};		// receives the sun's shadow, does not cast one
 		T.cullable = false;
 	}
 	{

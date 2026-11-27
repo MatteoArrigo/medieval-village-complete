@@ -1,8 +1,10 @@
 /*
- * Lighting code shared by the fragment shaders of the lit surfaces. Includes common.glsl, surface.glsl and brdf.glsl.
+ * Lighting code shared by the fragment shaders of the lit surfaces (surface/*.frag and the water). Includes common.glsl
+ * and brdf.glsl, not surface.glsl: everything about the fragment comes in the Surface (its position, its normals), so
+ * shaders with another vertex interface (environment/water.frag) shade through it too.
  *
  *   shadowFactor()      sun shadow from the shadow map, with percentage-closer filtering
- *   tangentFrame()      TBN matrix of the fragment, for normal mapping
+ *   decodeNormal()      a normal map's texel -> tangent space (tangentFrame(): surface.glsl)
  *   directLighting()    sun + point lights, through the BRDF (brdfCos in brdf.glsl)
  *   skyIrradiance()     the sky's irradiance on a normal: SH9 (diffuse image-based lighting) or the constant E_sky
  *   ambientLighting()   the sky's light reflected by the diffuse albedo
@@ -14,7 +16,6 @@
 #define LIGHTING_GLSL
 
 #include "common.glsl"
-#include "surface.glsl"
 #include "brdf.glsl"
 
 // ---------------------------------------------------------------------------------------------------
@@ -23,7 +24,7 @@
 
 const float SHADOW_BIAS = 0.001;    // depth offset against shadow acne
 
-/* Fraction of sun light reaching the fragment: 1 fully lit, 0 fully in shadow.
+/* Fraction of sun light reaching the fragment at P (world space): 1 fully lit, 0 fully in shadow.
  *   0. the shadow map covers only the points closer than SunShadowBox::DISTANCE (frame.shadowDistance) to the
  *      camera: the shadows fade out over the last 20% of that distance, so their end is not a hard edge
  *   1. light clip space -> NDC (divide by w; the sun projection is orthographic, so w = 1 anyway)
@@ -32,8 +33,8 @@ const float SHADOW_BIAS = 0.001;    // depth offset against shadow acne
  *      the comparison sampler COMPARES the fragment depth (minus the bias) with the stored depth and
  *      returns 1 if lit, 0 if in shadow (with LINEAR filtering, averaged over the 4 nearest texels).
  *      The average of the lookups is the lit fraction, which gives soft shadow edges. */
-float shadowFactor(sampler2DShadow shadowMap, vec4 posLightSpace, int pcfRadius, int pcfStride) {
-    float fade = smoothstep(0.8, 1.0, distance(fragPos, frame.shadowFocus) / frame.shadowDistance);
+float shadowFactor(sampler2DShadow shadowMap, vec4 posLightSpace, vec3 P, int pcfRadius, int pcfStride) {
+    float fade = smoothstep(0.8, 1.0, distance(P, frame.shadowFocus) / frame.shadowDistance);
     if (fade >= 1.0)
         return 1.0;
 
@@ -57,16 +58,6 @@ float shadowFactor(sampler2DShadow shadowMap, vec4 posLightSpace, int pcfRadius,
 // ---------------------------------------------------------------------------------------------------
 // Normal mapping
 // ---------------------------------------------------------------------------------------------------
-
-/* Tangent frame of the fragment: columns T (direction of increasing u), B (direction of v), N.
- * TBN * n converts a tangent-space normal (as stored in a normal map) to world space. The bitangent is
- * rebuilt from N and T; the handedness (fragTan.w) flips it where the UVs are mirrored. */
-mat3 tangentFrame() {
-    vec3 N = normalize(fragNorm);
-    vec3 T = normalize(fragTan.xyz);
-    vec3 B = normalize(cross(N, T) * fragTan.w);
-    return mat3(T, B, N);
-}
 
 // Tangent-space normal stored in a texel: each component remapped from [0,1] to [-1,1]
 vec3 decodeNormal(vec4 texel) {
@@ -181,7 +172,7 @@ vec3 directLighting(Surface s, float sunShadow) {
         // PERFORMANCE: a switched-off torch (black color) gives exactly zero contribution: skip it
         // (all the torches are off during the day). The branch is uniform, hence cheap.
         if (color == vec3(0.0)) continue;
-        vec3 toLight = frame.pointLightPositions[i].xyz - fragPos;
+        vec3 toLight = frame.pointLightPositions[i].xyz - s.P;
         float dist2 = dot(toLight, toLight);
         Lo += brdfCos(s, toLight * inversesqrt(dist2), comp) * color / dist2;
     }
@@ -223,7 +214,7 @@ bool debugView(Surface s, float occlusion, float sunShadow, out vec4 color) {
     case 2:
         color = vec4(0.0, 0.0, 0.0, 1.0);
         for (int i = 0; i < frame.pointLightCount; ++i) {
-            if (distance(frame.pointLightPositions[i].xyz, fragPos) < 4.0) {
+            if (distance(frame.pointLightPositions[i].xyz, s.P) < 4.0) {
                 color = vec4(1.0);
                 break;
             }

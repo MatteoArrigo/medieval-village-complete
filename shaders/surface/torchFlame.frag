@@ -28,10 +28,11 @@ layout(set = 1, binding = 1) uniform sampler2DShadow shadowMap;
 void main() {
     if (TORCH_INDEX < 0 || frame.pointLightColors[TORCH_INDEX].rgb == vec3(0.0)) {
         // No light, or its light is off: the cold head
-        float shadow = shadowFactor(shadowMap, fragPosLightSpace, 1, 1);
+        float shadow = shadowFactor(shadowMap, fragPosLightSpace, fragPos, 1, 1);
         Surface s;
         s.N = normalize(fragNorm);
         s.Ng = s.N;
+        s.P = fragPos;
         s.V = normalize(frame.eyePos - fragPos);
         s.diffuse = COLD_ALBEDO;
         s.F0 = vec3(0.04);              // a dielectric

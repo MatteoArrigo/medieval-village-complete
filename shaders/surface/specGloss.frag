@@ -49,7 +49,7 @@ void main() {
     if (albedo.a < 0.5)
         discard;
 
-    float shadow = shadowFactor(shadowMap, fragPosLightSpace, 1, 1);    // 3x3 PCF
+    float shadow = shadowFactor(shadowMap, fragPosLightSpace, fragPos, 1, 1);    // 3x3 PCF
 
     vec4 specGloss = texture(specGlossMap, fragUV);
     Surface s;
@@ -61,6 +61,7 @@ void main() {
         s.N = -s.N;
         s.Ng = -s.Ng;
     }
+    s.P = fragPos;
     s.V = normalize(frame.eyePos - fragPos);
     s.diffuse = albedo.rgb * DIFFUSE_FACTOR;
     s.F0 = specGloss.rgb * SPECULAR_FACTOR;
