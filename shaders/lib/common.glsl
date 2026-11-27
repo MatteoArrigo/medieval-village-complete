@@ -51,7 +51,7 @@ layout(set = 0, binding = 0) uniform FrameUBO {
     float shadowDistance;   // radius around it where the shadows are guaranteed
     int environment;        // index of the current environment (its sky maps)
     int pointLightCount;
-    int lightingView;       // lighting debug view: 0 off, 1 sun shadow, 2 point-light range, 3-8 material, 9-12 sky light / furnace / spec. occlusion only (lighting.glsl)
+    int lightingView;       // lighting debug view: 0 off, 1 sun shadow, 2 point-light range, 3-8 material, 9-15 sky light / furnace / spec. occlusion / probes only (lighting.glsl)
     int hdrSky;             // 1: the HDR sky; 0: the same sky clipped and quantized as an 8-bit image (comparisons)
     float emission;         // 1: emissive materials on, 0: off (comparisons)
     float pad1;

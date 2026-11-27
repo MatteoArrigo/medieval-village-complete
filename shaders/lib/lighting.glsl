@@ -98,6 +98,46 @@ vec3 prefilteredRadiance(vec3 R, float roughness) {
     return textureLod(prefilteredMaps[frame.environment], R, roughness * frame.specularLevels).rgb * frame.skyScale;
 }
 
+/* The weight of reflection probe i at P: 1 inside its influence box, falling to 0 over its fade margin (the w of
+ * probePosition) towards the box's sides. Only horizontally: the box's floor and ceiling are hard limits (the floor
+ * is just under the ground, which must keep the whole weight) */
+float probeWeight(int i, vec3 P) {
+    vec3 lo = frame.probeInfluenceMin[i].xyz, hi = frame.probeInfluenceMax[i].xyz;
+    if (P.y < lo.y || P.y > hi.y)
+        return 0.0;
+    float inside = min(min(P.x - lo.x, hi.x - P.x), min(P.z - lo.z, hi.z - P.z));
+    return clamp(inside / frame.probePosition[i].w, 0.0, 1.0);
+}
+
+/* Parallax correction (Lagarde and Zanuttini 2012): the probe's cube map is the scene seen from its capture point, so
+ * the direction to look it up is from there to where the reflected ray R from P meets the surroundings, approximated
+ * by the probe's box: the farthest of the two slabs' crossings along each axis, the nearest of the three */
+vec3 probeDirection(int i, vec3 P, vec3 R) {
+    vec3 lo = frame.probeBoxMin[i].xyz, hi = frame.probeBoxMax[i].xyz;
+    vec3 invR = 1.0 / (R + vec3(1e-6) * sign(R) + vec3(1e-9));
+    vec3 tFar = max((hi - P) * invR, (lo - P) * invR);
+    float t = max(min(min(tFar.x, tFar.y), tFar.z), 0.0);
+    return P + t * R - frame.probePosition[i].xyz;
+}
+
+/* The radiance reflected in direction R by a lobe of roughness r at P (nits): the reflection probes whose influence
+ * contains P, in their list order, each taking its weight of what the previous ones left, then the sky for the rest.
+ * The probes' values were pre-exposed at the capture: divided by its exposure */
+vec3 reflectedRadiance(vec3 P, vec3 R, float roughness) {
+    vec3 L = vec3(0.0);
+    float covered = 0.0;
+    if (frame.probesOn != 0) {
+        for (int i = 0; i < frame.probeCount && covered < 1.0; i++) {
+            float w = probeWeight(i, P) * (1.0 - covered);
+            if (w <= 0.0) continue;
+            vec3 d = probeDirection(i, P, R);
+            L += w * textureLod(probeMaps[frame.probeBase + i], d, roughness * frame.specularLevels).rgb / frame.probeExposure;
+            covered += w;
+        }
+    }
+    return L + (1.0 - covered) * prefilteredRadiance(R, roughness);
+}
+
 /* The GGX lobe's directional albedo split by Schlick's Fresnel, (A, B): E_s = F0 A + B (dfgLut, render/SkyIBL) */
 vec2 dfgTerms(float NdotV, float roughness) {
     return texture(dfgLut, vec2(NdotV, roughness)).rg;
@@ -123,7 +163,7 @@ float specularOcclusion(Surface s, float ao) {
 
 /* The light of the sky reflected towards the eye, through the whole BRDF (docs/improvements/02.ibl-pbr/04-specular-ibl.md):
  *   specular: the split sum (Karis 2013), E_s * L_prefiltered(R, r) with E_s = F0 A + B, R the reflected view,
- *             times the specular occlusion
+ *             times the specular occlusion; L_prefiltered from the reflection probes around P, or the sky
  *   diffuse:  albedo * (1 - E_s) * occlusion * E(N) / pi: the light the specular lobe did not reflect
  * frame.ibl < 2: the diffuse term alone, as before the specular IBL (comparisons) */
 vec3 skyLighting(Surface s, float occlusion, bool furnace) {
@@ -134,7 +174,7 @@ vec3 skyLighting(Surface s, float occlusion, bool furnace) {
     vec2 AB = dfgTerms(NdotV, r);
     vec3 Es = s.F0 * AB.x + AB.y;
     // The white furnace (debug view 11): a uniform environment of radiance 1, whose irradiance is pi
-    vec3 Lpref = furnace ? vec3(1.0) : prefilteredRadiance(reflect(-s.V, s.N), r);
+    vec3 Lpref = furnace ? vec3(1.0) : reflectedRadiance(s.P, reflect(-s.V, s.N), r);
     vec3 E = furnace ? vec3(PI) : skyIrradiance(s.N);
     vec3 specular = Es * Lpref * (furnace ? 1.0 : specularOcclusion(s, occlusion));
     if (frame.multiScatter == 0)
@@ -204,6 +244,8 @@ vec3 displayValue(vec3 v) {
  *  11: the white furnace test (in shadeSurface): a white metal of the surface's roughness in a uniform environment
  *  12: the specular occlusion (in shadeSurface): the share of the reflection the specular and horizon occlusion keep
  *  13: a reflection probe's capture projected on the scene (in shadeSurface, exposed): the check of the capture
+ *  14: mirror: every surface a smooth white metal reflecting the probes and the sky (in shadeSurface, exposed)
+ *  15: the reflection probes' influence (in shadeSurface, a value)
  *   8: validation (docs/improvements/02.ibl-pbr/02-materials.md, 2.6): what no real material has. Magenta: F0 between
  *      0.08 and 0.5 (neither a dielectric nor a metal); yellow: a metal (F0 >= 0.5) with a diffuse color; red:
  *      diffuse albedo above 0.9; blue: below 0.03 (the dielectrics); grey: plausible (the albedo's luminance) */
@@ -277,6 +319,27 @@ vec4 shadeSurface(Surface s, float occlusion, float sunShadow, vec3 emission) {
             return vec4(0.0, 0.0, 0.0, 1.0);
         vec3 d = s.P - frame.probePosition[i].xyz;
         return vec4(toTarget(textureLod(probeMaps[frame.probeBase + i], d, 0.0).rgb / frame.probeExposure), 1.0);
+    }
+    if (frame.lightingView == 14) {
+        // Mirror: every surface a smooth white metal, lit by its reflections only (probes and sky), exposed: where the
+        // probes are used, how their parallax correction places the yard in the reflections
+        Surface m = s;
+        m.diffuse = vec3(0.0);
+        m.F0 = vec3(1.0);
+        m.roughness = MIN_ROUGHNESS;
+        return vec4(toTarget(skyLighting(m, 1.0, false)), 1.0);
+    }
+    if (frame.lightingView == 15) {
+        // The probes' influence (a value): red, green, blue for the weights of probes 0, 1, 2 (yard_smithy, yard_market,
+        // yard_feast), grey where the sky is reflected
+        vec3 c = vec3(0.0);
+        float covered = 0.0;
+        for (int i = 0; i < min(frame.probeCount, 3); i++) {
+            float w = probeWeight(i, s.P) * (1.0 - covered);
+            c[i] += w;
+            covered += w;
+        }
+        return vec4(displayValue(c + (1.0 - covered) * 0.25), 1.0);
     }
     if (frame.lightingView == 12) {
         // The specular occlusion (the value: white = the reflection sees the whole sky)

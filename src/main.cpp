@@ -669,7 +669,7 @@ class CGProject : public BaseProject {
         // 9, 10, 13, 14: light, exposed and tone mapped like the image)
         {
         	const int v = debugPanel.settings.lightingView;
-        	const bool values = (v >= 1 && v <= 8) || v == 11 || v == 12;
+        	const bool values = (v >= 1 && v <= 8) || v == 11 || v == 12 || v == 15;
         	if(debugPanel.settings.displayView != 0) post.view = (PostProcess::View)debugPanel.settings.displayView;
         	else post.view = values ? PostProcess::View::PassThrough : PostProcess::View::Normal;
         }

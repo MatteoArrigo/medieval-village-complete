@@ -241,6 +241,11 @@ void DebugPanel::lightingSection() {
 			   "given back: the lights' lobe scaled by 1 + F0 (1 / E_ss - 1) (Turquin 2019), the sky's by the\n"
 			   "multiple-scattering term of Fdez-Aguera 2019. Check it with the furnace view: rough white metal\n"
 			   "spheres turn grey without it, white with it.");
+	ImGui::Checkbox("reflection probes", &settings.probes);
+	helpMarker("Local reflection probes (scene.json \"probes\", render/ReflectionProbes): cube maps of the yard captured\n"
+			   "at load for every environment. Inside their influence boxes the reflections show the yard, the stalls and,\n"
+			   "at night, the fires (box-projected: parallax-corrected on the box of the yard), blended with the sky\n"
+			   "towards their edges. Off: the sky everywhere. Views: \"probe influence\", \"mirror\", \"probe capture\".");
 	ImGui::Checkbox("specular occlusion", &settings.specOcclusion);
 	helpMarker("The sky's reflection attenuated where the surface cannot see the sky (shaders/lib/lighting.glsl,\n"
 			   "specularOcclusion): from the AO map, the view angle and the roughness (Lagarde 2014), and where the\n"
@@ -266,6 +271,10 @@ void DebugPanel::lightingSection() {
 	ImGui::RadioButton("furnace", &settings.lightingView, 11);
 	ImGui::SameLine();
 	ImGui::RadioButton("spec. occlusion", &settings.lightingView, 12);
+	ImGui::RadioButton("probe influence", &settings.lightingView, 15);
+	ImGui::SameLine();
+	ImGui::RadioButton("mirror", &settings.lightingView, 14);
+	ImGui::SameLine();
 	ImGui::RadioButton("probe capture", &settings.lightingView, 13);
 	if(settings.lightingView == 13) {
 		ImGui::SameLine();
@@ -287,7 +296,9 @@ void DebugPanel::lightingSection() {
 			   "white where the BRDF conserves energy, grey where it loses some (the value: code 255 = 1).\n"
 			   "spec. occlusion: the share of the sky's reflection kept by the specular and horizon occlusion.\n"
 			   "probe capture: what a reflection probe saw (scene.json \"probes\", captured at load), projected back on\n"
-			   "the scene from its capture point: around the probe the image must look like the normal one.");
+			   "the scene from its capture point: around the probe the image must look like the normal one.\n"
+			   "probe influence: red, green, blue where probes 0, 1, 2 are reflected, grey where the sky is.\n"
+			   "mirror: every surface a smooth white metal lit by its reflections only (probes and sky).");
 	ImGui::Checkbox("material test spheres", &settings.materialTest);
 	helpMarker("A grid of spheres by the archery field (x 45..49, z -94.5..-97.5): roughness 0 to 1 from left\n"
 			   "to right; rows from the front: dielectric grey (albedo 0.5), iron, gold, and dielectric albedos\n"

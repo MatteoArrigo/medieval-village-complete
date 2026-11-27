@@ -18,7 +18,7 @@ struct DebugSettings {
 	bool flyMode = false;			// no gravity nor inertia, R/F move up and down (the player still collides)
 	bool showFrustumLines = true;	// culling frustum, its footprint and the shadow box (free camera or frozen culling)
 	bool showFrustumFaces = true;	// the same volumes filled with translucent color
-	int lightingView = 0;			// FrameUBO.lightingView: 0 off, 1 sun shadow, 2 point-light range, 3-8 material, 9-12 sky light / furnace / spec. occlusion (lighting.glsl)
+	int lightingView = 0;			// FrameUBO.lightingView: 0 off, 1 sun shadow, 2 point-light range, 3-8 material, 9-15 sky light / furnace / spec. occlusion / probes (lighting.glsl)
 	int displayView = 0;			// final pass (PostProcess::View): 0 normal, 2 invalid pixels, 3 false color, 4 bloom
 	bool hdrSky = true;				// the HDR sky; off: the same sky as an 8-bit image would hold it (comparisons)
 	bool emissive = true;			// emissive materials (statue, lantern glass)
@@ -28,7 +28,7 @@ struct DebugSettings {
 	bool iblSyntheticGround = true;	// the IBL's ground: synthetic (scene.json "groundAlbedo") or the sky map's own
 	bool multiScatter = true;
 	bool specOcclusion = true;
-	bool probes = false;			// FrameUBO.probesOn: the reflections read the local reflection probes
+	bool probes = true;			// FrameUBO.probesOn: the reflections read the local reflection probes
 	int probeDebug = 0;				// FrameUBO.probeDebug: the probe of lighting view 13		// FrameUBO.specOcclusion: the specular IBL attenuated by the specular and horizon occlusion		// FrameUBO.multiScatter: the GGX lobe's multiple scattering compensated
 	float skyLod = -1.0f;			// FrameUBO.skyLod: >= 0 draws the sky from that level of the prefiltered cube map
 	// Exposure (pre-exposure, see main.cpp) and tone mapping (PostProcess::ToneMapping)
