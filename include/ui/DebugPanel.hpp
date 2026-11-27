@@ -18,10 +18,11 @@ struct DebugSettings {
 	bool flyMode = false;			// no gravity nor inertia, R/F move up and down (the player still collides)
 	bool showFrustumLines = true;	// culling frustum, its footprint and the shadow box (free camera or frozen culling)
 	bool showFrustumFaces = true;	// the same volumes filled with translucent color
-	int lightingView = 0;			// FrameUBO.lightingView: 0 off, 1 sun shadow, 2 point-light range, 3-7 material (debugView in lighting.glsl)
+	int lightingView = 0;			// FrameUBO.lightingView: 0 off, 1 sun shadow, 2 point-light range, 3-8 material (debugView in lighting.glsl)
 	int displayView = 0;			// final pass (PostProcess::View): 0 normal, 2 invalid pixels, 3 false color, 4 bloom
 	bool hdrSky = true;				// the HDR sky; off: the same sky as an 8-bit image would hold it (comparisons)
 	bool emissive = true;			// emissive materials (statue, lantern glass)
+	bool materialTest = false;		// shows the material test spheres (entities "debug_material_*", by the archery field)
 	int brdf = 2;					// FrameUBO.brdf: the specular distribution (brdfCos in shaders/lib/brdf.glsl)
 	// Exposure (pre-exposure, see main.cpp) and tone mapping (PostProcess::ToneMapping)
 	bool autoExposure = true;			// the EV100 adapted to the metered luminance (AutoExposure); off: ev100 below

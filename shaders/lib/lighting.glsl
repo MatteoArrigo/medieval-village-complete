@@ -114,7 +114,10 @@ vec3 displayValue(vec3 v) {
  *   2: white within 4 units of a point light, black elsewhere
  *   3: diffuse albedo (linear, so it looks like the texture)    4: F0 (the value)
  *   5: perceptual roughness (the value)                          6: occlusion of the ambient light (the value)
- *   7: shading normal in world space (n * 0.5 + 0.5) */
+ *   7: shading normal in world space (n * 0.5 + 0.5)
+ *   8: validation (docs/improvements/02.ibl-pbr/02-materials.md, 2.6): what no real material has. Magenta: F0 between
+ *      0.08 and 0.5 (neither a dielectric nor a metal); yellow: a metal (F0 >= 0.5) with a diffuse color; red:
+ *      diffuse albedo above 0.9; blue: below 0.03 (the dielectrics); grey: plausible (the albedo's luminance) */
 bool debugView(Surface s, float occlusion, float sunShadow, out vec4 color) {
     switch (frame.lightingView) {
     case 1:
@@ -134,6 +137,16 @@ bool debugView(Surface s, float occlusion, float sunShadow, out vec4 color) {
     case 5: color = vec4(displayValue(vec3(s.roughness)), 1.0); return true;
     case 6: color = vec4(displayValue(vec3(occlusion)), 1.0); return true;
     case 7: color = vec4(displayValue(s.N * 0.5 + 0.5), 1.0); return true;
+    case 8: {
+        const vec3 LUMA = vec3(0.2126, 0.7152, 0.0722);
+        float f0 = dot(s.F0, LUMA), albedo = dot(s.diffuse, LUMA);
+        if (f0 > 0.08 && f0 < 0.5)       color = vec4(1.0, 0.0, 1.0, 1.0);
+        else if (f0 >= 0.5)              color = albedo > 0.04 ? vec4(1.0, 1.0, 0.0, 1.0) : vec4(displayValue(vec3(f0 * 0.5)), 1.0);
+        else if (albedo > 0.9)           color = vec4(1.0, 0.0, 0.0, 1.0);
+        else if (albedo < 0.03)          color = vec4(0.0, 0.2, 1.0, 1.0);
+        else                             color = vec4(displayValue(vec3(albedo)), 1.0);
+        return true;
+    }
     }
     return false;
 }

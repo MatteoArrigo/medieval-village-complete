@@ -750,7 +750,27 @@
     {"id": "Props:sc_war_hammer_ornate_war_hammer", "technique": "Props", "textures": {"albedo": "sc_war_hammer_ornate_war_hammer_albedo", "specGloss": "sc_war_hammer_ornate_war_hammer_specGloss", "normal": "sc_war_hammer_ornate_war_hammer_normal"}},
     {"id": "Props:sc_wine_barrel_wine_barrel_01", "technique": "Props", "textures": {"albedo": "sc_wine_barrel_wine_barrel_01_albedo", "specGloss": "sc_wine_barrel_wine_barrel_01_specGloss", "normal": "sc_wine_barrel_wine_barrel_01_normal"}},
     {"id": "Props:sc_wooden_lantern_wooden_lantern_01", "technique": "Props", "textures": {"albedo": "sc_wooden_lantern_wooden_lantern_01_albedo", "specGloss": "sc_wooden_lantern_wooden_lantern_01_specGloss", "normal": "sc_wooden_lantern_wooden_lantern_01_normal"}},
-    {"id": "PropsTwoSided:sc_wooden_lantern_wooden_lantern_01_glass", "technique": "PropsTwoSided", "textures": {"albedo": "sc_wooden_lantern_wooden_lantern_01_glass_albedo", "specGloss": "sc_wooden_lantern_wooden_lantern_01_glass_specGloss", "normal": "sc_wooden_lantern_wooden_lantern_01_glass_normal"}, "params": {"emissiveFactor": [1.0, 0.62, 0.28], "emissiveStrength": 400, "emissiveFollowsLight": 1.0}}
+    {"id": "PropsTwoSided:sc_wooden_lantern_wooden_lantern_01_glass", "technique": "PropsTwoSided", "textures": {"albedo": "sc_wooden_lantern_wooden_lantern_01_glass_albedo", "specGloss": "sc_wooden_lantern_wooden_lantern_01_glass_specGloss", "normal": "sc_wooden_lantern_wooden_lantern_01_glass_normal"}, "params": {"emissiveFactor": [1.0, 0.62, 0.28], "emissiveStrength": 400, "emissiveFollowsLight": 1.0}},
+    {"id": "Props:debug_dielectric_r000", "technique": "Props", "textures": {"albedo": "@white", "specGloss": "@white"}, "params": {"diffuseFactor": [0.5, 0.5, 0.5], "specularFactor": [0.04, 0.04, 0.04], "glossinessFactor": 1.0}},
+    {"id": "Props:debug_dielectric_r025", "technique": "Props", "textures": {"albedo": "@white", "specGloss": "@white"}, "params": {"diffuseFactor": [0.5, 0.5, 0.5], "specularFactor": [0.04, 0.04, 0.04], "glossinessFactor": 0.75}},
+    {"id": "Props:debug_dielectric_r050", "technique": "Props", "textures": {"albedo": "@white", "specGloss": "@white"}, "params": {"diffuseFactor": [0.5, 0.5, 0.5], "specularFactor": [0.04, 0.04, 0.04], "glossinessFactor": 0.5}},
+    {"id": "Props:debug_dielectric_r075", "technique": "Props", "textures": {"albedo": "@white", "specGloss": "@white"}, "params": {"diffuseFactor": [0.5, 0.5, 0.5], "specularFactor": [0.04, 0.04, 0.04], "glossinessFactor": 0.25}},
+    {"id": "Props:debug_dielectric_r100", "technique": "Props", "textures": {"albedo": "@white", "specGloss": "@white"}, "params": {"diffuseFactor": [0.5, 0.5, 0.5], "specularFactor": [0.04, 0.04, 0.04], "glossinessFactor": 0.0}},
+    {"id": "Props:debug_iron_r000", "technique": "Props", "textures": {"albedo": "@white", "specGloss": "@white"}, "params": {"diffuseFactor": [0, 0, 0], "specularFactor": [0.56, 0.57, 0.58], "glossinessFactor": 1.0}},
+    {"id": "Props:debug_iron_r025", "technique": "Props", "textures": {"albedo": "@white", "specGloss": "@white"}, "params": {"diffuseFactor": [0, 0, 0], "specularFactor": [0.56, 0.57, 0.58], "glossinessFactor": 0.75}},
+    {"id": "Props:debug_iron_r050", "technique": "Props", "textures": {"albedo": "@white", "specGloss": "@white"}, "params": {"diffuseFactor": [0, 0, 0], "specularFactor": [0.56, 0.57, 0.58], "glossinessFactor": 0.5}},
+    {"id": "Props:debug_iron_r075", "technique": "Props", "textures": {"albedo": "@white", "specGloss": "@white"}, "params": {"diffuseFactor": [0, 0, 0], "specularFactor": [0.56, 0.57, 0.58], "glossinessFactor": 0.25}},
+    {"id": "Props:debug_iron_r100", "technique": "Props", "textures": {"albedo": "@white", "specGloss": "@white"}, "params": {"diffuseFactor": [0, 0, 0], "specularFactor": [0.56, 0.57, 0.58], "glossinessFactor": 0.0}},
+    {"id": "Props:debug_gold_r000", "technique": "Props", "textures": {"albedo": "@white", "specGloss": "@white"}, "params": {"diffuseFactor": [0, 0, 0], "specularFactor": [1.0, 0.71, 0.29], "glossinessFactor": 1.0}},
+    {"id": "Props:debug_gold_r025", "technique": "Props", "textures": {"albedo": "@white", "specGloss": "@white"}, "params": {"diffuseFactor": [0, 0, 0], "specularFactor": [1.0, 0.71, 0.29], "glossinessFactor": 0.75}},
+    {"id": "Props:debug_gold_r050", "technique": "Props", "textures": {"albedo": "@white", "specGloss": "@white"}, "params": {"diffuseFactor": [0, 0, 0], "specularFactor": [1.0, 0.71, 0.29], "glossinessFactor": 0.5}},
+    {"id": "Props:debug_gold_r075", "technique": "Props", "textures": {"albedo": "@white", "specGloss": "@white"}, "params": {"diffuseFactor": [0, 0, 0], "specularFactor": [1.0, 0.71, 0.29], "glossinessFactor": 0.25}},
+    {"id": "Props:debug_gold_r100", "technique": "Props", "textures": {"albedo": "@white", "specGloss": "@white"}, "params": {"diffuseFactor": [0, 0, 0], "specularFactor": [1.0, 0.71, 0.29], "glossinessFactor": 0.0}},
+    {"id": "Props:debug_albedo_004", "technique": "Props", "textures": {"albedo": "@white", "specGloss": "@white"}, "params": {"diffuseFactor": [0.04, 0.04, 0.04], "specularFactor": [0.04, 0.04, 0.04], "glossinessFactor": 0.5}},
+    {"id": "Props:debug_albedo_017", "technique": "Props", "textures": {"albedo": "@white", "specGloss": "@white"}, "params": {"diffuseFactor": [0.17, 0.17, 0.17], "specularFactor": [0.04, 0.04, 0.04], "glossinessFactor": 0.5}},
+    {"id": "Props:debug_albedo_040", "technique": "Props", "textures": {"albedo": "@white", "specGloss": "@white"}, "params": {"diffuseFactor": [0.4, 0.4, 0.4], "specularFactor": [0.04, 0.04, 0.04], "glossinessFactor": 0.5}},
+    {"id": "Props:debug_albedo_055", "technique": "Props", "textures": {"albedo": "@white", "specGloss": "@white"}, "params": {"diffuseFactor": [0.55, 0.55, 0.55], "specularFactor": [0.04, 0.04, 0.04], "glossinessFactor": 0.5}},
+    {"id": "Props:debug_albedo_085", "technique": "Props", "textures": {"albedo": "@white", "specGloss": "@white"}, "params": {"diffuseFactor": [0.85, 0.85, 0.85], "specularFactor": [0.04, 0.04, 0.04], "glossinessFactor": 0.5}}
   ],
   "assetfiles": [
     {"id": "player", "file": "assets/models/Characters/Player/Player.gltf", "format": "GLTF"},
@@ -826,7 +846,8 @@
     {"id": "sc_viking_lantern", "file": "assets/models/showcase/viking_lantern/viking_lantern.gltf", "format": "GLTF"},
     {"id": "sc_war_hammer", "file": "assets/models/showcase/war_hammer/war_hammer.gltf", "format": "GLTF"},
     {"id": "sc_wine_barrel", "file": "assets/models/showcase/wine_barrel/wine_barrel.gltf", "format": "GLTF"},
-    {"id": "sc_wooden_lantern", "file": "assets/models/showcase/wooden_lantern/wooden_lantern.gltf", "format": "GLTF"}
+    {"id": "sc_wooden_lantern", "file": "assets/models/showcase/wooden_lantern/wooden_lantern.gltf", "format": "GLTF"},
+    {"id": "debug_sphere", "file": "assets/models/material_test/sphere.gltf", "format": "GLTF"}
   ],
   "models": [
     {"id": "player", "VD": "VDchar", "model": "Paladin_J_Nordstrom", "node": "Paladin_J_Nordstrom", "meshId": 0, "asset": "player", "format": "ASSET", "material": "CharPBR:player_d"},
@@ -1336,7 +1357,8 @@
     {"id": "sc_war_hammer_war_hammer-00", "VD": "VDtan", "model": "war_hammer", "node": "war_hammer", "meshId": 0, "asset": "sc_war_hammer", "format": "ASSET", "material": "Props:sc_war_hammer_ornate_war_hammer"},
     {"id": "sc_wine_barrel_wine_barrel-00", "VD": "VDtan", "model": "wine_barrel", "node": "wine_barrel", "meshId": 0, "asset": "sc_wine_barrel", "format": "ASSET", "material": "Props:sc_wine_barrel_wine_barrel_01"},
     {"id": "sc_wooden_lantern_wooden_lantern-00", "VD": "VDtan", "model": "wooden_lantern", "node": "wooden_lantern", "meshId": 0, "asset": "sc_wooden_lantern", "format": "ASSET", "material": "Props:sc_wooden_lantern_wooden_lantern_01"},
-    {"id": "sc_wooden_lantern_wooden_lantern-01", "VD": "VDtan", "model": "wooden_lantern", "node": "wooden_lantern", "meshId": 1, "asset": "sc_wooden_lantern", "format": "ASSET", "material": "PropsTwoSided:sc_wooden_lantern_wooden_lantern_01_glass"}
+    {"id": "sc_wooden_lantern_wooden_lantern-01", "VD": "VDtan", "model": "wooden_lantern", "node": "wooden_lantern", "meshId": 1, "asset": "sc_wooden_lantern", "format": "ASSET", "material": "PropsTwoSided:sc_wooden_lantern_wooden_lantern_01_glass"},
+    {"id": "debug_sphere-00", "VD": "VDtan", "model": "sphere", "node": "sphere", "meshId": 0, "asset": "debug_sphere", "format": "ASSET", "material": "Props:debug_dielectric_r000"}
   ],
   "entities": [
     {"id": "player", "render": {"model": "player"}, "character": {"name": "Player", "animations": ["player", "player_breathing_idle", "player_jumping", "player_running"], "segments": [[0, 32], [0, 299], [10, 45], [0, 20]], "states": ["Walking", "BreathingIdle", "Jumping", "Running"], "baseTrack": "Armature|mixamo.com|Layer0"}, "translate": [21, 6.5, -56], "player": {}},
@@ -3283,6 +3305,26 @@
     {"id": "sc_rocks_n_06", "translate": [42.8368, 5.3321, -82.8919], "eulerAngles": [0.0, 160.1, 0.0], "scale": [1.601, 1.601, 1.601], "render": {"model": "sc_boulder_boulder-00"}, "collider": {"shape": "hull"}},
     {"id": "sc_rocks_n_07", "translate": [71.6263, 5.3911, -85.5103], "eulerAngles": [0.0, 78.1, 0.0], "scale": [0.936, 0.936, 0.936], "render": {"model": "sc_boulder_boulder-00"}, "collider": {"shape": "hull"}},
     {"id": "sc_rocks_n_08", "translate": [31.4643, 5.9773, -121.3364], "eulerAngles": [0.0, 126.3, 0.0], "scale": [1.186, 1.186, 1.186], "render": {"model": "sc_boulder_boulder-00"}, "collider": {"shape": "hull"}},
-    {"id": "sc_rocks_n_09", "translate": [26.0596, 5.1928, -103.7764], "eulerAngles": [0.0, 334.4, 0.0], "scale": [1.482, 1.482, 1.482], "render": {"model": "sc_boulder_boulder-00"}, "collider": {"shape": "hull"}}
+    {"id": "sc_rocks_n_09", "translate": [26.0596, 5.1928, -103.7764], "eulerAngles": [0.0, 334.4, 0.0], "scale": [1.482, 1.482, 1.482], "render": {"model": "sc_boulder_boulder-00"}, "collider": {"shape": "hull"}},
+    {"id": "debug_material_dielectric_r000", "translate": [45.0, 5.232, -94.5], "render": {"model": "debug_sphere-00", "material": "Props:debug_dielectric_r000"}},
+    {"id": "debug_material_dielectric_r025", "translate": [46.0, 5.23, -94.5], "render": {"model": "debug_sphere-00", "material": "Props:debug_dielectric_r025"}},
+    {"id": "debug_material_dielectric_r050", "translate": [47.0, 5.231, -94.5], "render": {"model": "debug_sphere-00", "material": "Props:debug_dielectric_r050"}},
+    {"id": "debug_material_dielectric_r075", "translate": [48.0, 5.231, -94.5], "render": {"model": "debug_sphere-00", "material": "Props:debug_dielectric_r075"}},
+    {"id": "debug_material_dielectric_r100", "translate": [49.0, 5.231, -94.5], "render": {"model": "debug_sphere-00", "material": "Props:debug_dielectric_r100"}},
+    {"id": "debug_material_iron_r000", "translate": [45.0, 5.229, -95.5], "render": {"model": "debug_sphere-00", "material": "Props:debug_iron_r000"}},
+    {"id": "debug_material_iron_r025", "translate": [46.0, 5.227, -95.5], "render": {"model": "debug_sphere-00", "material": "Props:debug_iron_r025"}},
+    {"id": "debug_material_iron_r050", "translate": [47.0, 5.227, -95.5], "render": {"model": "debug_sphere-00", "material": "Props:debug_iron_r050"}},
+    {"id": "debug_material_iron_r075", "translate": [48.0, 5.227, -95.5], "render": {"model": "debug_sphere-00", "material": "Props:debug_iron_r075"}},
+    {"id": "debug_material_iron_r100", "translate": [49.0, 5.229, -95.5], "render": {"model": "debug_sphere-00", "material": "Props:debug_iron_r100"}},
+    {"id": "debug_material_gold_r000", "translate": [45.0, 5.226, -96.5], "render": {"model": "debug_sphere-00", "material": "Props:debug_gold_r000"}},
+    {"id": "debug_material_gold_r025", "translate": [46.0, 5.223, -96.5], "render": {"model": "debug_sphere-00", "material": "Props:debug_gold_r025"}},
+    {"id": "debug_material_gold_r050", "translate": [47.0, 5.224, -96.5], "render": {"model": "debug_sphere-00", "material": "Props:debug_gold_r050"}},
+    {"id": "debug_material_gold_r075", "translate": [48.0, 5.226, -96.5], "render": {"model": "debug_sphere-00", "material": "Props:debug_gold_r075"}},
+    {"id": "debug_material_gold_r100", "translate": [49.0, 5.229, -96.5], "render": {"model": "debug_sphere-00", "material": "Props:debug_gold_r100"}},
+    {"id": "debug_material_albedo_004", "translate": [45.0, 5.229, -97.5], "render": {"model": "debug_sphere-00", "material": "Props:debug_albedo_004"}},
+    {"id": "debug_material_albedo_017", "translate": [46.0, 5.224, -97.5], "render": {"model": "debug_sphere-00", "material": "Props:debug_albedo_017"}},
+    {"id": "debug_material_albedo_040", "translate": [47.0, 5.223, -97.5], "render": {"model": "debug_sphere-00", "material": "Props:debug_albedo_040"}},
+    {"id": "debug_material_albedo_055", "translate": [48.0, 5.225, -97.5], "render": {"model": "debug_sphere-00", "material": "Props:debug_albedo_055"}},
+    {"id": "debug_material_albedo_085", "translate": [49.0, 5.228, -97.5], "render": {"model": "debug_sphere-00", "material": "Props:debug_albedo_085"}}
   ]
 }

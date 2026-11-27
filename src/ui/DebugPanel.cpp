@@ -211,11 +211,20 @@ void DebugPanel::lightingSection() {
 	ImGui::RadioButton("occlusion", &settings.lightingView, 6);
 	ImGui::SameLine();
 	ImGui::RadioButton("normal", &settings.lightingView, 7);
+	ImGui::SameLine();
+	ImGui::RadioButton("validation", &settings.lightingView, 8);
 	helpMarker("What the BRDF receives, decoded from each material's textures and factors, shown as it is\n"
 			   "(no exposure, no tone mapping).\n"
 			   "diffuse: the diffuse albedo, as the texture looks.\n"
 			   "F0, roughness, occlusion: the value itself (a pixel of code 10 is 10/255).\n"
-			   "normal: the shading normal in world space, n * 0.5 + 0.5 (x red, y green, z blue).");
+			   "normal: the shading normal in world space, n * 0.5 + 0.5 (x red, y green, z blue).\n"
+			   "validation: values no real material has. Magenta: F0 between 0.08 and 0.5 (neither a\n"
+			   "dielectric nor a metal). Yellow: a metal (F0 >= 0.5) with a diffuse color. Red: diffuse\n"
+			   "albedo above 0.9; blue: below 0.03. Grey: plausible (the albedo's luminance).");
+	ImGui::Checkbox("material test spheres", &settings.materialTest);
+	helpMarker("A grid of spheres by the archery field (x 45..49, z -94.5..-97.5): roughness 0 to 1 from left\n"
+			   "to right; rows from the front: dielectric grey (albedo 0.5), iron, gold, and dielectric albedos\n"
+			   "0.04, 0.17, 0.40, 0.55, 0.85. Hidden underground otherwise.");
 
 	ImGui::TextUnformatted("Display view (HDR image)");
 	ImGui::RadioButton("normal", &settings.displayView, 0);

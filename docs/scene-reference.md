@@ -42,6 +42,8 @@ An entity is a JSON object. Seven keys are **reserved** (below). **Every other k
 
 **No transform keys at all:** if the entity has a `render` component, its transform is taken from the **GLTF node of its first render part's model**. This is useful when a mesh was exported already placed through its node (the water is an example). Otherwise it is the identity.
 
+**Debug entities:** the entities whose id starts with `debug_material_` (the material test spheres) are kept 100 m underground unless the debug panel's *material test spheres* (capture setting `materialTest`) is on, so that they appear in no other image.
+
 **Loading order:** all entities are created (ids, transforms, `active`) before any component is read. So a component may refer to entities that appear **later** in the file.
 
 **Errors:** `Entity '…': unknown component '…'` for an unknown key. `Entity '…': invalid component '…'` when a component's loader rejects it (the reason is printed just before).

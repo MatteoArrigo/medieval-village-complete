@@ -73,7 +73,7 @@ struct FrameUBO {
 	float shadowDistance;					// radius around it where the shadows are guaranteed
 	alignas(16) int environment;			// index of the current environment (its sky maps)
 	int pointLightCount;
-	int lightingView;						// lighting debug view: 0 off, 1 sun shadow, 2 point-light range, 3-7 material (debugView in lighting.glsl)
+	int lightingView;						// lighting debug view: 0 off, 1 sun shadow, 2 point-light range, 3-8 material (debugView in lighting.glsl)
 	int hdrSky;								// 1: the HDR sky; 0: the same sky clipped and quantized as an 8-bit image (comparisons)
 	alignas(16) float emission;				// 1: emissive materials on, 0: off (comparisons)
 	float sunOutsideSky;					// share of the sun light that the sky map does not contain

@@ -120,6 +120,17 @@ class CGProject : public BaseProject {
 	};
 	AnimationState captureAnimation[2];
 	bool captureHidesPlayer = false;
+	/* The material test grid (docs/improvements/02.ibl-pbr/02-materials.md, 2.6): the entities whose id starts with
+	 * "debug_material_", with their transforms. They are kept 100 m underground (as a hidden player) unless
+	 * DebugSettings::materialTest is on, so that they never appear in the other images */
+	std::vector<std::pair<Entity, glm::mat4>> materialTest;
+	bool materialTestShown = true;
+	void showMaterialTest(bool show) {
+		if(show == materialTestShown) return;
+		const glm::mat4 underground = glm::translate(glm::mat4(1.0f), glm::vec3(0.0f, -100.0f, 0.0f));
+		for(auto &[e, m] : materialTest) world.setTransform(e, show ? m : underground * m);
+		materialTestShown = show;
+	}
 
 	float ar;					// Aspect ratio
 
@@ -187,6 +198,10 @@ class CGProject : public BaseProject {
         ComponentRegistry registry;
         registerStandardComponents(registry, assets);
         if(world.load(sceneJson["entities"], registry) != 0) fail("loading the entities");
+        for(Entity e = 0; e < world.count(); e++) {
+        	if(world.id(e).rfind("debug_material_", 0) == 0) materialTest.push_back({e, world.transform(e)});
+        }
+        showMaterialTest(false);
 
         // --------- SYSTEMS (order matters: each one uses the results of the previous ones) ---------
         if(!lights.init(world)) fail("initializing the lights");
@@ -315,6 +330,9 @@ class CGProject : public BaseProject {
 		capture.addSetting("brdf", {
 			[this]() { return Capture::json(debugPanel.settings.brdf); },
 			[this](const Capture::json &v) { debugPanel.settings.brdf = v.get<int>(); }});
+		capture.addSetting("materialTest", {
+			[this]() { return Capture::json(debugPanel.settings.materialTest); },
+			[this](const Capture::json &v) { debugPanel.settings.materialTest = v.get<bool>(); }});
 		capture.addSetting("emissive", {
 			[this]() { return Capture::json(debugPanel.settings.emissive); },
 			[this](const Capture::json &v) { debugPanel.settings.emissive = v.get<bool>(); }});
@@ -566,6 +584,7 @@ class CGProject : public BaseProject {
 		// ----- ANIMATED PROPS (their parts move or their joints change), then the moved entities to the Renderer -----
 		AnimationSystem::update(world, renderer, deltaT);
 		// ----- RENDERING: moved entities, frame data upload, frustum culling of both passes -----
+		showMaterialTest(debugPanel.settings.materialTest);
 		RenderSystem::sync(world, renderer);
 		// The main pass is culled with the player's camera, which differs from viewPrj only with the debug tools
 		const glm::mat4 cullMatrices[RENDER_PASSES] = {lightVP, viewControls->getCullViewPrj()};
