@@ -94,6 +94,18 @@ public:
 		return syntheticGround ? envs[current].irradianceSynthetic : envs[current].irradianceMapGround;
 	}
 	const glm::vec3 &groundAlbedo() const { return envs[current].groundAlbedo; }
+	/** What the specular IBL's cube map of the i-th environment is made of (render/SkyIBL): its sky map turned by its
+	 *  yaw, without the sun's disc when the sun light carries it, and with the synthetic ground (map units) */
+	struct IBLSource {
+		Texture *sky;
+		float yawRad;
+		bool maskDisc;
+		glm::vec3 discDirection;			// the map's axes
+		float cosDiscRadius, discThreshold;	// measureSky's criterion: within the radius and above the threshold
+		glm::vec3 ringRadiance;				// what replaces the disc (map units)
+		glm::vec3 groundRadiance;			// the synthetic ground (map units)
+	};
+	IBLSource iblSource(int i) const;
 	/** The measurement of the current sky map */
 	const SkyMeasurement &measurement() const { return envs[current].measurement; }
 
@@ -112,6 +124,8 @@ private:
 		float autoMinEV = 0.0f, autoMaxEV = 0.0f, autoCompensation = 0.0f;
 		float sunOutsideSky = 0.0f;
 		glm::vec3 groundAlbedo{0.18f};
+		glm::vec3 groundRadiance{0.0f};		// L_g of the synthetic ground, nits
+		bool sunFromSky = false;
 		SH9 irradianceSynthetic, irradianceMapGround;
 		bool night = false;
 		SkyMeasurement measurement;

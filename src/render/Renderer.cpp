@@ -67,7 +67,7 @@ void Renderer::build() {
 		nSets += (int)ps.size();
 		for(auto &ms : ps) for(auto &b : ms.DSL->Bindings) nTextures += b.count;
 	}
-	nTextures += (int)cfg.skyMaps.size() * MAX_FRAMES_IN_FLIGHT;	// (in the global sets)
+	nTextures += (int)(cfg.skyMaps.size() + cfg.prefilteredMaps.size() + 1) * MAX_FRAMES_IN_FLIGHT;	// (in the global sets)
 	BP->DPSZs.setsInPool += nSets;
 	BP->DPSZs.texturesInPool += nTextures;
 	BP->DPSZs.uniformBlocksInPool += MAX_FRAMES_IN_FLIGHT;
@@ -227,6 +227,8 @@ void Renderer::updateBounds(int i) {
 void Renderer::pipelinesAndDescriptorSetsInit() {
 	std::vector<VkDescriptorImageInfo> skies;
 	for(Texture *T : cfg.skyMaps) skies.push_back(T->getViewAndSampler());
+	skies.insert(skies.end(), cfg.prefilteredMaps.begin(), cfg.prefilteredMaps.end());
+	skies.push_back(cfg.dfgLut);
 	for(auto &f : frames) {
 		f.globalSet = BP->allocateDescriptorSet(cfg.globalDSL, skies, {
 			{.buffer = f.frameUBO.buffer, .offset = 0, .range = cfg.frameUBOSize},

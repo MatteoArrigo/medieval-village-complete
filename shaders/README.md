@@ -3,16 +3,19 @@
 ```
 shaders/
 ├─ lib/            shared includes (.glsl), never compiled on their own
-│   common.glsl      set 0 (frame, objects, joints, materials), PI, sky lookup     every scene shader
+│   math.glsl        PI, directions on the sphere (equirect, cube faces), Hammersley, GGX sampling   no bindings
+│   microfacet.glsl  the BRDF's terms: Fresnel, GGX/Blinn-Phong distributions, Smith visibility        no bindings
+│   common.glsl      set 0 (frame, objects, joints, materials, sky maps, IBL), sky lookup     every scene shader
 │   surface.glsl     vertex → fragment interface of the lit surfaces, emitSurface()
 │   skinning.glsl    linear blend skinning
-│   brdf.glsl        the BRDF of every lit surface: the Surface it shades, D, G, F terms, brdfCos()
+│   brdf.glsl        the BRDF of every lit surface: the Surface it shades, brdfCos()
 │   lighting.glsl    shadows, normal mapping, sky irradiance (SH9), light loop, debug views, shadeSurface()
 ├─ surface/        the lit scene surfaces: every stage here shares lib/surface.glsl
 ├─ shadow/         the shadow pass (depth from the sun)
 ├─ environment/    sky and water
 ├─ overlay/        drawn over the scene, outside the scene's descriptor sets: debug lines, text
-└─ post/           fullscreen passes after the scene (render/PostProcess): HDR image -> display
+├─ post/           fullscreen passes after the scene (render/PostProcess): HDR image -> display
+└─ ibl/            compute passes at load (render/SkyIBL): sky -> cube map, GGX prefiltering, DFG lookup table
 ```
 
 ## Which files make each pipeline

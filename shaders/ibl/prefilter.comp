@@ -1,0 +1,59 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+
+/*
+ * Specular IBL, step 2 (render/SkyIBL): one mip level of the prefiltered cube map, the environment convolved with
+ * the GGX lobe of roughness r = level / (levels - 1) (docs/improvements/02.ibl-pbr/04-specular-ibl.md, 4.3-4.4).
+ * Split-sum assumption N = V = R: the lobe seen head-on, so the result depends on the direction and r only.
+ *
+ * Filtered importance sampling (Colbert and Krivanek 2007): `samples` half vectors from the GGX distribution
+ * (Hammersley set); each sample stands for the solid angle 1 / (samples * pdf), and reads the source cube's mip whose
+ * texels have about that size, lod = 0.5 log2(omega_sample / omega_texel) + 1. A few dozen samples then give a smooth
+ * result where plain sampling would need thousands (the bright texels of the sky near the sun become fireflies).
+ * The estimate is weighted by N.L, as in Karis 2013. r = 0 (level 0) is the source itself.
+ */
+
+#include "../lib/math.glsl"
+#include "../lib/microfacet.glsl"
+
+layout(local_size_x = 8, local_size_y = 8, local_size_z = 1) in;
+
+layout(set = 0, binding = 0) uniform samplerCube src;                       // mip 0 + its box-filtered mip chain
+layout(set = 0, binding = 1, rgba16f) uniform writeonly image2DArray dst;   // the level being written, 6 layers
+
+// Same order as SkyIBL::PrefilterPushConstants
+layout(push_constant) uniform PushConstants {
+    float roughness;    // perceptual roughness of this level
+    int size;           // texels per side of this level
+    int srcSize;        // texels per side of the source's mip 0
+    int samples;
+    float srcMaxLod;    // the source's last mip level
+} pc;
+
+void main() {
+    ivec3 id = ivec3(gl_GlobalInvocationID);
+    if (id.x >= pc.size || id.y >= pc.size) return;
+    vec3 N = cubeTexelDirection(id.xy, id.z, pc.size);
+    if (pc.roughness <= 0.0) {
+        imageStore(dst, id, vec4(textureLod(src, N, 0.0).rgb, 1.0));
+        return;
+    }
+    float alpha = pc.roughness * pc.roughness;
+    float omegaTexel = 4.0 * PI / (6.0 * float(pc.srcSize * pc.srcSize));
+    vec3 sum = vec3(0.0);
+    float weight = 0.0;
+    for (int i = 0; i < pc.samples; i++) {
+        vec3 H = importanceSampleGGX(hammersley(uint(i), uint(pc.samples)), N, alpha);
+        float NdotH = max(dot(N, H), 0.0);
+        vec3 L = 2.0 * NdotH * H - N;                  // V = N: V.H = N.H
+        float NdotL = dot(N, L);
+        if (NdotL <= 0.0) continue;
+        // pdf of L = D(H) (N.H) / (4 V.H) = D / 4
+        float pdf = distributionGGX(NdotH, alpha) * 0.25;
+        float omegaSample = 1.0 / (float(pc.samples) * pdf + 1e-6);
+        float lod = clamp(0.5 * log2(omegaSample / omegaTexel) + 1.0, 0.0, pc.srcMaxLod);
+        sum += textureLod(src, L, lod).rgb * NdotL;
+        weight += NdotL;
+    }
+    imageStore(dst, id, vec4(sum / max(weight, 1e-6), 1.0));
+}

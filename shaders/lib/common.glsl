@@ -11,6 +11,8 @@
  *                            meaning of p[0], p[1] in each technique)
  *   binding 5: skyMaps[]   - the environments' HDR sky maps (scene.json "environments"): read through
  *                            skyRadiance()
+ *   binding 6: prefilteredMaps[] - their prefiltered cube maps (specular IBL, render/SkyIBL)
+ *   binding 7: dfgLut      - the DFG lookup table of the specular IBL
  * Set 1 is the material: the textures of the technique (see each fragment shader).
  *
  * Other shared files: lib/surface.glsl (vertex -> fragment interface of the lit surfaces), lib/skinning.glsl
@@ -22,6 +24,8 @@
 
 #ifndef COMMON_GLSL
 #define COMMON_GLSL
+
+#include "math.glsl"
 
 #define MAX_POINT_LIGHTS 64
 #define MAX_ENVIRONMENTS 8      // = Environment::MAX
@@ -53,6 +57,9 @@ layout(set = 0, binding = 0) uniform FrameUBO {
     vec4 pointLightPositions[MAX_POINT_LIGHTS];     // xyz (w unused)
     vec4 pointLightColors[MAX_POINT_LIGHTS];        // rgb: intensity in candela per channel; black = off
     vec4 irradianceSH[9];   // rgb: the sky's irradiance coefficients in lux (SH9, include/render/SphericalHarmonics.hpp)
+    float specularLevels;   // the prefiltered cube maps' last level: lod = roughness * specularLevels
+    float skyLod;           // debug: >= 0 draws the sky from that level of the prefiltered cube map (sky.frag)
+    float pad2, pad3;
 } frame;
 
 struct ObjectData {
@@ -94,16 +101,13 @@ layout(std430, set = 0, binding = 4) readonly buffer MaterialsBuffer {
  * resulting luminance in nits goes through toTarget() when written: the camera's exposure is applied there, once */
 
 layout(set = 0, binding = 5) uniform sampler2D skyMaps[MAX_ENVIRONMENTS];
+/* The specular image-based lighting (render/SkyIBL, docs/improvements/02.ibl-pbr/04-specular-ibl.md): per environment,
+ * the sky convolved with the GGX lobe, level m for perceptual roughness m / specularLevels, in the world's axes, without
+ * the sun's disc, in the map's units (times frame.skyScale: nits); and the GGX lobe's directional albedo (A, B) over
+ * (N.V, roughness) */
+layout(set = 0, binding = 6) uniform samplerCube prefilteredMaps[MAX_ENVIRONMENTS];
+layout(set = 0, binding = 7) uniform sampler2D dfgLut;
 
-const float PI = 3.14159265359;
-
-// Texture coordinates of a direction in an equirectangular (latitude-longitude) map: u from the
-// angle around the Y axis, v from the elevation above the XZ plane
-vec2 dirToEquirectUV(vec3 dir) {
-    float yaw = -(atan(dir.x, dir.z) / (2.0 * PI) + 0.5);
-    float pitch = -(atan(dir.y, length(dir.xz)) / PI + 0.5);
-    return vec2(yaw, pitch);
-}
 
 /* PRE-EXPOSURE: the scene's luminance spans from ~10^9 nits (the sun's disc) to ~10^-4 (a wall under a moonless
  * sky), far beyond the half-float render target (max 65504, ~3 significant digits). So the camera's exposure is

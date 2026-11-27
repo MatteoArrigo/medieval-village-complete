@@ -8,6 +8,7 @@
 #include "ViewControls.hpp"
 #include "PhysicsWorld.hpp"
 #include "scene/Environment.hpp"
+#include "render/SkyIBL.hpp"
 #include "FootIK.hpp"
 #include "Hud.hpp"
 #include "render/PostProcess.hpp"
@@ -194,7 +195,20 @@ void DebugPanel::lightingSection() {
 			   "every normal gets the light of the sky it faces, with its color, without the sun's disc (the\n"
 			   "sun light carries it, with its shadow).\n"
 			   "synthetic ground: below the horizon a uniform ground of albedo \"groundAlbedo\" (scene.json, default\n"
-			   "0.18), lit by this environment's sun and sky; off: the sky map's own ground.");
+			   "0.18), lit by this environment's sun and sky; off: the sky map's own ground (the specular IBL's\n"
+			   "cube maps are baked again: a short pause).");
+	{
+		bool prefilteredSky = settings.skyLod >= 0.0f;
+		if(ImGui::Checkbox("sky from the prefiltered cube", &prefilteredSky)) settings.skyLod = prefilteredSky ? 0.0f : -1.0f;
+		if(prefilteredSky) {
+			ImGui::SameLine();
+			ImGui::SetNextItemWidth(160);
+			ImGui::SliderFloat("level", &settings.skyLod, 0.0f, (float)(SkyIBL::LEVELS - 1), "%.2f");
+		}
+		helpMarker("The sky drawn from the specular IBL's prefiltered cube map (render/SkyIBL): what the reflections\n"
+				   "see. Level 0: the sky itself without the sun's disc and with the synthetic ground; level m: blurred\n"
+				   "by the GGX lobe of roughness m / 5 (no seams between the cube's faces, no sun).");
+	}
 
 	ImGui::TextUnformatted("Debug view");
 	ImGui::RadioButton("off", &settings.lightingView, 0);

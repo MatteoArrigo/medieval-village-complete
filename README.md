@@ -195,6 +195,7 @@ Set them on the command line, e.g. `CG_SUN=2 CG_VIEW=1 ./CGProject`. Flags are e
 | `CG_STATS=1` | Print frame-time statistics every 300 frames during normal runs |
 | `CG_PROFILE=1` | Measure the CPU time of each phase of a frame and the GPU time of the passes; frames slower than 100 ms are reported with their breakdown |
 | `CG_PRESENT_MODE=mode` | Swap-chain present mode: `mailbox` (default when available, otherwise `fifo`), `fifo` (v-sync), `relaxed`, `immediate` (no v-sync, to measure the real frame rate) |
+| `CG_LUTDEBUG=1` | Print, at load, the DFG lookup table of the specular IBL at a few texels next to the same integral on the CPU, with as many samples and converged (65,536 samples) |
 | `CG_VALIDATION=1` | Enable the Vulkan validation layers (off in Release builds, the default; `=0` disables them in Debug builds). Much slower: for debugging only |
 
 Example, a reproducible night screenshot from a fixed point of view:

@@ -65,7 +65,10 @@ void TechniqueLibrary::init(BaseProject *bp, bool sampleShadingVegetation) {
 		{.binding = 3, .type = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, .flags = VS_FS},		// joints
 		{.binding = 4, .type = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, .flags = VS_FS},		// materials data
 		// the environments' sky maps (skyRadiance() in common.glsl)
-		{.binding = 5, .type = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, .flags = VK_SHADER_STAGE_FRAGMENT_BIT, .count = Environment::MAX}
+		{.binding = 5, .type = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, .flags = VK_SHADER_STAGE_FRAGMENT_BIT, .count = Environment::MAX},
+		// the specular IBL (render/SkyIBL): the environments' prefiltered cube maps and the DFG lookup table
+		{.binding = 6, .type = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, .flags = VK_SHADER_STAGE_FRAGMENT_BIT, .count = Environment::MAX},
+		{.binding = 7, .type = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, .flags = VK_SHADER_STAGE_FRAGMENT_BIT}
 	});
 	// Material layouts: the bindings take the images of TechniquePass::images in order
 	const VkDescriptorType TEX = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;

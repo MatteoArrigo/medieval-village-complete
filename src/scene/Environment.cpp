@@ -95,6 +95,8 @@ bool Environment::load(const nlohmann::json &list, const AssetLibrary &assets) {
 		const float PI = 3.14159265358979f;
 		const glm::vec3 groundLight = e.sun.color * std::max(std::sin(glm::radians(e.sun.elevationDeg)), 0.0f) + e.ambient;
 		const glm::vec3 Lg = e.groundAlbedo * groundLight / PI;
+		e.groundRadiance = Lg;
+		e.sunFromSky = fromSky;
 		// From the map's axes to the world's: skyRadiance() samples the map at R(yaw) * world direction
 		const float yaw = glm::radians(e.skyYawDeg), c = std::cos(yaw), s = std::sin(yaw);
 		const glm::mat3 mapToWorld(glm::vec3(c, 0.0f, s), glm::vec3(0.0f, 1.0f, 0.0f), glm::vec3(-s, 0.0f, c));
@@ -126,4 +128,19 @@ bool Environment::load(const nlohmann::json &list, const AssetLibrary &assets) {
 		envs.push_back(e);
 	}
 	return true;
+}
+
+Environment::IBLSource Environment::iblSource(int i) const {
+	const Entry &e = envs[i];
+	const SkyMeasurement &m = e.measurement;
+	IBLSource src;
+	src.sky = e.sky;
+	src.yawRad = glm::radians(e.skyYawDeg);
+	src.maskDisc = e.sunFromSky;
+	src.discDirection = m.peakDirection;
+	src.cosDiscRadius = std::cos(glm::radians(SkyMeasurement::DISC_RADIUS_DEG));
+	src.discThreshold = SkyMeasurement::DISC_FRACTION * m.sunPeak;
+	src.ringRadiance = m.ringRadiance;
+	src.groundRadiance = e.groundRadiance / std::max(e.skyScale, 1e-30f);
+	return src;
 }

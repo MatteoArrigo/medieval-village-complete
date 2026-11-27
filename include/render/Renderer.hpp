@@ -19,6 +19,8 @@
  *   binding 3  Joints[]       per frame: joint matrices of the skinned objects
  *   binding 4  Materials[]    static:    the packed parameters of every material
  *   binding 5  skyMaps[]      static:    the environments' HDR sky maps (RendererConfig::skyMaps)
+ *   binding 6  prefilteredMaps[] static: the environments' prefiltered cube maps (RendererConfig::prefilteredMaps)
+ *   binding 7  dfgLut         static:    the DFG lookup table of the specular IBL (RendererConfig::dfgLut)
  * Set 1 holds the textures of the material, one descriptor set for each distinct set of images.
  *
  * Drawing (each pass): objects are grouped by render queue -> technique -> material descriptor set -> mesh;
@@ -51,12 +53,14 @@ struct GPUMaterial {
 enum class ObjectSet { All, Static, Dynamic };
 
 struct RendererConfig {
-	DescriptorSetLayout *globalDSL;		// layout of set 0 (bindings 0-6 as described above)
+	DescriptorSetLayout *globalDSL;		// layout of set 0 (bindings 0-7 as described above)
 	size_t frameUBOSize;				// size of the application's FrameUBO
 	int maxJointsPerObject;
 	Texture *blankTexture;				// image used for IMAGE_BLANK
 	FrameBufferAttachment *shadowMap;	// image used for IMAGE_SHADOW_MAP
 	std::vector<Texture *> skyMaps;		// set 0, binding 5: the environments' HDR sky maps (one per array slot)
+	std::vector<VkDescriptorImageInfo> prefilteredMaps;	// set 0, binding 6: their prefiltered cube maps (SkyIBL)
+	VkDescriptorImageInfo dfgLut{};		// set 0, binding 7 (SkyIBL)
 	Pipeline *skyPipeline = nullptr;	// the sky: a fullscreen triangle drawn in the main pass before the transparent objects
 };
 

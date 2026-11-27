@@ -26,6 +26,7 @@ struct DebugSettings {
 	int brdf = 2;					// FrameUBO.brdf: the specular distribution (brdfCos in shaders/lib/brdf.glsl)
 	int ibl = 1;					// FrameUBO.ibl: the sky's diffuse light, 0 constant ambient, 1 SH9 irradiance
 	bool iblSyntheticGround = true;	// the IBL's ground: synthetic (scene.json "groundAlbedo") or the sky map's own
+	float skyLod = -1.0f;			// FrameUBO.skyLod: >= 0 draws the sky from that level of the prefiltered cube map
 	// Exposure (pre-exposure, see main.cpp) and tone mapping (PostProcess::ToneMapping)
 	bool autoExposure = true;			// the EV100 adapted to the metered luminance (AutoExposure); off: ev100 below
 	std::vector<float> ev100;			// the camera's fixed EV100, one per environment (from their defaults)

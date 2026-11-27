@@ -34,6 +34,7 @@ struct FloatImage;		// modules/Starter.hpp
 struct SkyMeasurement {
 	bool valid = false;
 	glm::vec3 sunDirection{0.0f, 1.0f, 0.0f};	// towards the disc's centroid (unit)
+	glm::vec3 peakDirection{0.0f, 1.0f, 0.0f};	// towards the brightest pixel: the centre of the disc's criterion
 	float sunAzimuthDeg = 0.0f;					// atan2(x, z) of sunDirection, degrees
 	float sunElevationDeg = 90.0f;				// above the horizon, degrees
 	float sunPeak = 0.0f;						// luminance of the brightest pixel

@@ -532,6 +532,7 @@ class BaseProject {
 	friend struct TextMaker;
 	friend class ImGuiLayer;
 	friend class PostProcess;
+	friend class SkyIBL;
 
 public:
 	virtual void setWindowParameters() = 0;

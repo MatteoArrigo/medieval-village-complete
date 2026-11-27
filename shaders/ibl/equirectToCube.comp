@@ -1,0 +1,55 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+
+/*
+ * Specular IBL, step 1 (render/SkyIBL): an environment's equirectangular sky map -> mip 0 of a cube map, in the
+ * world's axes and the map's own units (docs/improvements/02.ibl-pbr/04-specular-ibl.md 4.4, 05-sun-sky-and-ground.md).
+ * One invocation per texel of a face (z: the face). Each texel averages 4 x 4 bilinear taps of the map over its
+ * area (the maps have 2 to 4 times the cube's angular resolution: one tap would skip pixels), and for each tap:
+ *  - below the horizon, with the synthetic ground: the uniform radiance of the ground (the same as the SH9's);
+ *  - the sun's disc (when the sun light carries it): the map's pixels within the disc's radius of its direction
+ *    and above its luminance threshold (measureSky's criterion) read the mean radiance of the ring around it;
+ *  - otherwise the map, rotated by the sky's yaw exactly as skyRadiance() in common.glsl reads it.
+ */
+
+#include "../lib/math.glsl"
+
+layout(local_size_x = 8, local_size_y = 8, local_size_z = 1) in;
+
+layout(set = 0, binding = 0) uniform sampler2D sky;                         // the equirectangular map
+layout(set = 0, binding = 1, rgba16f) uniform writeonly image2DArray cube;  // mip 0, 6 layers
+
+// Same order as SkyIBL::CubePushConstants
+layout(push_constant) uniform PushConstants {
+    vec4 disc;      // xyz: the disc's direction (unit, the map's axes); w: cosine of its radius (> 1: no masking)
+    vec4 ring;      // rgb: the radiance that replaces the disc (map units); w: the disc's luminance threshold
+    vec4 ground;    // rgb: the synthetic ground's radiance (map units); w: 1 synthetic ground, 0 the map's own
+    float yaw;      // the sky's rotation around Y (radians, frame.skyYaw)
+    int size;       // the cube's size (texels per side)
+} pc;
+
+const vec3 LUMA = vec3(0.2126, 0.7152, 0.0722);
+const int TAPS = 4;     // per side of a texel
+
+void main() {
+    ivec3 id = ivec3(gl_GlobalInvocationID);
+    if (id.x >= pc.size || id.y >= pc.size) return;
+    float c = cos(pc.yaw), s = sin(pc.yaw);
+    vec3 sum = vec3(0.0);
+    for (int j = 0; j < TAPS; j++) {
+        for (int i = 0; i < TAPS; i++) {
+            vec2 st = (vec2(id.xy) + (vec2(i, j) + 0.5) / float(TAPS)) / float(pc.size);
+            vec3 w = cubeFaceDirection(st, id.z);
+            if (pc.ground.w > 0.5 && w.y < 0.0) {
+                sum += pc.ground.rgb;
+                continue;
+            }
+            vec3 d = vec3(c * w.x + s * w.z, w.y, -s * w.x + c * w.z);     // world -> map
+            vec3 L = textureLod(sky, dirToEquirectUV(d), 0.0).rgb;
+            if (dot(d, pc.disc.xyz) >= pc.disc.w && dot(L, LUMA) >= pc.ring.w)
+                L = pc.ring.rgb;
+            sum += L;
+        }
+    }
+    imageStore(cube, id, vec4(sum / float(TAPS * TAPS), 1.0));
+}

@@ -30,6 +30,7 @@
 #include "FootIK.hpp"
 #include "render/DebugLines.hpp"
 #include "render/PostProcess.hpp"
+#include "render/SkyIBL.hpp"
 #include "render/ExposureMeter.hpp"
 #include "render/AutoExposure.hpp"
 #include "ui/ImGuiLayer.hpp"
@@ -98,6 +99,7 @@ class CGProject : public BaseProject {
 	PhysicsWorld physicsWorld;
     ViewControls* viewControls;
     Environment environment;		// the times of day: sky, sun, ambient light, default exposure
+    SkyIBL skyIBL;					// the specular IBL of the environments: prefiltered cube maps, DFG lookup table
 	SunShadowBox shadowBox;			// the box covered by the sun's shadow map (follows the camera)
 	PlayerSystem playerSystem;
 	FootIK playerFootIK;			// the player's feet on the floor (CG_NOIK=1 disables it)
@@ -194,6 +196,7 @@ class CGProject : public BaseProject {
         // The environments: their sky maps are measured (the textures' float pixels, released after) for their lights
         if(!environment.load(sceneJson["environments"], assets)) fail("loading the environments");
         autoExposure.start(environment.defaultEV100(environment.index()));		// until the first measurement
+        skyIBL.init(this, environment, debugPanel.settings.iblSyntheticGround);	// (GPU, at load: the sky maps are uploaded)
         assets.releaseHDRImages();
         ComponentRegistry registry;
         registerStandardComponents(registry, assets);
@@ -213,6 +216,8 @@ class CGProject : public BaseProject {
             .blankTexture       = assets.texture("@black"),
             .shadowMap          = shadows.shadowMap(),
             .skyMaps            = skyMapList(),
+            .prefilteredMaps    = skyIBL.prefilteredMaps(),
+            .dfgLut             = skyIBL.dfgLut(),
             .skyPipeline        = techniques.skyPipeline()
         });
         RenderSystem::init(world, assets, renderer);	// needs the light indices
@@ -334,6 +339,9 @@ class CGProject : public BaseProject {
 		capture.addSetting("ibl", {
 			[this]() { return Capture::json(debugPanel.settings.ibl); },
 			[this](const Capture::json &v) { debugPanel.settings.ibl = v.get<int>(); }});
+		capture.addSetting("skyLod", {
+			[this]() { return Capture::json(debugPanel.settings.skyLod); },
+			[this](const Capture::json &v) { debugPanel.settings.skyLod = v.get<float>(); }});
 		capture.addSetting("iblGround", {
 			[this]() { return Capture::json(debugPanel.settings.iblSyntheticGround ? "synthetic" : "map"); },
 			[this](const Capture::json &v) { debugPanel.settings.iblSyntheticGround = v.get<std::string>() != "map"; }});
@@ -447,6 +455,7 @@ class CGProject : public BaseProject {
 		shadows.destroy();
 		post.destroy();
 		renderer.cleanup();
+		skyIBL.destroy();
 		assets.cleanup();
 		hud.localCleanup();
 		imgui.cleanup();
@@ -560,6 +569,11 @@ class CGProject : public BaseProject {
         frameUbo.lightingView = debugPanel.settings.lightingView;
         frameUbo.brdf = debugPanel.settings.brdf;
         frameUbo.ibl = debugPanel.settings.ibl;
+        // The specular IBL's cube maps follow the choice of the ground (baked again: a pause of a few ms)
+        if(debugPanel.settings.iblSyntheticGround != skyIBL.syntheticGround())
+        	skyIBL.rebake(environment, debugPanel.settings.iblSyntheticGround);
+        frameUbo.specularLevels = (float)(SkyIBL::LEVELS - 1);
+        frameUbo.skyLod = debugPanel.settings.skyLod;
         {
         	const SH9 &E = environment.irradiance(debugPanel.settings.iblSyntheticGround);
         	for(int i = 0; i < SH9::SIZE; i++) frameUbo.irradianceSH[i] = glm::vec4(E.c[i], 0.0f);

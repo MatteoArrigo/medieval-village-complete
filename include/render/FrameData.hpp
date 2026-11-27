@@ -82,11 +82,15 @@ struct FrameUBO {
 	alignas(16) glm::vec4 pointLightPositions[MAX_POINT_LIGHTS];	// xyz (w unused)
 	alignas(16) glm::vec4 pointLightColors[MAX_POINT_LIGHTS];		// rgb: intensity in candela per channel; black = off
 	alignas(16) glm::vec4 irradianceSH[9];	// rgb: the sky's irradiance coefficients in lux (SH9, Environment::irradiance)
+	alignas(16) float specularLevels;		// the prefiltered cube maps' last level (SkyIBL::LEVELS - 1): lod = roughness * this
+	float skyLod;							// debug: >= 0 draws the sky from that level of the prefiltered cube map
+	float pad2, pad3;
 };
 // The std140 offsets of the GLSL block (shaders/lib/common.glsl): a mismatch would silently shift every field
 static_assert(offsetof(FrameUBO, sunDirection) == 192 && offsetof(FrameUBO, time) == 204, "FrameUBO layout");
 static_assert(offsetof(FrameUBO, shadowDistance) == 268 && offsetof(FrameUBO, environment) == 272, "FrameUBO layout");
 static_assert(offsetof(FrameUBO, emission) == 288 && offsetof(FrameUBO, pointLightPositions) == 304, "FrameUBO layout");
+static_assert(offsetof(FrameUBO, specularLevels) == 304 + 2 * 16 * MAX_POINT_LIGHTS + 9 * 16, "FrameUBO layout");
 static_assert(offsetof(FrameUBO, ibl) == 300 && offsetof(FrameUBO, irradianceSH) == 304 + 2 * 16 * MAX_POINT_LIGHTS, "FrameUBO layout");
 // NOTE: Up to now, the point light calculations are present only in terrain, buildings and characters pipelines.
 // If you want the torches to enlight also other meshes, add those calculations in the corresponding pipelines, too

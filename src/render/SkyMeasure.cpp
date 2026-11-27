@@ -35,6 +35,7 @@ SkyMeasurement measureSky(const FloatImage &map, const std::string &name) {
 		}
 	}
 	const glm::vec3 peakDir = pixelDirection(px, py, W, H);
+	m.peakDirection = peakDir;
 	const float cosDisc = std::cos(glm::radians(SkyMeasurement::DISC_RADIUS_DEG));
 	const float threshold = SkyMeasurement::DISC_FRACTION * m.sunPeak;
 
