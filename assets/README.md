@@ -20,6 +20,15 @@ They come from Poly Haven, Sketchfab and Kenney, converted offline for this engi
 - the statue's plinth and the armor stand are simple generated boxes;
 - the festival yard's ground is levelled (`models/Terrain.gltf`): a 1 m grid mesh, `terrain_yard_floor`, flat inside the yard and blending into the original terrain at the walls and at the village's rampart, with the original surfaces moved below it (the yard's instance of the far terrain uses its own copy of that mesh, `terrain_far_yard`). Every object stands on it by its real mesh: none floats, none is sunk.
 
+## How the original characters' textures were converted
+
+The paladin, the knight and the two guards came with pre-PBR textures: a diffuse map with shading painted in and a greyscale "specular intensity" map, with no glossiness (their materials compensated with factors: diffuse × 0.5, glossiness 0.017–0.076). `script/assets/char_pbr.py` turned them, once, into the engine's specular-glossiness inputs (`*_albedo.png`, `*_sg.png` next to the originals), so the materials need no factors:
+- metal or not, per UV island of the mesh: a draft score (bright specular map on a grey or gold-colored diffuse) averaged over each island, with a few islands fixed by hand (the eyes, the paladin's breastplate);
+- metals: F0 from the diffuse luminance, scaled so the metal's mean is iron's (0.56), neutral except on the gold trim; glossiness 0.45–0.85 from the specular map; 45% of their color kept as diffuse, like the showcase metals' `metalAlbedo` (until environment reflections);
+- the rest: the diffuse map as albedo (limited to 0.03–0.9), F0 0.04, glossiness 0.15–0.5 from the specular map.
+
+The painted shading stays in the albedo: it cannot be separated from the color automatically.
+
 Big binaries (`.png`, `.jpg`, `.bin`, `.hdr`) are stored with Git LFS (see `.gitattributes`).
 
 ## Credits
