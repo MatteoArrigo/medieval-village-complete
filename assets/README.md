@@ -14,7 +14,7 @@
 They come from Poly Haven, Sketchfab and Kenney, converted offline for this engine:
 - every node transform baked into the vertices, scaled to metres, Y up; meshes grouped into objects with the pivot at the bottom center (`import.json` keeps each object's size and its position in the source file);
 - heavy meshes simplified (meshoptimizer), MikkTSpace tangents generated for every mesh;
-- metallic-roughness materials converted per texel to the engine's specular-glossiness inputs: `albedo = baseColor * (1 - metallic)`, `specGloss = (mix(0.04, baseColor, metallic), 1 - roughness)`, plus normal and occlusion maps; textures at 2048 px for close-up objects, 1024 or 512 otherwise; metal objects (goblets, candleholders, weapons, armor) keep part of their color in the albedo (`metalAlbedo`), since the engine has no environment reflections yet and pure metals would render black;
+- metallic-roughness materials converted per texel to the engine's specular-glossiness inputs: `albedo = baseColor * (1 - metallic)`, `specGloss = (mix(0.04, baseColor, metallic), 1 - roughness)`, plus normal and occlusion maps; textures at 2048 px for close-up objects, 1024 or 512 otherwise; then corrected to physically plausible values (below);
 - the chest and the bellows keep their node hierarchy, skins and animation clip (played by the `animation` component);
 - the banners got new UVs and our own cloth designs (colors, borders and motifs printed on Poly Haven's "Rough Linen" weave), replacing their original heraldry;
 - the statue's plinth and the armor stand are simple generated boxes;
@@ -30,6 +30,20 @@ The player (Paladin), the guards (Viking), the knights (Dark Knight) and the two
 - `import.mjs` (mode `animated`, `keepNodeNames` for the CharacterSystem's `mixamorig:` joints), then `script/assets/characters_scene.py`: one glTF per clip for the characters of the CharacterSystem (`<id>__<clip>.gltf`, sharing the `.bin`), and the scene entries.
 
 Their hair, beards and cut-out cloth use `CharPBRTwoSided` (skinned, both faces drawn).
+
+## Physically plausible material values
+
+Every lit material's textures hold values that real materials have, whatever the renderer does with them. The textures do not compensate for missing renderer features: a metal has no diffuse color even while the engine has no environment reflections, and it looks dark where no highlight falls until it does. `script/assets/pbr_fix.mjs` (rules in `pbr_fix.json`, run after `import.mjs`) corrected the textures in place:
+
+- **metals**: diffuse albedo 0; F0 the metal's color at a real reflectance: iron 0.56–0.70, brass, bronze and copper keep their hue at 0.52 and above (the sources' metals were often authored dark, F0 0.07–0.4, a range no metal has);
+- **dielectrics**: F0 0.02–0.06 (0.04 where it was outside: the original village's legacy "specular intensity" maps gave wood F0 0.25–0.4, some sources 0.002); diffuse albedo 0.03–0.9: textures darker than real materials (down to 0.004) have their darks lifted by a curve that keeps their bright end and their pattern;
+- **half metals** (F0 0.08–0.5) are resolved into one or the other: objects whose parts are each one material (weapons, goblets, anvil, armor) decide per UV island, by the majority of their source's metallic, so a noisy metallic map does not speckle them;
+- sources that painted their metal as non-metal got it back: the Viking's armor plates (by UV island: grey and bright), the market wheel's iron, the beard rings; the cuirass is steel (its rust texture had no metal at all), with a lower roughness;
+- the roughness is the source's, except where it was a mirror (the bell: at least 0.2) or 1 on armor plates authored without one (at most 0.55).
+
+`pbr_fix.mjs --validate` measures every texture pair at its own resolution, on the texels its meshes sample, with the classes of the validation view (lighting view 8). After the correction: 0.01% half-metal texels, 0.01% metals with a diffuse color, 0.7% dielectric albedo below 0.03 (the clear glass of the wooden lantern, which has none). The validation view can still show magenta where metal and non-metal meet at a distance: texture filtering mixes their values, as it should.
+
+In `scene.json`: the vegetation albedos and the terrain's main albedo are sRGB images (format `C`, they were read as linear values, 2–3 times too bright), and the terrain materials have no factors that undo their textures (they had `diffuseFactor` 0.5 and `specularFactor` 0.05: a ground F0 of 0.002).
 
 ## Credits
 
