@@ -40,8 +40,8 @@
   },
   {
    "id": "sc_plate_carved_wooden_plate_specGloss",
-   "texture": "assets/models/showcase/plate/textures/sc_plate_carved_wooden_plate_specgloss.png",
-   "format": "D"
+   "texture": "assets/models/showcase/plate/textures/sc_plate_carved_wooden_plate_sg.png",
+   "format": "C"
   },
   {
    "id": "sc_plate_carved_wooden_plate_normal",

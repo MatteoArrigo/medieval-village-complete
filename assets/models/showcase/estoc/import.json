@@ -40,8 +40,8 @@
   },
   {
    "id": "sc_estoc_antique_estoc_specGloss",
-   "texture": "assets/models/showcase/estoc/textures/sc_estoc_antique_estoc_specgloss.png",
-   "format": "D"
+   "texture": "assets/models/showcase/estoc/textures/sc_estoc_antique_estoc_sg.png",
+   "format": "C"
   },
   {
    "id": "sc_estoc_antique_estoc_normal",

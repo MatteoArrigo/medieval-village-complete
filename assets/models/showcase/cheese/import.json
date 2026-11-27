@@ -40,8 +40,8 @@
   },
   {
    "id": "sc_cheese_cheese_specGloss",
-   "texture": "assets/models/showcase/cheese/textures/sc_cheese_cheese_specgloss.png",
-   "format": "D"
+   "texture": "assets/models/showcase/cheese/textures/sc_cheese_cheese_sg.png",
+   "format": "C"
   },
   {
    "id": "sc_cheese_cheese_normal",

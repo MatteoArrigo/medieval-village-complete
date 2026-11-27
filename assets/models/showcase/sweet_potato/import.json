@@ -40,8 +40,8 @@
   },
   {
    "id": "sc_sweet_potato_sweet_potato_specGloss",
-   "texture": "assets/models/showcase/sweet_potato/textures/sc_sweet_potato_sweet_potato_specgloss.png",
-   "format": "D"
+   "texture": "assets/models/showcase/sweet_potato/textures/sc_sweet_potato_sweet_potato_sg.png",
+   "format": "C"
   },
   {
    "id": "sc_sweet_potato_sweet_potato_normal",

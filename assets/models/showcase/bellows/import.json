@@ -54,8 +54,8 @@
   },
   {
    "id": "sc_bellows_bellowholder_specGloss",
-   "texture": "assets/models/showcase/bellows/textures/sc_bellows_bellowholder_specgloss.png",
-   "format": "D"
+   "texture": "assets/models/showcase/bellows/textures/sc_bellows_bellowholder_sg.png",
+   "format": "C"
   },
   {
    "id": "sc_bellows_bellowholder_normal",
@@ -74,8 +74,8 @@
   },
   {
    "id": "sc_bellows_bellows_specGloss",
-   "texture": "assets/models/showcase/bellows/textures/sc_bellows_bellows_specgloss.png",
-   "format": "D"
+   "texture": "assets/models/showcase/bellows/textures/sc_bellows_bellows_sg.png",
+   "format": "C"
   },
   {
    "id": "sc_bellows_bellows_normal",

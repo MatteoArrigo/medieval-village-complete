@@ -40,8 +40,8 @@
   },
   {
    "id": "sc_bowl_big_wooden_bowl_01_specGloss",
-   "texture": "assets/models/showcase/bowl_big/textures/sc_bowl_big_wooden_bowl_01_specgloss.png",
-   "format": "D"
+   "texture": "assets/models/showcase/bowl_big/textures/sc_bowl_big_wooden_bowl_01_sg.png",
+   "format": "C"
   },
   {
    "id": "sc_bowl_big_wooden_bowl_01_normal",

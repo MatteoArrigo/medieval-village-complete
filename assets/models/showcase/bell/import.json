@@ -40,8 +40,8 @@
   },
   {
    "id": "sc_bell_none_specGloss",
-   "texture": "assets/models/showcase/bell/textures/sc_bell_none_specgloss.png",
-   "format": "D"
+   "texture": "assets/models/showcase/bell/textures/sc_bell_none_sg.png",
+   "format": "C"
   },
   {
    "id": "sc_bell_none_normal",

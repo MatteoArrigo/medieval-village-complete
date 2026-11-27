@@ -40,8 +40,8 @@
   },
   {
    "id": "sc_cutting_board_wooden_cutting_board_specGloss",
-   "texture": "assets/models/showcase/cutting_board/textures/sc_cutting_board_wooden_cutting_board_specgloss.png",
-   "format": "D"
+   "texture": "assets/models/showcase/cutting_board/textures/sc_cutting_board_wooden_cutting_board_sg.png",
+   "format": "C"
   },
   {
    "id": "sc_cutting_board_wooden_cutting_board_normal",

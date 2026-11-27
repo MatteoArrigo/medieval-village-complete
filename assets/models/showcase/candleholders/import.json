@@ -75,8 +75,8 @@
   },
   {
    "id": "sc_candleholders_brass_candleholders_03_specGloss",
-   "texture": "assets/models/showcase/candleholders/textures/sc_candleholders_brass_candleholders_03_specgloss.png",
-   "format": "D"
+   "texture": "assets/models/showcase/candleholders/textures/sc_candleholders_brass_candleholders_03_sg.png",
+   "format": "C"
   },
   {
    "id": "sc_candleholders_brass_candleholders_03_normal",
@@ -90,8 +90,8 @@
   },
   {
    "id": "sc_candleholders_brass_candleholders_02_specGloss",
-   "texture": "assets/models/showcase/candleholders/textures/sc_candleholders_brass_candleholders_02_specgloss.png",
-   "format": "D"
+   "texture": "assets/models/showcase/candleholders/textures/sc_candleholders_brass_candleholders_02_sg.png",
+   "format": "C"
   },
   {
    "id": "sc_candleholders_brass_candleholders_02_normal",
@@ -105,8 +105,8 @@
   },
   {
    "id": "sc_candleholders_brass_candleholders_candles_specGloss",
-   "texture": "assets/models/showcase/candleholders/textures/sc_candleholders_brass_candleholders_candles_specgloss.png",
-   "format": "D"
+   "texture": "assets/models/showcase/candleholders/textures/sc_candleholders_brass_candleholders_candles_sg.png",
+   "format": "C"
   },
   {
    "id": "sc_candleholders_brass_candleholders_candles_normal",
@@ -120,8 +120,8 @@
   },
   {
    "id": "sc_candleholders_brass_candleholders_01_specGloss",
-   "texture": "assets/models/showcase/candleholders/textures/sc_candleholders_brass_candleholders_01_specgloss.png",
-   "format": "D"
+   "texture": "assets/models/showcase/candleholders/textures/sc_candleholders_brass_candleholders_01_sg.png",
+   "format": "C"
   },
   {
    "id": "sc_candleholders_brass_candleholders_01_normal",

@@ -40,8 +40,8 @@
   },
   {
    "id": "sc_lute_15_default_specGloss",
-   "texture": "assets/models/showcase/lute/textures/sc_lute_15_default_specgloss.png",
-   "format": "D"
+   "texture": "assets/models/showcase/lute/textures/sc_lute_15_default_sg.png",
+   "format": "C"
   },
   {
    "id": "sc_lute_15_default_normal",

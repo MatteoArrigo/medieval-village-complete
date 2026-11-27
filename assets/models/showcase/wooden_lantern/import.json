@@ -41,8 +41,8 @@
   },
   {
    "id": "sc_wooden_lantern_wooden_lantern_01_specGloss",
-   "texture": "assets/models/showcase/wooden_lantern/textures/sc_wooden_lantern_wooden_lantern_01_specgloss.png",
-   "format": "D"
+   "texture": "assets/models/showcase/wooden_lantern/textures/sc_wooden_lantern_wooden_lantern_01_sg.png",
+   "format": "C"
   },
   {
    "id": "sc_wooden_lantern_wooden_lantern_01_normal",
@@ -56,8 +56,8 @@
   },
   {
    "id": "sc_wooden_lantern_wooden_lantern_01_glass_specGloss",
-   "texture": "assets/models/showcase/wooden_lantern/textures/sc_wooden_lantern_wooden_lantern_01_glass_specgloss.png",
-   "format": "D"
+   "texture": "assets/models/showcase/wooden_lantern/textures/sc_wooden_lantern_wooden_lantern_01_glass_sg.png",
+   "format": "C"
   },
   {
    "id": "sc_wooden_lantern_wooden_lantern_01_glass_normal",

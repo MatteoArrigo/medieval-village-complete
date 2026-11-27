@@ -40,8 +40,8 @@
   },
   {
    "id": "sc_dagger_ornate_medieval_dagger_specGloss",
-   "texture": "assets/models/showcase/dagger/textures/sc_dagger_ornate_medieval_dagger_specgloss.png",
-   "format": "D"
+   "texture": "assets/models/showcase/dagger/textures/sc_dagger_ornate_medieval_dagger_sg.png",
+   "format": "C"
   },
   {
    "id": "sc_dagger_ornate_medieval_dagger_normal",

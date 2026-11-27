@@ -40,8 +40,8 @@
   },
   {
    "id": "sc_spinning_wheel_spinning_wheel_01_specGloss",
-   "texture": "assets/models/showcase/spinning_wheel/textures/sc_spinning_wheel_spinning_wheel_01_specgloss.png",
-   "format": "D"
+   "texture": "assets/models/showcase/spinning_wheel/textures/sc_spinning_wheel_spinning_wheel_01_sg.png",
+   "format": "C"
   },
   {
    "id": "sc_spinning_wheel_spinning_wheel_01_normal",

@@ -40,8 +40,8 @@
   },
   {
    "id": "sc_lily_flower_tripo_material_521b97f3_9600_4af8_b6ec_2a3cacdd0500_specGloss",
-   "texture": "assets/models/showcase/lily_flower/textures/sc_lily_flower_tripo_material_521b97f3_9600_4af8_b6ec_2a3cacdd0500_specgloss.png",
-   "format": "D"
+   "texture": "assets/models/showcase/lily_flower/textures/sc_lily_flower_tripo_material_521b97f3_9600_4af8_b6ec_2a3cacdd0500_sg.png",
+   "format": "C"
   },
   {
    "id": "sc_lily_flower_tripo_material_521b97f3_9600_4af8_b6ec_2a3cacdd0500_normal",

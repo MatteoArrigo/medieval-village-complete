@@ -41,8 +41,8 @@
   },
   {
    "id": "sc_kite_shield_kite_shield_body_specGloss",
-   "texture": "assets/models/showcase/kite_shield/textures/sc_kite_shield_kite_shield_body_specgloss.png",
-   "format": "D"
+   "texture": "assets/models/showcase/kite_shield/textures/sc_kite_shield_kite_shield_body_sg.png",
+   "format": "C"
   },
   {
    "id": "sc_kite_shield_kite_shield_body_normal",
@@ -56,8 +56,8 @@
   },
   {
    "id": "sc_kite_shield_kite_shield_clamps_and_trim_specGloss",
-   "texture": "assets/models/showcase/kite_shield/textures/sc_kite_shield_kite_shield_clamps_and_trim_specgloss.png",
-   "format": "D"
+   "texture": "assets/models/showcase/kite_shield/textures/sc_kite_shield_kite_shield_clamps_and_trim_sg.png",
+   "format": "C"
   },
   {
    "id": "sc_kite_shield_kite_shield_clamps_and_trim_normal",

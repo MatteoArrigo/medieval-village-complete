@@ -41,8 +41,8 @@
   },
   {
    "id": "sc_birch_bark11_0mat_specGloss",
-   "texture": "assets/models/showcase/birch/textures/sc_birch_bark11_0mat_specgloss.png",
-   "format": "D"
+   "texture": "assets/models/showcase/birch/textures/sc_birch_bark11_0mat_sg.png",
+   "format": "C"
   },
   {
    "id": "sc_birch_bark11_0mat_normal",
@@ -56,8 +56,8 @@
   },
   {
    "id": "sc_birch_birch_leaf_1mat_specGloss",
-   "texture": "assets/models/showcase/birch/textures/sc_birch_birch_leaf_1mat_specgloss.png",
-   "format": "D"
+   "texture": "assets/models/showcase/birch/textures/sc_birch_birch_leaf_1mat_sg.png",
+   "format": "C"
   },
   {
    "id": "sc_birch_birch_leaf_1mat_normal",

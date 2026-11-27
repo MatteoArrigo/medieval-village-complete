@@ -48,8 +48,8 @@
   },
   {
    "id": "sc_chest_wood_specGloss",
-   "texture": "assets/models/showcase/chest/textures/sc_chest_wood_specgloss.png",
-   "format": "D"
+   "texture": "assets/models/showcase/chest/textures/sc_chest_wood_sg.png",
+   "format": "C"
   },
   {
    "id": "sc_chest_wood_normal",

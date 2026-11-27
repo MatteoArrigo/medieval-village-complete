@@ -40,8 +40,8 @@
   },
   {
    "id": "sc_hay_hay_bale_texture_specGloss",
-   "texture": "assets/models/showcase/hay/textures/sc_hay_hay_bale_texture_specgloss.png",
-   "format": "D"
+   "texture": "assets/models/showcase/hay/textures/sc_hay_hay_bale_texture_sg.png",
+   "format": "C"
   },
   {
    "id": "sc_hay_hay_bale_texture_normal",

@@ -40,8 +40,8 @@
   },
   {
    "id": "sc_bucket_wide_wooden_bucket_02_specGloss",
-   "texture": "assets/models/showcase/bucket_wide/textures/sc_bucket_wide_wooden_bucket_02_specgloss.png",
-   "format": "D"
+   "texture": "assets/models/showcase/bucket_wide/textures/sc_bucket_wide_wooden_bucket_02_sg.png",
+   "format": "C"
   },
   {
    "id": "sc_bucket_wide_wooden_bucket_02_normal",

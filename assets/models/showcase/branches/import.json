@@ -74,8 +74,8 @@
   },
   {
    "id": "sc_branches_dry_branches_medium_01_specGloss",
-   "texture": "assets/models/showcase/branches/textures/sc_branches_dry_branches_medium_01_specgloss.png",
-   "format": "D"
+   "texture": "assets/models/showcase/branches/textures/sc_branches_dry_branches_medium_01_sg.png",
+   "format": "C"
   },
   {
    "id": "sc_branches_dry_branches_medium_01_normal",

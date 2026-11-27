@@ -40,8 +40,8 @@
   },
   {
    "id": "sc_viking_lantern_leggo_specGloss",
-   "texture": "assets/models/showcase/viking_lantern/textures/sc_viking_lantern_leggo_specgloss.png",
-   "format": "D"
+   "texture": "assets/models/showcase/viking_lantern/textures/sc_viking_lantern_leggo_sg.png",
+   "format": "C"
   },
   {
    "id": "sc_viking_lantern_leggo_ao",

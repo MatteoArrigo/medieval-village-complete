@@ -7,7 +7,8 @@
  *
  * Textures (set 1):
  *   maskMap                                  alpha: where the detail set is blended over the main set
- *   mAlbedoMap, mNormalMap, mSGMap           main set (albedo, normal, specular-glossiness), UV as is
+ *   mAlbedoMap, mNormalMap, mSGMap           main set (albedo, normal, specular-glossiness), UV as is; the
+ *                                            specular-glossiness maps hold F0 sRGB-encoded (format C), glossiness linear
  *   tAlbedoMap, tNormalMap, tSGMap           detail set, tiled (UV * tilingFactor)
  *   aoMap, aoMapHighPassed                   ambient occlusion, base and high-passed
  *   shadowMap                                the sun's shadow map (comparison sampler)

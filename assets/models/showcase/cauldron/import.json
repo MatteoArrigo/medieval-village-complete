@@ -4,7 +4,7 @@
  "credit": {
   "title": "Cauldron",
   "source": "https://sketchfab.com/3d-models/cauldron-a66727c1d9a04015968dfec724440b6d",
-  "author": "Virtual Museums of Małopolska (https://sketchfab.com/WirtualneMuzeaMalopolski)",
+  "author": "Virtual Museums of Ma\u0142opolska (https://sketchfab.com/WirtualneMuzeaMalopolski)",
   "license": "CC0-1.0 (http://creativecommons.org/publicdomain/zero/1.0/)"
  },
  "local": false,
@@ -40,8 +40,8 @@
   },
   {
    "id": "sc_cauldron_defaultmat_specGloss",
-   "texture": "assets/models/showcase/cauldron/textures/sc_cauldron_defaultmat_specgloss.png",
-   "format": "D"
+   "texture": "assets/models/showcase/cauldron/textures/sc_cauldron_defaultmat_sg.png",
+   "format": "C"
   },
   {
    "id": "sc_cauldron_defaultmat_normal",

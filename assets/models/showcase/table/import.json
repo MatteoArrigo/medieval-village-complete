@@ -57,8 +57,8 @@
   },
   {
    "id": "sc_table_bench_specGloss",
-   "texture": "assets/models/showcase/table/textures/sc_table_bench_specgloss.png",
-   "format": "D"
+   "texture": "assets/models/showcase/table/textures/sc_table_bench_sg.png",
+   "format": "C"
   },
   {
    "id": "sc_table_bench_normal",
@@ -77,8 +77,8 @@
   },
   {
    "id": "sc_table_bigtable_specGloss",
-   "texture": "assets/models/showcase/table/textures/sc_table_bigtable_specgloss.png",
-   "format": "D"
+   "texture": "assets/models/showcase/table/textures/sc_table_bigtable_sg.png",
+   "format": "C"
   },
   {
    "id": "sc_table_bigtable_normal",

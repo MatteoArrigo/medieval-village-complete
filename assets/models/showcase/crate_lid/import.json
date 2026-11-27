@@ -40,8 +40,8 @@
   },
   {
    "id": "sc_crate_lid_wooden_crate_01_specGloss",
-   "texture": "assets/models/showcase/crate_lid/textures/sc_crate_lid_wooden_crate_01_specgloss.png",
-   "format": "D"
+   "texture": "assets/models/showcase/crate_lid/textures/sc_crate_lid_wooden_crate_01_sg.png",
+   "format": "C"
   },
   {
    "id": "sc_crate_lid_wooden_crate_01_normal",

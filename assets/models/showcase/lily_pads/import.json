@@ -40,8 +40,8 @@
   },
   {
    "id": "sc_lily_pads_lambert2sg_specGloss",
-   "texture": "assets/models/showcase/lily_pads/textures/sc_lily_pads_lambert2sg_specgloss.png",
-   "format": "D"
+   "texture": "assets/models/showcase/lily_pads/textures/sc_lily_pads_lambert2sg_sg.png",
+   "format": "C"
   }
  ],
  "materials": [

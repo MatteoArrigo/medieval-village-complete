@@ -41,8 +41,8 @@
   },
   {
    "id": "sc_pine_tree_0mat_specGloss",
-   "texture": "assets/models/showcase/pine/textures/sc_pine_tree_0mat_specgloss.png",
-   "format": "D"
+   "texture": "assets/models/showcase/pine/textures/sc_pine_tree_0mat_sg.png",
+   "format": "C"
   },
   {
    "id": "sc_pine_tree_0mat_normal",
@@ -56,8 +56,8 @@
   },
   {
    "id": "sc_pine_tree_1mat_specGloss",
-   "texture": "assets/models/showcase/pine/textures/sc_pine_tree_1mat_specgloss.png",
-   "format": "D"
+   "texture": "assets/models/showcase/pine/textures/sc_pine_tree_1mat_sg.png",
+   "format": "C"
   },
   {
    "id": "sc_pine_tree_1mat_normal",

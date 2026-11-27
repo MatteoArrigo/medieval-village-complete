@@ -40,8 +40,8 @@
   },
   {
    "id": "sc_pears_food_pears_asian_01_specGloss",
-   "texture": "assets/models/showcase/pears/textures/sc_pears_food_pears_asian_01_specgloss.png",
-   "format": "D"
+   "texture": "assets/models/showcase/pears/textures/sc_pears_food_pears_asian_01_sg.png",
+   "format": "C"
   },
   {
    "id": "sc_pears_food_pears_asian_01_normal",

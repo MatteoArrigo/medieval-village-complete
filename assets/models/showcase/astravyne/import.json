@@ -40,8 +40,8 @@
   },
   {
    "id": "sc_astravyne_material_0_specGloss",
-   "texture": "assets/models/showcase/astravyne/textures/sc_astravyne_material_0_specgloss.png",
-   "format": "D"
+   "texture": "assets/models/showcase/astravyne/textures/sc_astravyne_material_0_sg.png",
+   "format": "C"
   },
   {
    "id": "sc_astravyne_material_0_normal",

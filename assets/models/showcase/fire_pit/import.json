@@ -40,8 +40,8 @@
   },
   {
    "id": "sc_fire_pit_stone_fire_pit_specGloss",
-   "texture": "assets/models/showcase/fire_pit/textures/sc_fire_pit_stone_fire_pit_specgloss.png",
-   "format": "D"
+   "texture": "assets/models/showcase/fire_pit/textures/sc_fire_pit_stone_fire_pit_sg.png",
+   "format": "C"
   },
   {
    "id": "sc_fire_pit_stone_fire_pit_normal",

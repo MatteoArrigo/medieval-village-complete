@@ -40,8 +40,8 @@
   },
   {
    "id": "sc_bell_chain_correntesferro_specGloss",
-   "texture": "assets/models/showcase/bell_chain/textures/sc_bell_chain_correntesferro_specgloss.png",
-   "format": "D"
+   "texture": "assets/models/showcase/bell_chain/textures/sc_bell_chain_correntesferro_sg.png",
+   "format": "C"
   },
   {
    "id": "sc_bell_chain_correntesferro_normal",

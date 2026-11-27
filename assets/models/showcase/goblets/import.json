@@ -74,8 +74,8 @@
   },
   {
    "id": "sc_goblets_brass_goblets_01_specGloss",
-   "texture": "assets/models/showcase/goblets/textures/sc_goblets_brass_goblets_01_specgloss.png",
-   "format": "D"
+   "texture": "assets/models/showcase/goblets/textures/sc_goblets_brass_goblets_01_sg.png",
+   "format": "C"
   },
   {
    "id": "sc_goblets_brass_goblets_01_normal",
@@ -89,8 +89,8 @@
   },
   {
    "id": "sc_goblets_brass_goblets_02_specGloss",
-   "texture": "assets/models/showcase/goblets/textures/sc_goblets_brass_goblets_02_specgloss.png",
-   "format": "D"
+   "texture": "assets/models/showcase/goblets/textures/sc_goblets_brass_goblets_02_sg.png",
+   "format": "C"
   },
   {
    "id": "sc_goblets_brass_goblets_02_normal",
@@ -104,8 +104,8 @@
   },
   {
    "id": "sc_goblets_brass_goblets_03_specGloss",
-   "texture": "assets/models/showcase/goblets/textures/sc_goblets_brass_goblets_03_specgloss.png",
-   "format": "D"
+   "texture": "assets/models/showcase/goblets/textures/sc_goblets_brass_goblets_03_sg.png",
+   "format": "C"
   },
   {
    "id": "sc_goblets_brass_goblets_03_normal",

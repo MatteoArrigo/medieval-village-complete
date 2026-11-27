@@ -40,8 +40,8 @@
   },
   {
    "id": "sc_spoon_wooden_spoon_specGloss",
-   "texture": "assets/models/showcase/spoon/textures/sc_spoon_wooden_spoon_specgloss.png",
-   "format": "D"
+   "texture": "assets/models/showcase/spoon/textures/sc_spoon_wooden_spoon_sg.png",
+   "format": "C"
   },
   {
    "id": "sc_spoon_wooden_spoon_normal",

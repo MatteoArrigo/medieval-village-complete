@@ -20,8 +20,8 @@
   },
   {
    "id": "sc_leafy_grass_specGloss",
-   "texture": "assets/textures/showcase/leafy_grass_specgloss.png",
-   "format": "D"
+   "texture": "assets/textures/showcase/leafy_grass_sg.png",
+   "format": "C"
   },
   {
    "id": "sc_leafy_grass_ao",

@@ -74,8 +74,8 @@
   },
   {
    "id": "sc_archery_long_bow_specGloss",
-   "texture": "assets/models/showcase/archery/textures/sc_archery_long_bow_specgloss.png",
-   "format": "D"
+   "texture": "assets/models/showcase/archery/textures/sc_archery_long_bow_sg.png",
+   "format": "C"
   },
   {
    "id": "sc_archery_long_bow_normal",
@@ -94,8 +94,8 @@
   },
   {
    "id": "sc_archery_target_and_desk_specGloss",
-   "texture": "assets/models/showcase/archery/textures/sc_archery_target_and_desk_specgloss.png",
-   "format": "D"
+   "texture": "assets/models/showcase/archery/textures/sc_archery_target_and_desk_sg.png",
+   "format": "C"
   },
   {
    "id": "sc_archery_target_and_desk_normal",
@@ -114,8 +114,8 @@
   },
   {
    "id": "sc_archery_quiver_specGloss",
-   "texture": "assets/models/showcase/archery/textures/sc_archery_quiver_specgloss.png",
-   "format": "D"
+   "texture": "assets/models/showcase/archery/textures/sc_archery_quiver_sg.png",
+   "format": "C"
   },
   {
    "id": "sc_archery_quiver_normal",

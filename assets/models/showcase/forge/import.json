@@ -125,8 +125,8 @@
   },
   {
    "id": "sc_forge_workbench_specGloss",
-   "texture": "assets/models/showcase/forge/textures/sc_forge_workbench_specgloss.png",
-   "format": "D"
+   "texture": "assets/models/showcase/forge/textures/sc_forge_workbench_sg.png",
+   "format": "C"
   },
   {
    "id": "sc_forge_workbench_normal",
@@ -145,8 +145,8 @@
   },
   {
    "id": "sc_forge_axe_box_and_falchion_specGloss",
-   "texture": "assets/models/showcase/forge/textures/sc_forge_axe_box_and_falchion_specgloss.png",
-   "format": "D"
+   "texture": "assets/models/showcase/forge/textures/sc_forge_axe_box_and_falchion_sg.png",
+   "format": "C"
   },
   {
    "id": "sc_forge_axe_box_and_falchion_normal",
@@ -165,8 +165,8 @@
   },
   {
    "id": "sc_forge_barrel_and_desk_specGloss",
-   "texture": "assets/models/showcase/forge/textures/sc_forge_barrel_and_desk_specgloss.png",
-   "format": "D"
+   "texture": "assets/models/showcase/forge/textures/sc_forge_barrel_and_desk_sg.png",
+   "format": "C"
   },
   {
    "id": "sc_forge_barrel_and_desk_normal",
@@ -185,8 +185,8 @@
   },
   {
    "id": "sc_forge_chain_mail_specGloss",
-   "texture": "assets/models/showcase/forge/textures/sc_forge_chain_mail_specgloss.png",
-   "format": "D"
+   "texture": "assets/models/showcase/forge/textures/sc_forge_chain_mail_sg.png",
+   "format": "C"
   },
   {
    "id": "sc_forge_chain_mail_normal",
@@ -205,8 +205,8 @@
   },
   {
    "id": "sc_forge_forge_and_bellows_specGloss",
-   "texture": "assets/models/showcase/forge/textures/sc_forge_forge_and_bellows_specgloss.png",
-   "format": "D"
+   "texture": "assets/models/showcase/forge/textures/sc_forge_forge_and_bellows_sg.png",
+   "format": "C"
   },
   {
    "id": "sc_forge_forge_and_bellows_normal",
@@ -225,8 +225,8 @@
   },
   {
    "id": "sc_forge_tools_specGloss",
-   "texture": "assets/models/showcase/forge/textures/sc_forge_tools_specgloss.png",
-   "format": "D"
+   "texture": "assets/models/showcase/forge/textures/sc_forge_tools_sg.png",
+   "format": "C"
   },
   {
    "id": "sc_forge_tools_normal",

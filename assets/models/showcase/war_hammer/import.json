@@ -40,8 +40,8 @@
   },
   {
    "id": "sc_war_hammer_ornate_war_hammer_specGloss",
-   "texture": "assets/models/showcase/war_hammer/textures/sc_war_hammer_ornate_war_hammer_specgloss.png",
-   "format": "D"
+   "texture": "assets/models/showcase/war_hammer/textures/sc_war_hammer_ornate_war_hammer_sg.png",
+   "format": "C"
   },
   {
    "id": "sc_war_hammer_ornate_war_hammer_normal",

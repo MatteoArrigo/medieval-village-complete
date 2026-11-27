@@ -40,8 +40,8 @@
   },
   {
    "id": "sc_onion_yellow_onion_specGloss",
-   "texture": "assets/models/showcase/onion/textures/sc_onion_yellow_onion_specgloss.png",
-   "format": "D"
+   "texture": "assets/models/showcase/onion/textures/sc_onion_yellow_onion_sg.png",
+   "format": "C"
   },
   {
    "id": "sc_onion_yellow_onion_normal",

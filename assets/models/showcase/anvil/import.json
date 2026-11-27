@@ -43,8 +43,8 @@
   },
   {
    "id": "sc_anvil_anvil_specGloss",
-   "texture": "assets/models/showcase/anvil/textures/sc_anvil_anvil_specgloss.png",
-   "format": "D"
+   "texture": "assets/models/showcase/anvil/textures/sc_anvil_anvil_sg.png",
+   "format": "C"
   },
   {
    "id": "sc_anvil_anvil_normal",
@@ -58,8 +58,8 @@
   },
   {
    "id": "sc_anvil_treewood_specGloss",
-   "texture": "assets/models/showcase/anvil/textures/sc_anvil_treewood_specgloss.png",
-   "format": "D"
+   "texture": "assets/models/showcase/anvil/textures/sc_anvil_treewood_sg.png",
+   "format": "C"
   },
   {
    "id": "sc_anvil_treewood_normal",
@@ -73,8 +73,8 @@
   },
   {
    "id": "sc_anvil_steel_specGloss",
-   "texture": "assets/models/showcase/anvil/textures/sc_anvil_steel_specgloss.png",
-   "format": "D"
+   "texture": "assets/models/showcase/anvil/textures/sc_anvil_steel_sg.png",
+   "format": "C"
   },
   {
    "id": "sc_anvil_steel_normal",
@@ -88,8 +88,8 @@
   },
   {
    "id": "sc_anvil_handle_specGloss",
-   "texture": "assets/models/showcase/anvil/textures/sc_anvil_handle_specgloss.png",
-   "format": "D"
+   "texture": "assets/models/showcase/anvil/textures/sc_anvil_handle_sg.png",
+   "format": "C"
   },
   {
    "id": "sc_anvil_handle_normal",

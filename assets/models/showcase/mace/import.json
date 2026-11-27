@@ -40,8 +40,8 @@
   },
   {
    "id": "sc_mace_ornate_medieval_mace_specGloss",
-   "texture": "assets/models/showcase/mace/textures/sc_mace_ornate_medieval_mace_specgloss.png",
-   "format": "D"
+   "texture": "assets/models/showcase/mace/textures/sc_mace_ornate_medieval_mace_sg.png",
+   "format": "C"
   },
   {
    "id": "sc_mace_ornate_medieval_mace_normal",

@@ -114,8 +114,8 @@
   },
   {
    "id": "sc_banners_holderrail_specGloss",
-   "texture": "assets/models/showcase/banners/textures/sc_banners_holderrail_specgloss.png",
-   "format": "D"
+   "texture": "assets/models/showcase/banners/textures/sc_banners_holderrail_sg.png",
+   "format": "C"
   },
   {
    "id": "sc_banners_holderrail_normal",
@@ -139,8 +139,8 @@
   },
   {
    "id": "sc_banners_banner_specGloss",
-   "texture": "assets/models/showcase/banners/textures/sc_banners_banner_specgloss.png",
-   "format": "D"
+   "texture": "assets/models/showcase/banners/textures/sc_banners_banner_sg.png",
+   "format": "C"
   }
  ],
  "materials": [

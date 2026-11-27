@@ -40,8 +40,8 @@
   },
   {
    "id": "sc_stool_folding_folding_wooden_stool_specGloss",
-   "texture": "assets/models/showcase/stool_folding/textures/sc_stool_folding_folding_wooden_stool_specgloss.png",
-   "format": "D"
+   "texture": "assets/models/showcase/stool_folding/textures/sc_stool_folding_folding_wooden_stool_sg.png",
+   "format": "C"
   },
   {
    "id": "sc_stool_folding_folding_wooden_stool_normal",

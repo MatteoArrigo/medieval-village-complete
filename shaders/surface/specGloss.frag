@@ -9,7 +9,8 @@
  * Textures (set 1):
  *   albedoMap     diffuse color (rgb); alpha < 0.5 discards the fragment (alpha test, MASK mode)
  *   normalMap     tangent-space normal map
- *   specGlossMap  specular color = F0 (rgb) and glossiness (a)
+ *   specGlossMap  specular color = F0 (rgb, sRGB-encoded like a color: texture format C, decoded by the sampler)
+ *                 and glossiness (a, linear)
  *   aoMap         ambient occlusion (r), scales the ambient term
  *   shadowMap     the sun's shadow map (comparison sampler)
  *   emissiveMap   emitted color (sRGB texture: linear here); white when the material has none

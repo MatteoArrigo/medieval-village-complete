@@ -20,8 +20,8 @@
   },
   {
    "id": "sc_mossy_rock_specGloss",
-   "texture": "assets/textures/showcase/mossy_rock_specgloss.png",
-   "format": "D"
+   "texture": "assets/textures/showcase/mossy_rock_sg.png",
+   "format": "C"
   }
  ]
 }

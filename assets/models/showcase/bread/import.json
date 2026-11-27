@@ -2,7 +2,7 @@
  "id": "bread",
  "kind": "static",
  "credit": {
-  "title": "(Game Ready Free) Bread Loaf / Буханка хлеба",
+  "title": "(Game Ready Free) Bread Loaf / \u0411\u0443\u0445\u0430\u043d\u043a\u0430 \u0445\u043b\u0435\u0431\u0430",
   "source": "https://sketchfab.com/3d-models/game-ready-free-bread-loaf-daf4801f72ae4f9eba9c338afbbb2926",
   "author": "Igrodev CG (https://sketchfab.com/Igrodev)",
   "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)"
@@ -40,8 +40,8 @@
   },
   {
    "id": "sc_bread_baton1mat_specGloss",
-   "texture": "assets/models/showcase/bread/textures/sc_bread_baton1mat_specgloss.png",
-   "format": "D"
+   "texture": "assets/models/showcase/bread/textures/sc_bread_baton1mat_sg.png",
+   "format": "C"
   },
   {
    "id": "sc_bread_baton1mat_normal",

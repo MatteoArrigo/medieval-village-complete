@@ -40,8 +40,8 @@
   },
   {
    "id": "sc_firewood_lambert2sg_specGloss",
-   "texture": "assets/models/showcase/firewood/textures/sc_firewood_lambert2sg_specgloss.png",
-   "format": "D"
+   "texture": "assets/models/showcase/firewood/textures/sc_firewood_lambert2sg_sg.png",
+   "format": "C"
   },
   {
    "id": "sc_firewood_lambert2sg_normal",
