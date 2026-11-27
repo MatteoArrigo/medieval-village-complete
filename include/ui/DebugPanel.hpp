@@ -18,13 +18,13 @@ struct DebugSettings {
 	bool flyMode = false;			// no gravity nor inertia, R/F move up and down (the player still collides)
 	bool showFrustumLines = true;	// culling frustum, its footprint and the shadow box (free camera or frozen culling)
 	bool showFrustumFaces = true;	// the same volumes filled with translucent color
-	int lightingView = 0;			// FrameUBO.lightingView: 0 off, 1 sun shadow, 2 point-light range, 3-8 material, 9 sky light (lighting.glsl)
+	int lightingView = 0;			// FrameUBO.lightingView: 0 off, 1 sun shadow, 2 point-light range, 3-8 material, 9-10 sky light (lighting.glsl)
 	int displayView = 0;			// final pass (PostProcess::View): 0 normal, 2 invalid pixels, 3 false color, 4 bloom
 	bool hdrSky = true;				// the HDR sky; off: the same sky as an 8-bit image would hold it (comparisons)
 	bool emissive = true;			// emissive materials (statue, lantern glass)
 	bool materialTest = false;		// shows the material test spheres (entities "debug_material_*", by the archery field)
 	int brdf = 2;					// FrameUBO.brdf: the specular distribution (brdfCos in shaders/lib/brdf.glsl)
-	int ibl = 1;					// FrameUBO.ibl: the sky's diffuse light, 0 constant ambient, 1 SH9 irradiance
+	int ibl = 2;					// FrameUBO.ibl: the sky's light, 0 constant ambient, 1 SH9 irradiance, 2 + specular IBL
 	bool iblSyntheticGround = true;	// the IBL's ground: synthetic (scene.json "groundAlbedo") or the sky map's own
 	float skyLod = -1.0f;			// FrameUBO.skyLod: >= 0 draws the sky from that level of the prefiltered cube map
 	// Exposure (pre-exposure, see main.cpp) and tone mapping (PostProcess::ToneMapping)

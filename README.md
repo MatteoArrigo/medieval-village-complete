@@ -110,7 +110,7 @@ Everything is computed in **physical photometric units**: illuminance in lux, lu
 | Torches, lanterns, fires | Point lights in candela, inverse-square falloff, flicker; no shadows | ✅ |
 | Emission | Materials' `emissiveStrength` in nits (flames, the statue, lantern glass) | ✅ |
 | Sky, diffuse | **SH9 irradiance** projected on the CPU at load, per environment, in the world's axes. The sun's disc is replaced by the sky around it; below the horizon a **synthetic ground** of albedo `groundAlbedo` (0.18) is lit by the same sun and sky. Times the AO map | ✅ |
-| Sky, specular | **Split sum**: GGX-prefiltered cube map (filtered importance sampling, one mip per roughness) built on the GPU at load from the same masked sky, plus a DFG lookup table | 🔜 |
+| Sky, specular | **Split sum**: GGX-prefiltered cube map (256², filtered importance sampling, one mip per roughness) built on the GPU at load from the same masked sky, times the lobe's albedo $F_0A+B$ from a DFG lookup table; the diffuse gets $1-(F_0A+B)$ | ✅ |
 | Local reflections | **Box-projected reflection probes** (yard, smithy, market lane), captured at load for each environment. They contain the static scene, including the fires at night; outside them the sky is used | 🔜 |
 | Water | Its own shader for now: Fresnel reflection of the sky map, plus the sun's glint for the share the map lacks. It will move to `shadeSurface()` with the specular IBL | 🔜 |
 

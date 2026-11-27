@@ -6,6 +6,7 @@
  *   directLighting()    sun + point lights, through the BRDF (brdfCos in brdf.glsl)
  *   skyIrradiance()     the sky's irradiance on a normal: SH9 (diffuse image-based lighting) or the constant E_sky
  *   ambientLighting()   the sky's light reflected by the diffuse albedo
+ *   skyLighting()       the sky's light reflected by the whole BRDF: diffuse IBL + specular IBL (split sum)
  *   shadeSurface()      what every lit surface writes: debug views, or emission + ambient + direct, exposed
  */
 
@@ -100,6 +101,32 @@ vec3 ambientLighting(vec3 albedo, vec3 N, float occlusion) {
     return albedo * occlusion * skyIrradiance(N) / PI;
 }
 
+/* The sky's radiance seen in direction R by a lobe of perceptual roughness r (nits): the level r * specularLevels of
+ * the current environment's prefiltered cube map (render/SkyIBL), times the map's scale */
+vec3 prefilteredRadiance(vec3 R, float roughness) {
+    return textureLod(prefilteredMaps[frame.environment], R, roughness * frame.specularLevels).rgb * frame.skyScale;
+}
+
+/* The GGX lobe's directional albedo split by Schlick's Fresnel, (A, B): E_s = F0 A + B (dfgLut, render/SkyIBL) */
+vec2 dfgTerms(float NdotV, float roughness) {
+    return texture(dfgLut, vec2(NdotV, roughness)).rg;
+}
+
+/* The light of the sky reflected towards the eye, through the whole BRDF (docs/improvements/02.ibl-pbr/04-specular-ibl.md):
+ *   specular: the split sum (Karis 2013), E_s * L_prefiltered(R, r) with E_s = F0 A + B, R the reflected view
+ *   diffuse:  albedo * (1 - E_s) * occlusion * E(N) / pi: the light the specular lobe did not reflect
+ * frame.ibl < 2: the diffuse term alone, as before the specular IBL (comparisons) */
+vec3 skyLighting(Surface s, float occlusion) {
+    if (frame.ibl < 2)
+        return ambientLighting(s.diffuse, s.N, occlusion);
+    float NdotV = max(dot(s.N, s.V), 1e-4);
+    float r = max(s.roughness, MIN_ROUGHNESS);
+    vec2 AB = dfgTerms(NdotV, r);
+    vec3 Es = s.F0 * AB.x + AB.y;
+    vec3 specular = Es * prefilteredRadiance(reflect(-s.V, s.N), r);
+    return ambientLighting(s.diffuse * (1.0 - Es), s.N, occlusion) + specular;
+}
+
 /* Light reflected towards the eye from the sun (attenuated by its shadow) and from the point lights
  * (inverse-square distance attenuation). */
 vec3 directLighting(Surface s, float sunShadow) {
@@ -137,6 +164,7 @@ vec3 displayValue(vec3 v) {
  *   7: shading normal in world space (n * 0.5 + 0.5)
  *   9: the sky's light only, on a white Lambertian surface: occlusion * E(N) / pi (in shadeSurface: unlike the
  *      others it is exposed and tone mapped like the image)
+ *  10: the sky's reflections only: the specular IBL of the surface (in shadeSurface, exposed and tone mapped)
  *   8: validation (docs/improvements/02.ibl-pbr/02-materials.md, 2.6): what no real material has. Magenta: F0 between
  *      0.08 and 0.5 (neither a dielectric nor a metal); yellow: a metal (F0 >= 0.5) with a diffuse color; red:
  *      diffuse albedo above 0.9; blue: below 0.03 (the dielectrics); grey: plausible (the albedo's luminance) */
@@ -178,7 +206,7 @@ bool debugView(Surface s, float occlusion, float sunShadow, out vec4 color) {
 // ---------------------------------------------------------------------------------------------------
 
 /* What every lit surface writes: the active debug view, or its emission plus the light it reflects (the sky's
- * light on its normal, attenuated by the occlusion; the sun, attenuated by its shadow; the point lights), exposed for the
+ * light through the BRDF, its diffuse part attenuated by the occlusion; the sun, attenuated by its shadow; the point lights), exposed for the
  * render target (toTarget). */
 vec4 shadeSurface(Surface s, float occlusion, float sunShadow, vec3 emission) {
     vec4 color;
@@ -186,7 +214,12 @@ vec4 shadeSurface(Surface s, float occlusion, float sunShadow, vec3 emission) {
         return color;
     if (frame.lightingView == 9)
         return vec4(toTarget(ambientLighting(vec3(1.0), s.N, occlusion)), 1.0);
-    return vec4(toTarget(emission + ambientLighting(s.diffuse, s.N, occlusion) + directLighting(s, sunShadow)), 1.0);
+    if (frame.lightingView == 10) {
+        Surface m = s;
+        m.diffuse = vec3(0.0);
+        return vec4(toTarget(skyLighting(m, occlusion)), 1.0);
+    }
+    return vec4(toTarget(emission + skyLighting(s, occlusion) + directLighting(s, sunShadow)), 1.0);
 }
 
 #endif

@@ -183,17 +183,21 @@ void DebugPanel::lightingSection() {
 		ImGui::TextDisabled("sky irradiance (lux): up %.3g  down %.3g  ground albedo %.2f", luminance(E.eval({0, 1, 0})),
 							luminance(E.eval({0, -1, 0})), luminance(env.groundAlbedo()));
 	}
-	ImGui::TextUnformatted("Sky light (diffuse)");
+	ImGui::TextUnformatted("Sky light");
 	ImGui::RadioButton("constant", &settings.ibl, 0);
 	ImGui::SameLine();
 	ImGui::RadioButton("SH9 irradiance", &settings.ibl, 1);
 	ImGui::SameLine();
+	ImGui::RadioButton("+ specular IBL", &settings.ibl, 2);
+
 	ImGui::Checkbox("synthetic ground", &settings.iblSyntheticGround);
-	helpMarker("The sky's light on the diffuse albedo (shaders/lib/lighting.glsl, skyIrradiance).\n"
-			   "constant: E_sky, the sky's illuminance on the horizontal ground, for every normal.\n"
+	helpMarker("The sky's light (shaders/lib/lighting.glsl, skyLighting).\n"
+			   "constant: E_sky, the sky's illuminance on the horizontal ground, for every normal, on the diffuse albedo.\n"
 			   "SH9 irradiance: the environment projected on spherical harmonics (diffuse image-based lighting):\n"
 			   "every normal gets the light of the sky it faces, with its color, without the sun's disc (the\n"
 			   "sun light carries it, with its shadow).\n"
+			   "+ specular IBL: the sky also reflected by the specular lobe (split sum: the prefiltered cube map at\n"
+			   "the roughness's level times the lobe's albedo F0 A + B from the DFG table); the diffuse gets 1 - (F0 A + B).\n"
 			   "synthetic ground: below the horizon a uniform ground of albedo \"groundAlbedo\" (scene.json, default\n"
 			   "0.18), lit by this environment's sun and sky; off: the sky map's own ground (the specular IBL's\n"
 			   "cube maps are baked again: a short pause).");
@@ -245,6 +249,8 @@ void DebugPanel::lightingSection() {
 	ImGui::RadioButton("validation", &settings.lightingView, 8);
 	ImGui::SameLine();
 	ImGui::RadioButton("sky light", &settings.lightingView, 9);
+	ImGui::SameLine();
+	ImGui::RadioButton("sky reflections", &settings.lightingView, 10);
 	helpMarker("What the BRDF receives, decoded from each material's textures and factors, shown as it is\n"
 			   "(no exposure, no tone mapping).\n"
 			   "diffuse: the diffuse albedo, as the texture looks.\n"
@@ -254,7 +260,8 @@ void DebugPanel::lightingSection() {
 			   "dielectric nor a metal). Yellow: a metal (F0 >= 0.5) with a diffuse color. Red: diffuse\n"
 			   "albedo above 0.9; blue: below 0.03. Grey: plausible (the albedo's luminance).\n"
 			   "sky light: only the sky's diffuse light, on white surfaces (occlusion * E(n) / pi), exposed and\n"
-			   "tone mapped like the image: the shape of the ambient light.");
+			   "tone mapped like the image: the shape of the ambient light.\n"
+			   "sky reflections: only the sky's specular reflection (the split sum), exposed and tone mapped.");
 	ImGui::Checkbox("material test spheres", &settings.materialTest);
 	helpMarker("A grid of spheres by the archery field (x 45..49, z -94.5..-97.5): roughness 0 to 1 from left\n"
 			   "to right; rows from the front: dielectric grey (albedo 0.5), iron, gold, and dielectric albedos\n"

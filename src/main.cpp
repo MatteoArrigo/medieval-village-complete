@@ -335,7 +335,7 @@ class CGProject : public BaseProject {
 		capture.addSetting("brdf", {
 			[this]() { return Capture::json(debugPanel.settings.brdf); },
 			[this](const Capture::json &v) { debugPanel.settings.brdf = v.get<int>(); }});
-		// Diffuse IBL: "ibl" 0 constant ambient, 1 SH9 irradiance; "iblGround" "synthetic" or "map" (the map's ground)
+		// Sky light: "ibl" 0 constant ambient, 1 SH9 irradiance, 2 + specular IBL; "iblGround" "synthetic" or "map"
 		capture.addSetting("ibl", {
 			[this]() { return Capture::json(debugPanel.settings.ibl); },
 			[this](const Capture::json &v) { debugPanel.settings.ibl = v.get<int>(); }});
@@ -582,7 +582,8 @@ class CGProject : public BaseProject {
         frameUbo.shadowDistance = SunShadowBox::DISTANCE;
         // Final pass: the chosen display view; the lighting debug views pass through unchanged (black and white)
         if(debugPanel.settings.displayView != 0) post.view = (PostProcess::View)debugPanel.settings.displayView;
-        else post.view = debugPanel.settings.lightingView != 0 && debugPanel.settings.lightingView != 9	// 9: exposed sky light
+        else post.view = debugPanel.settings.lightingView != 0 && debugPanel.settings.lightingView != 9 &&
+        				 debugPanel.settings.lightingView != 10		// 9, 10: the sky's light, exposed
         				 ? PostProcess::View::PassThrough : PostProcess::View::Normal;
         {
         	const DebugSettings &s = debugPanel.settings;
