@@ -46,13 +46,25 @@ public:
 	/** Set 0, binding 7 */
 	VkDescriptorImageInfo dfgLut() const;
 
-private:
+	/* ---- Shared with the reflection probes (render/ReflectionProbes): the same cube maps and prefiltering ---- */
 	struct Image {
 		VkImage image = VK_NULL_HANDLE;
 		VkDeviceMemory memory = VK_NULL_HANDLE;
 		VkImageView view = VK_NULL_HANDLE;				// sampled: the cube (or the 2D LUT), all levels
 		std::vector<VkImageView> levelViews;			// storage: one 2D-array view per level (6 layers)
 	};
+	/** A size^2 RGBA16F cube map with `levels` mips (levelViews: a 2D-array view per level) */
+	Image createCube(int size, int levels, VkImageUsageFlags usage, bool levelViews);
+	void destroyImage(Image &img);
+	/** Records: the mip chain of `source` (its mip 0 written, in TRANSFER_DST_OPTIMAL; every other level any layout),
+	 *  then the LEVELS prefiltered levels of `dst` (size^2), left SHADER_READ_ONLY. Uses the bake's descriptor pool:
+	 *  at most Environment::MAX calls between two resetPool() */
+	void recordPrefilter(VkCommandBuffer cb, const Image &source, const Image &dst, int size);
+	void resetPool();
+	/** The cube maps' sampler (trilinear, clamped) */
+	VkSampler sampler() const { return cubeSampler; }
+
+private:
 	// Same order as the shaders' push constants
 	struct CubePushConstants {
 		glm::vec4 disc, ring, ground;
@@ -68,8 +80,6 @@ private:
 		int32_t size, samples;
 	};
 
-	Image createCube(int size, int levels, VkImageUsageFlags usage, bool levelViews);
-	void destroyImage(Image &img);
 	VkDescriptorSet allocateSet(DescriptorSetLayout &DSL, const std::vector<VkDescriptorImageInfo> &images);
 	void bakeCubes(VkCommandBuffer cb, const Environment &env, bool syntheticGround, std::vector<Image> &sources);
 	void bakeLut(VkCommandBuffer cb, HostBuffer &readback);

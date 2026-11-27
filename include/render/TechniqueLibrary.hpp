@@ -22,10 +22,12 @@
  * create its pipelines and material layout in TechniqueLibrary::init, and register a TechniqueDef.
  */
 
-/* Number of render passes of the renderer: 0 = shadow map, 1 = main pass */
-constexpr int RENDER_PASSES = 2;
+/* Number of render passes of the renderer: 0 = shadow map, 1 = main pass, 2 = reflection probes (the main pass's
+ * shaders on a single-sample cube face: render/ReflectionProbes) */
+constexpr int RENDER_PASSES = 3;
 constexpr int PASS_SHADOW = 0;
 constexpr int PASS_MAIN = 1;
+constexpr int PASS_PROBE = 2;
 
 /* Order in which the groups of objects are drawn in the main pass */
 enum class RenderQueue {
@@ -86,7 +88,7 @@ public:
 	 * @param sampleShadingVegetation  enables sample-rate shading for the grass (see main.cpp)
 	 */
 	void init(BaseProject *bp, bool sampleShadingVegetation);
-	void createPipelines(RenderPass *mainRP, RenderPass *shadowRP);
+	void createPipelines(RenderPass *mainRP, RenderPass *shadowRP, RenderPass *probeRP);
 	void cleanupPipelines();
 	void destroy();
 
@@ -99,6 +101,8 @@ public:
 	DescriptorSetLayout *globalLayout() { return DSLglobal; }
 	/** The sky's pipeline (main pass): a fullscreen triangle, drawn by the Renderer before the transparent objects */
 	Pipeline *skyPipeline() { return Psky; }
+	/** The sky's pipeline in the probe pass */
+	Pipeline *skyProbePipeline() { return PskyProbe; }
 
 private:
 	BaseProject *BP = nullptr;
@@ -123,10 +127,15 @@ private:
 	struct PassPipeline {
 		int pass;
 		Pipeline *P;
+		// what made it (for its twin in the probe pass)
+		VertexDescriptor *VD;
+		std::string vert, frag;
+		std::vector<DescriptorSetLayout *> layouts;
 	};
 	std::vector<PassPipeline> pipelines;
 
 	// Set 0, common to all the pipelines: frame uniforms, objects, visible list, joints, materials
 	DescriptorSetLayout *DSLglobal = nullptr;
 	Pipeline *Psky = nullptr;
+	Pipeline *PskyProbe = nullptr;
 };

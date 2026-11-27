@@ -67,7 +67,7 @@ void Renderer::build() {
 		nSets += (int)ps.size();
 		for(auto &ms : ps) for(auto &b : ms.DSL->Bindings) nTextures += b.count;
 	}
-	nTextures += (int)(cfg.skyMaps.size() + cfg.prefilteredMaps.size() + 1) * MAX_FRAMES_IN_FLIGHT;	// (in the global sets)
+	nTextures += (int)(cfg.skyMaps.size() + cfg.prefilteredMaps.size() + 1 + cfg.probeMaps.size()) * MAX_FRAMES_IN_FLIGHT;	// (in the global sets)
 	BP->DPSZs.setsInPool += nSets;
 	BP->DPSZs.texturesInPool += nTextures;
 	BP->DPSZs.uniformBlocksInPool += MAX_FRAMES_IN_FLIGHT;
@@ -229,6 +229,7 @@ void Renderer::pipelinesAndDescriptorSetsInit() {
 	for(Texture *T : cfg.skyMaps) skies.push_back(T->getViewAndSampler());
 	skies.insert(skies.end(), cfg.prefilteredMaps.begin(), cfg.prefilteredMaps.end());
 	skies.push_back(cfg.dfgLut);
+	skies.insert(skies.end(), cfg.probeMaps.begin(), cfg.probeMaps.end());
 	for(auto &f : frames) {
 		f.globalSet = BP->allocateDescriptorSet(cfg.globalDSL, skies, {
 			{.buffer = f.frameUBO.buffer, .offset = 0, .range = cfg.frameUBOSize},
@@ -325,7 +326,8 @@ bool Renderer::visible(int i, const glm::vec4 planes[6]) const {
 	return true;
 }
 
-void Renderer::update(int frameIndex, const void *frameUBO, const glm::mat4 viewProj[RENDER_PASSES], const glm::vec3 &cameraPos) {
+void Renderer::update(int frameIndex, const void *frameUBO, const glm::mat4 viewProj[RENDER_PASSES], const glm::vec3 &cameraPos,
+					  bool probePass) {
 	FrameResources &f = frames[frameIndex];
 	memcpy(f.frameUBO.mapped, frameUBO, cfg.frameUBOSize);
 	memcpy(f.objects.mapped, objects.data(), sizeof(GPUObject) * objects.size());
@@ -335,8 +337,12 @@ void Renderer::update(int frameIndex, const void *frameUBO, const glm::mat4 view
 	for(int p = 0; p < RENDER_PASSES; p++) {
 		const uint32_t passStart = nVisible;
 		glm::vec4 planes[6];
-		extractFrustumPlanes(viewProj[p], planes);
 		drawLists[p].clear();
+		if(p == PASS_PROBE && !probePass) {
+			visibleCounts[p] = 0;
+			continue;
+		}
+		extractFrustumPlanes(viewProj[p], planes);
 
 		// Opaque queue: one instanced draw per (texture set, mesh) group of visible objects
 		for(auto &tb : batches[p]) {
@@ -361,7 +367,7 @@ void Renderer::update(int frameIndex, const void *frameUBO, const glm::mat4 view
 		}
 
 		// (the sky is drawn here, between the opaque and the transparent objects: recordPass)
-		if(p == PASS_MAIN) skyDrawIndex = drawLists[p].size();
+		skyDrawIndex[p] = drawLists[p].size();
 
 		// Transparent queue: visible objects sorted back to front, one draw each
 		std::vector<std::pair<float, int>> sorted;
@@ -388,16 +394,17 @@ void Renderer::recordPass(VkCommandBuffer commandBuffer, int passId, int frameIn
 	Pipeline *boundP = nullptr;
 	int boundPool = -1;
 	VkDescriptorSet boundMat = VK_NULL_HANDLE;
-	const bool drawSky = passId == PASS_MAIN && which == ObjectSet::All && cfg.skyPipeline != nullptr;
+	Pipeline *sky = passId == PASS_MAIN ? cfg.skyPipeline : passId == PASS_PROBE ? cfg.skyProbePipeline : nullptr;
+	const bool drawSky = which == ObjectSet::All && sky != nullptr;
 	const std::vector<DrawCmd> &list = drawLists[passId];
 	for(size_t k = 0; k <= list.size(); k++) {
-		if(drawSky && k == skyDrawIndex) {
+		if(drawSky && k == skyDrawIndex[passId]) {
 			// The sky: a fullscreen triangle at depth 1, filling the pixels the opaque objects left empty
-			cfg.skyPipeline->bind(commandBuffer);
-			vkCmdBindDescriptorSets(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, cfg.skyPipeline->pipelineLayout,
+			sky->bind(commandBuffer);
+			vkCmdBindDescriptorSets(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, sky->pipelineLayout,
 									0, 1, &frames[frameIndex].globalSet, 0, nullptr);
 			vkCmdDraw(commandBuffer, 3, 1, 0, 0);
-			boundP = cfg.skyPipeline;
+			boundP = sky;
 			boundMat = VK_NULL_HANDLE;
 		}
 		if(k == list.size()) break;

@@ -9,6 +9,7 @@
 #include "PhysicsWorld.hpp"
 #include "scene/Environment.hpp"
 #include "render/SkyIBL.hpp"
+#include "render/ReflectionProbes.hpp"
 #include "FootIK.hpp"
 #include "Hud.hpp"
 #include "render/PostProcess.hpp"
@@ -142,8 +143,8 @@ void DebugPanel::performanceSection() {
 		ImGui::TableSetupColumn("visible objects");
 		ImGui::TableSetupColumn("draw calls");
 		ImGui::TableHeadersRow();
-		const char *passNames[RENDER_PASSES] = {"shadow", "main"};
-		for(int p = 0; p < RENDER_PASSES; p++) {
+		const char *passNames[RENDER_PASSES] = {"shadow", "main", "probe"};
+		for(int p = 0; p < PASS_PROBE; p++) {		// (the probe pass runs only at load)
 			ImGui::TableNextRow();
 			ImGui::TableNextColumn(); ImGui::TextUnformatted(passNames[p]);
 			ImGui::TableNextColumn(); ImGui::Text("%d / %d", ctx.renderer->visibleCount(p), ctx.renderer->objectCount());
@@ -265,6 +266,12 @@ void DebugPanel::lightingSection() {
 	ImGui::RadioButton("furnace", &settings.lightingView, 11);
 	ImGui::SameLine();
 	ImGui::RadioButton("spec. occlusion", &settings.lightingView, 12);
+	ImGui::RadioButton("probe capture", &settings.lightingView, 13);
+	if(settings.lightingView == 13) {
+		ImGui::SameLine();
+		ImGui::SetNextItemWidth(120);
+		ImGui::SliderInt("probe", &settings.probeDebug, 0, ReflectionProbes::MAX - 1);
+	}
 	helpMarker("What the BRDF receives, decoded from each material's textures and factors, shown as it is\n"
 			   "(no exposure, no tone mapping).\n"
 			   "diffuse: the diffuse albedo, as the texture looks.\n"
@@ -278,7 +285,9 @@ void DebugPanel::lightingSection() {
 			   "sky reflections: only the sky's specular reflection (the split sum), exposed and tone mapped.\n"
 			   "furnace: every surface a white metal (F0 = 1, its own roughness) in a uniform white environment:\n"
 			   "white where the BRDF conserves energy, grey where it loses some (the value: code 255 = 1).\n"
-			   "spec. occlusion: the share of the sky's reflection kept by the specular and horizon occlusion.");
+			   "spec. occlusion: the share of the sky's reflection kept by the specular and horizon occlusion.\n"
+			   "probe capture: what a reflection probe saw (scene.json \"probes\", captured at load), projected back on\n"
+			   "the scene from its capture point: around the probe the image must look like the normal one.");
 	ImGui::Checkbox("material test spheres", &settings.materialTest);
 	helpMarker("A grid of spheres by the archery field (x 45..49, z -94.5..-97.5): roughness 0 to 1 from left\n"
 			   "to right; rows from the front: dielectric grey (albedo 0.5), iron, gold, and dielectric albedos\n"

@@ -27,7 +27,9 @@ struct DebugSettings {
 	int ibl = 2;					// FrameUBO.ibl: the sky's light, 0 constant ambient, 1 SH9 irradiance, 2 + specular IBL
 	bool iblSyntheticGround = true;	// the IBL's ground: synthetic (scene.json "groundAlbedo") or the sky map's own
 	bool multiScatter = true;
-	bool specOcclusion = true;		// FrameUBO.specOcclusion: the specular IBL attenuated by the specular and horizon occlusion		// FrameUBO.multiScatter: the GGX lobe's multiple scattering compensated
+	bool specOcclusion = true;
+	bool probes = false;			// FrameUBO.probesOn: the reflections read the local reflection probes
+	int probeDebug = 0;				// FrameUBO.probeDebug: the probe of lighting view 13		// FrameUBO.specOcclusion: the specular IBL attenuated by the specular and horizon occlusion		// FrameUBO.multiScatter: the GGX lobe's multiple scattering compensated
 	float skyLod = -1.0f;			// FrameUBO.skyLod: >= 0 draws the sky from that level of the prefiltered cube map
 	// Exposure (pre-exposure, see main.cpp) and tone mapping (PostProcess::ToneMapping)
 	bool autoExposure = true;			// the EV100 adapted to the metered luminance (AutoExposure); off: ev100 below

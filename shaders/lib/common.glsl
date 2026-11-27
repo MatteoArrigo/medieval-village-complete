@@ -13,6 +13,7 @@
  *                            skyRadiance()
  *   binding 6: prefilteredMaps[] - their prefiltered cube maps (specular IBL, render/SkyIBL)
  *   binding 7: dfgLut      - the DFG lookup table of the specular IBL
+ *   binding 8: probeMaps[] - the reflection probes' prefiltered cube maps (render/ReflectionProbes)
  * Set 1 is the material: the textures of the technique (see each fragment shader).
  *
  * Other shared files: lib/surface.glsl (vertex -> fragment interface of the lit surfaces), lib/skinning.glsl
@@ -29,6 +30,8 @@
 
 #define MAX_POINT_LIGHTS 64
 #define MAX_ENVIRONMENTS 8      // = Environment::MAX
+#define MAX_PROBES 4            // = ReflectionProbes::MAX
+#define MAX_PROBE_MAPS 32       // = ReflectionProbes::MAPS: MAX_PROBES per environment
 
 layout(set = 0, binding = 0) uniform FrameUBO {
     mat4 viewProj;          // camera view-projection
@@ -61,6 +64,18 @@ layout(set = 0, binding = 0) uniform FrameUBO {
     float skyLod;           // debug: >= 0 draws the sky from that level of the prefiltered cube map (sky.frag)
     int multiScatter;       // 1: the GGX lobe's multiple scattering compensated (energyCompensation in lighting.glsl)
     int specOcclusion;      // 1: the specular IBL attenuated by the specular and horizon occlusion (specularOcclusion)
+    // The reflection probes (render/ReflectionProbes): their maps are probeMaps[probeBase + i]
+    vec4 probePosition[MAX_PROBES];     // xyz: the capture point; w: the influence's fade margin (m)
+    vec4 probeBoxMin[MAX_PROBES];       // xyz: the parallax box
+    vec4 probeBoxMax[MAX_PROBES];
+    vec4 probeInfluenceMin[MAX_PROBES]; // xyz: the influence box
+    vec4 probeInfluenceMax[MAX_PROBES];
+    int probeCount;
+    int probeBase;          // the current environment's first map
+    int probesOn;           // 1: the reflections read the probes; 0: the sky only (and while capturing them)
+    float probeExposure;    // the exposure multiplier the current environment's probes were captured with
+    int probeDebug;         // debug view 13: the probe whose capture is projected on the scene
+    int pad4, pad5, pad6;
 } frame;
 
 struct ObjectData {
@@ -108,6 +123,9 @@ layout(set = 0, binding = 5) uniform sampler2D skyMaps[MAX_ENVIRONMENTS];
  * (N.V, roughness) */
 layout(set = 0, binding = 6) uniform samplerCube prefilteredMaps[MAX_ENVIRONMENTS];
 layout(set = 0, binding = 7) uniform sampler2D dfgLut;
+/* The reflection probes' prefiltered cube maps (render/ReflectionProbes): the scene seen from fixed points, prefiltered
+ * like the sky, pre-exposed (divide by frame.probeExposure) */
+layout(set = 0, binding = 8) uniform samplerCube probeMaps[MAX_PROBE_MAPS];
 
 
 /* PRE-EXPOSURE: the scene's luminance spans from ~10^9 nits (the sun's disc) to ~10^-4 (a wall under a moonless

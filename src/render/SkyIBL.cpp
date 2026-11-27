@@ -212,40 +212,50 @@ void SkyIBL::bakeCubes(VkCommandBuffer cb, const Environment &env, bool syntheti
 		Pcube.push(cb, pc);
 		vkCmdDispatch(cb, groups, groups, 6);
 
-		// 2. Its mip chain (blits): every level in TRANSFER_DST, then recordGenerateMipmaps leaves them all
-		//    SHADER_READ_ONLY
+		// 2-3. Its mip chain and the prefiltered levels
 		barrier(cb, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT,
 				imageBarrier(source.image, VK_IMAGE_LAYOUT_GENERAL, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
 							 VK_ACCESS_SHADER_WRITE_BIT, VK_ACCESS_TRANSFER_READ_BIT | VK_ACCESS_TRANSFER_WRITE_BIT, 0, 1, 6));
-		barrier(cb, VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT,
-				imageBarrier(source.image, VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
-							 0, VK_ACCESS_TRANSFER_WRITE_BIT, 1, srcLevels - 1, 6));
-		BP->recordGenerateMipmaps(cb, source.image, FORMAT, CUBE_SIZE, CUBE_SIZE, srcLevels, 6);
-		// (its barriers end at the fragment stage: chain them to the compute shader that reads the chain)
-		VkMemoryBarrier mb{.sType = VK_STRUCTURE_TYPE_MEMORY_BARRIER, .srcAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT,
-						   .dstAccessMask = VK_ACCESS_SHADER_READ_BIT};
-		vkCmdPipelineBarrier(cb, VK_PIPELINE_STAGE_TRANSFER_BIT | VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT,
-							 VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, 0, 1, &mb, 0, nullptr, 0, nullptr);
-
-		// 3. The prefiltered levels
-		barrier(cb, VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT,
-				imageBarrier(dst.image, VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_GENERAL, 0, VK_ACCESS_SHADER_WRITE_BIT, 0, LEVELS, 6));
-		Pprefilter.bind(cb);
-		VkDescriptorImageInfo srcInfo{.sampler = cubeSampler, .imageView = source.view, .imageLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL};
-		for(int m = 0; m < LEVELS; m++) {
-			const int size = std::max(1, CUBE_SIZE >> m);
-			VkDescriptorImageInfo level{.imageView = dst.levelViews[m], .imageLayout = VK_IMAGE_LAYOUT_GENERAL};
-			Pprefilter.bindSet(cb, allocateSet(DSLprefilter, {srcInfo, level}));
-			Pprefilter.push(cb, PrefilterPushConstants{
-				.roughness = (float)m / (float)(LEVELS - 1), .size = size, .srcSize = CUBE_SIZE,
-				.samples = PREFILTER_SAMPLES, .srcMaxLod = (float)(srcLevels - 1)});
-			vkCmdDispatch(cb, (size + 7) / 8, (size + 7) / 8, 6);
-		}
-		barrier(cb, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT,
-				imageBarrier(dst.image, VK_IMAGE_LAYOUT_GENERAL, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
-							 VK_ACCESS_SHADER_WRITE_BIT, VK_ACCESS_SHADER_READ_BIT, 0, LEVELS, 6));
+		recordPrefilter(cb, source, dst, CUBE_SIZE);
 		sources.push_back(std::move(source));
 	}
+}
+
+void SkyIBL::recordPrefilter(VkCommandBuffer cb, const Image &source, const Image &dst, int size) {
+	const int srcLevels = (int)std::floor(std::log2((double)size)) + 1;
+	// The source's mip chain (blits): every level in TRANSFER_DST, then recordGenerateMipmaps leaves them all
+	// SHADER_READ_ONLY
+	barrier(cb, VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT,
+			imageBarrier(source.image, VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
+						 0, VK_ACCESS_TRANSFER_WRITE_BIT, 1, srcLevels - 1, 6));
+	BP->recordGenerateMipmaps(cb, source.image, FORMAT, size, size, srcLevels, 6);
+	// (its barriers end at the fragment stage: chain them to the compute shader that reads the chain)
+	VkMemoryBarrier mb{.sType = VK_STRUCTURE_TYPE_MEMORY_BARRIER, .srcAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT,
+					   .dstAccessMask = VK_ACCESS_SHADER_READ_BIT};
+	vkCmdPipelineBarrier(cb, VK_PIPELINE_STAGE_TRANSFER_BIT | VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT,
+						 VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, 0, 1, &mb, 0, nullptr, 0, nullptr);
+
+	// The prefiltered levels
+	barrier(cb, VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT,
+			imageBarrier(dst.image, VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_GENERAL, 0, VK_ACCESS_SHADER_WRITE_BIT, 0, LEVELS, 6));
+	Pprefilter.bind(cb);
+	VkDescriptorImageInfo srcInfo{.sampler = cubeSampler, .imageView = source.view, .imageLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL};
+	for(int m = 0; m < LEVELS; m++) {
+		const int levelSize = std::max(1, size >> m);
+		VkDescriptorImageInfo level{.imageView = dst.levelViews[m], .imageLayout = VK_IMAGE_LAYOUT_GENERAL};
+		Pprefilter.bindSet(cb, allocateSet(DSLprefilter, {srcInfo, level}));
+		Pprefilter.push(cb, PrefilterPushConstants{
+			.roughness = (float)m / (float)(LEVELS - 1), .size = levelSize, .srcSize = size,
+			.samples = PREFILTER_SAMPLES, .srcMaxLod = (float)(srcLevels - 1)});
+		vkCmdDispatch(cb, (levelSize + 7) / 8, (levelSize + 7) / 8, 6);
+	}
+	barrier(cb, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT,
+			imageBarrier(dst.image, VK_IMAGE_LAYOUT_GENERAL, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
+						 VK_ACCESS_SHADER_WRITE_BIT, VK_ACCESS_SHADER_READ_BIT, 0, LEVELS, 6));
+}
+
+void SkyIBL::resetPool() {
+	vkResetDescriptorPool(BP->device, pool, 0);
 }
 
 void SkyIBL::bakeLut(VkCommandBuffer cb, HostBuffer &readback) {

@@ -9,6 +9,7 @@
 #include "modules/Starter.hpp"
 
 #define MAX_POINT_LIGHTS 64
+#define MAX_PROBES 4		// = ReflectionProbes::MAX
 #define MAX_JOINTS 100
 
 ///////////////////////////////////////////////
@@ -86,12 +87,26 @@ struct FrameUBO {
 	float skyLod;							// debug: >= 0 draws the sky from that level of the prefiltered cube map
 	int multiScatter;						// 1: the GGX lobe's multiple scattering compensated (Turquin for the lights, Fdez-Aguera for the IBL)
 	int specOcclusion;						// 1: the specular IBL attenuated by the specular and horizon occlusion
+	// The reflection probes (render/ReflectionProbes): at most MAX_PROBES, their maps are probeMaps[probeBase + i]
+	alignas(16) glm::vec4 probePosition[MAX_PROBES];		// xyz: the capture point; w: the influence's fade margin (m)
+	alignas(16) glm::vec4 probeBoxMin[MAX_PROBES];			// xyz: the parallax box
+	alignas(16) glm::vec4 probeBoxMax[MAX_PROBES];
+	alignas(16) glm::vec4 probeInfluenceMin[MAX_PROBES];	// xyz: the influence box
+	alignas(16) glm::vec4 probeInfluenceMax[MAX_PROBES];
+	alignas(16) int probeCount;
+	int probeBase;							// the current environment's first map
+	int probesOn;							// 1: the reflections read the probes; 0: the sky only (and while capturing them)
+	float probeExposure;					// the exposure multiplier the current environment's probes were captured with
+	alignas(16) int probeDebug;				// debug view 13: the probe whose capture is projected on the scene
+	int pad4, pad5, pad6;
 };
 // The std140 offsets of the GLSL block (shaders/lib/common.glsl): a mismatch would silently shift every field
 static_assert(offsetof(FrameUBO, sunDirection) == 192 && offsetof(FrameUBO, time) == 204, "FrameUBO layout");
 static_assert(offsetof(FrameUBO, shadowDistance) == 268 && offsetof(FrameUBO, environment) == 272, "FrameUBO layout");
 static_assert(offsetof(FrameUBO, emission) == 288 && offsetof(FrameUBO, pointLightPositions) == 304, "FrameUBO layout");
 static_assert(offsetof(FrameUBO, specularLevels) == 304 + 2 * 16 * MAX_POINT_LIGHTS + 9 * 16, "FrameUBO layout");
+static_assert(offsetof(FrameUBO, probePosition) == 304 + 2 * 16 * MAX_POINT_LIGHTS + 9 * 16 + 16, "FrameUBO layout");
+static_assert(offsetof(FrameUBO, probeCount) == offsetof(FrameUBO, probePosition) + 5 * 16 * MAX_PROBES, "FrameUBO layout");
 static_assert(offsetof(FrameUBO, ibl) == 300 && offsetof(FrameUBO, irradianceSH) == 304 + 2 * 16 * MAX_POINT_LIGHTS, "FrameUBO layout");
 // NOTE: Up to now, the point light calculations are present only in terrain, buildings and characters pipelines.
 // If you want the torches to enlight also other meshes, add those calculations in the corresponding pipelines, too

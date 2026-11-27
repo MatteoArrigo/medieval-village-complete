@@ -635,6 +635,11 @@
     {"name": "Night (moonlight)", "sky": "hdr_night", "sun": {"fromSky": true, "azimuth": -60, "illuminance": 0.25}, "ev100": -2.0, "autoExposure": {"range": [-4, 6], "compensation": -1}},
     {"name": "Dark night", "sky": "hdr_night2", "skyIlluminance": 0.002, "ev100": 2.0, "autoExposure": {"range": [-2, 8], "compensation": -1.5}, "night": true}
   ],
+  "probes": [
+    {"name": "yard_smithy", "position": [31.5, 7.0, -60.5], "box": [[22.6, 5.0, -70.0], [37.3, 30.0, -44.75]], "influence": [[22.6, 5.0, -70.0], [37.3, 20.0, -52.0]], "fade": 1.5},
+    {"name": "yard_market", "position": [-16.7, 7.0, -54.0], "box": [[-23.4, 5.0, -70.0], [-9.0, 30.0, -44.75]], "influence": [[-23.4, 5.0, -70.0], [-9.0, 20.0, -44.75]], "fade": 1.5},
+    {"name": "yard_feast", "position": [7.0, 7.2, -59.5], "box": [[-23.4, 5.0, -70.0], [38.4, 30.0, -44.75]], "influence": [[-11.0, 5.0, -70.0], [24.0, 20.0, -44.75]], "fade": 2.0}
+  ],
   "materials": [
     {"id": "Terrain:void", "technique": "Terrain", "textures": {"detailAlbedo": "sc_brown_mud_leaves_01_albedo", "detailNormal": "sc_brown_mud_leaves_01_normal", "detailSpecGloss": "sc_brown_mud_leaves_01_specGloss"}, "params": {"diffuseFactor": [1.0, 1.0, 1.0], "specularFactor": [1.0, 1.0, 1.0], "glossinessFactor": 0.25, "aoMapWeight": 0.8, "aoHighPassWeight": 0.8, "maskBlendFactor": 1, "tilingFactor": 200}},
     {"id": "Terrain:terrain_01_m", "technique": "Terrain", "textures": {"mask": "terrain_01_m", "mainAlbedo": "terrain_far_01_a2", "mainNormal": "terrain_01_n", "mainSpecGloss": "terrain_far_01_sg", "detailAlbedo": "sc_leafy_grass_albedo", "detailNormal": "sc_leafy_grass_normal", "detailSpecGloss": "sc_leafy_grass_specGloss", "ao": "terrain_01_o", "aoHighPass": "terrain_01_o_highpassed"}, "params": {"diffuseFactor": [1.0, 1.0, 1.0], "specularFactor": [1.0, 1.0, 1.0], "glossinessFactor": 0.25, "aoMapWeight": 0.8, "aoHighPassWeight": 0.8, "maskBlendFactor": 0.7, "tilingFactor": 125}},

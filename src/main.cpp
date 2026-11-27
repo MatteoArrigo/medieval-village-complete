@@ -31,6 +31,8 @@
 #include "render/DebugLines.hpp"
 #include "render/PostProcess.hpp"
 #include "render/SkyIBL.hpp"
+#include "render/ReflectionProbes.hpp"
+#include <chrono>
 #include "render/ExposureMeter.hpp"
 #include "render/AutoExposure.hpp"
 #include "ui/ImGuiLayer.hpp"
@@ -100,6 +102,8 @@ class CGProject : public BaseProject {
     ViewControls* viewControls;
     Environment environment;		// the times of day: sky, sun, ambient light, default exposure
     SkyIBL skyIBL;					// the specular IBL of the environments: prefiltered cube maps, DFG lookup table
+    ReflectionProbes probes;		// the local reflection probes (scene.json "probes"), captured at the first frame
+    bool probesCaptured = false;
 	SunShadowBox shadowBox;			// the box covered by the sun's shadow map (follows the camera)
 	PlayerSystem playerSystem;
 	FootIK playerFootIK;			// the player's feet on the floor (CG_NOIK=1 disables it)
@@ -197,6 +201,8 @@ class CGProject : public BaseProject {
         if(!environment.load(sceneJson["environments"], assets)) fail("loading the environments");
         autoExposure.start(environment.defaultEV100(environment.index()));		// until the first measurement
         skyIBL.init(this, environment, debugPanel.settings.iblSyntheticGround);	// (GPU, at load: the sky maps are uploaded)
+        if(!probes.load(sceneJson.contains("probes") ? sceneJson["probes"] : nlohmann::json())) fail("loading the reflection probes");
+        probes.init(this, &skyIBL, environment.count());
         assets.releaseHDRImages();
         ComponentRegistry registry;
         registerStandardComponents(registry, assets);
@@ -218,7 +224,9 @@ class CGProject : public BaseProject {
             .skyMaps            = skyMapList(),
             .prefilteredMaps    = skyIBL.prefilteredMaps(),
             .dfgLut             = skyIBL.dfgLut(),
-            .skyPipeline        = techniques.skyPipeline()
+            .skyPipeline        = techniques.skyPipeline(),
+            .skyProbePipeline   = techniques.skyProbePipeline(),
+            .probeMaps          = probes.maps()
         });
         RenderSystem::init(world, assets, renderer);	// needs the light indices
         renderer.build();
@@ -339,6 +347,12 @@ class CGProject : public BaseProject {
 		capture.addSetting("ibl", {
 			[this]() { return Capture::json(debugPanel.settings.ibl); },
 			[this](const Capture::json &v) { debugPanel.settings.ibl = v.get<int>(); }});
+		capture.addSetting("probes", {
+			[this]() { return Capture::json(debugPanel.settings.probes); },
+			[this](const Capture::json &v) { debugPanel.settings.probes = v.get<bool>(); }});
+		capture.addSetting("probeDebug", {
+			[this]() { return Capture::json(debugPanel.settings.probeDebug); },
+			[this](const Capture::json &v) { debugPanel.settings.probeDebug = v.get<int>(); }});
 		capture.addSetting("specOcclusion", {
 			[this]() { return Capture::json(debugPanel.settings.specOcclusion); },
 			[this](const Capture::json &v) { debugPanel.settings.specOcclusion = v.get<bool>(); }});
@@ -409,6 +423,80 @@ class CGProject : public BaseProject {
 			[this](const Capture::json &v) { playerFootIK.setActive(v.get<bool>()); }});
 	}
 
+	/* The frame data that depends on the environment and on the lighting settings (not on the camera): the main frames'
+	 * and the reflection probes' captures */
+	void environmentUniforms(FrameUBO &u) const {
+		const Sun &sun = environment.sun();
+		const DebugSettings &s = debugPanel.settings;
+		u.sunDirection = sun.direction();
+		u.sunIlluminance = sun.color;
+		u.ambient = environment.ambient();
+		u.skyScale = environment.skyScale();
+		u.skyYaw = glm::radians(environment.skyYawDeg());
+		u.environment = environment.index();
+		u.hdrSky = s.hdrSky ? 1 : 0;
+		u.emission = s.emissive ? 1.0f : 0.0f;
+		u.brdf = s.brdf;
+		u.ibl = s.ibl;
+		u.specularLevels = (float)(SkyIBL::LEVELS - 1);
+		u.multiScatter = s.multiScatter ? 1 : 0;
+		u.specOcclusion = s.specOcclusion ? 1 : 0;
+		const SH9 &E = environment.irradiance(s.iblSyntheticGround);
+		for(int i = 0; i < SH9::SIZE; i++) u.irradianceSH[i] = glm::vec4(E.c[i], 0.0f);
+		u.shadowDistance = SunShadowBox::DISTANCE;
+	}
+
+	/* The reflection probes (render/ReflectionProbes), captured once at load (the first frame: everything is created):
+	 * for every environment and probe, the sun's shadow map centered on the probe, then its 6 faces through the probe
+	 * pass, each with its own frame data and culling (submitted and waited one at a time: the frame data is in the
+	 * renderer's buffers of frame slot 0), then their prefiltering. The probes are off while capturing (no recursion),
+	 * the sky is the masked prefiltered cube's level 0 (no sun disc), the exposure the environment's default */
+	void captureProbes() {
+		probesCaptured = true;
+		if(probes.count() == 0) return;
+		vkDeviceWaitIdle(device);
+		const auto t0 = std::chrono::steady_clock::now();
+		const int keep = environment.index();
+		for(int e = 0; e < environment.count(); e++) {
+			setEnvironment(e);
+			FrameUBO u{};
+			environmentUniforms(u);
+			const float exposure = Environment::exposure(environment.defaultEV100(e));
+			probes.setExposure(e, exposure);
+			u.exposure = exposure;
+			u.lightingView = 0;
+			u.skyLod = 0.0f;				// the sky without its disc: the sun light carries it
+			u.time = 0.0f;
+			probes.fill(u, e, false, 0);	// (off: the probes see the sky's reflections only)
+			lights.fill(world, u, 0.0f);
+			for(int p = 0; p < probes.count(); p++) {
+				const glm::vec3 pos = probes.probe(p).position;
+				shadowBox.update(environment.sun().frame(), pos, ShadowRenderer::SIZE);
+				u.lightVP = shadowBox.lightVP();
+				u.shadowFocus = pos;
+				u.eyePos = pos;
+				probes.beginCapture();
+				for(int f = 0; f < 6; f++) {
+					const glm::mat4 VP = ReflectionProbes::faceViewProj(pos, f);
+					u.viewProj = VP;
+					u.skyInvViewProj = glm::mat4(glm::inverse(glm::dmat4(VP * glm::translate(glm::mat4(1), pos))));
+					const glm::mat4 cull[RENDER_PASSES] = {u.lightVP, VP, VP};
+					renderer.update(0, &u, cull, pos, true);
+					shadows.update(renderer, shadowBox.version());
+					VkCommandBuffer cb = beginSingleTimeCommands();
+					if(f == 0) shadows.record(cb, 0, 0, renderer);	// the shadow map around this probe
+					probes.recordFace(cb, renderer, f);
+					if(f == 5) probes.recordFinish(cb, e, p);
+					endSingleTimeCommands(cb);
+				}
+				probes.endCapture();
+			}
+		}
+		setEnvironment(keep);
+		std::cout << "Reflection probes: " << probes.count() << " x " << environment.count() << " environments captured in "
+				  << std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count() << " ms\n";
+	}
+
 	/* The environments' sky maps for set 0 (binding 5): one per array slot */
 	std::vector<Texture *> skyMapList() const {
 		std::vector<Texture *> maps;
@@ -437,7 +525,8 @@ class CGProject : public BaseProject {
         // The shadow map must exist before the descriptor sets that sample it are created
         shadows.create();
         post.create();
-        techniques.createPipelines(post.scenePass(), shadows.renderPass());
+        probes.create();
+        techniques.createPipelines(post.scenePass(), shadows.renderPass(), probes.renderPass());
 		imgui.createPipelines(post.finalPass());	// (its pipeline is re-created here after a swap-chain re-creation)
 		renderer.pipelinesAndDescriptorSetsInit();
 		hud.pipelinesAndDescriptorSetsInit();
@@ -448,6 +537,7 @@ class CGProject : public BaseProject {
 		techniques.cleanupPipelines();
 		shadows.cleanup();
         post.cleanup();
+        probes.cleanup();
 		renderer.pipelinesAndDescriptorSetsCleanup();
 		hud.pipelinesAndDescriptorSetsCleanup();
 		debugLines.pipelinesAndDescriptorSetsCleanup();
@@ -461,6 +551,7 @@ class CGProject : public BaseProject {
 		shadows.destroy();
 		post.destroy();
 		renderer.cleanup();
+		probes.destroy();
 		skyIBL.destroy();
 		assets.cleanup();
 		hud.localCleanup();
@@ -538,6 +629,9 @@ class CGProject : public BaseProject {
 		else if(keyboardFree) playerSystem.handleKeyActions(window, deltaT);
 		else playerSystem.handleInput(PlayerInput{}, deltaT);	// typing in the UI: the player stands still
 
+        // The reflection probes, once (the scene is complete; this frame's data is written after)
+        if(!probesCaptured) captureProbes();
+
         // ----- FRAME UNIFORMS -----
         const float time = static_cast<float>(capture.active() ? capture.time() : appTime());
         const glm::mat4 &viewPrj = viewControls->getViewPrj();
@@ -560,38 +654,25 @@ class CGProject : public BaseProject {
         					environment.autoCompensation() + ds.exposureCompensation);
         const float ev100 = ds.autoExposure ? autoExposure.ev100() : ds.ev100[environment.index()] - ds.exposureCompensation;
         const float exposure = Environment::exposure(ev100);
-        frameUbo.sunDirection = sun.direction();
-        frameUbo.sunIlluminance = sun.color;
-        frameUbo.exposure = exposure;
-        frameUbo.ambient = environment.ambient();
-        frameUbo.skyScale = environment.skyScale();
-        frameUbo.skyYaw = glm::radians(environment.skyYawDeg());
-        frameUbo.environment = environment.index();
-        frameUbo.hdrSky = debugPanel.settings.hdrSky ? 1 : 0;
-        frameUbo.eyePos = viewControls->getCameraPos();
-        frameUbo.time = time;
-        frameUbo.emission = debugPanel.settings.emissive ? 1.0f : 0.0f;
-        frameUbo.lightingView = debugPanel.settings.lightingView;
-        frameUbo.brdf = debugPanel.settings.brdf;
-        frameUbo.ibl = debugPanel.settings.ibl;
         // The specular IBL's cube maps follow the choice of the ground (baked again: a pause of a few ms)
         if(debugPanel.settings.iblSyntheticGround != skyIBL.syntheticGround())
         	skyIBL.rebake(environment, debugPanel.settings.iblSyntheticGround);
-        frameUbo.specularLevels = (float)(SkyIBL::LEVELS - 1);
-        frameUbo.multiScatter = debugPanel.settings.multiScatter ? 1 : 0;
-        frameUbo.specOcclusion = debugPanel.settings.specOcclusion ? 1 : 0;
+        environmentUniforms(frameUbo);
+        frameUbo.exposure = exposure;
+        frameUbo.eyePos = viewControls->getCameraPos();
+        frameUbo.time = time;
+        frameUbo.lightingView = debugPanel.settings.lightingView;
         frameUbo.skyLod = debugPanel.settings.skyLod;
-        {
-        	const SH9 &E = environment.irradiance(debugPanel.settings.iblSyntheticGround);
-        	for(int i = 0; i < SH9::SIZE; i++) frameUbo.irradianceSH[i] = glm::vec4(E.c[i], 0.0f);
-        }
         frameUbo.shadowFocus = shadowFocus;
-        frameUbo.shadowDistance = SunShadowBox::DISTANCE;
-        // Final pass: the chosen display view; the lighting debug views pass through unchanged (black and white)
-        if(debugPanel.settings.displayView != 0) post.view = (PostProcess::View)debugPanel.settings.displayView;
-        else post.view = debugPanel.settings.lightingView != 0 && debugPanel.settings.lightingView != 9 &&
-        				 debugPanel.settings.lightingView != 10		// 9, 10: the sky's light, exposed
-        				 ? PostProcess::View::PassThrough : PostProcess::View::Normal;
+        probes.fill(frameUbo, environment.index(), debugPanel.settings.probes, debugPanel.settings.probeDebug);
+        // Final pass: the chosen display view; the lighting debug views of values pass through unchanged (the others,
+        // 9, 10, 13, 14: light, exposed and tone mapped like the image)
+        {
+        	const int v = debugPanel.settings.lightingView;
+        	const bool values = (v >= 1 && v <= 8) || v == 11 || v == 12;
+        	if(debugPanel.settings.displayView != 0) post.view = (PostProcess::View)debugPanel.settings.displayView;
+        	else post.view = values ? PostProcess::View::PassThrough : PostProcess::View::Normal;
+        }
         {
         	const DebugSettings &s = debugPanel.settings;
         	post.toneMapping = {

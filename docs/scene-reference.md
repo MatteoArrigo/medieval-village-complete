@@ -288,6 +288,26 @@ The scene's values come from reference light levels: a clear day's sun ~100,000 
 - The **sky light** of an environment (diffuse image-based lighting) is the map projected on spherical harmonics (SH9, in lux), with the sun's disc replaced by the sky around it when the sun light comes from the map (`fromSky`: the directional light already carries the disc, with its shadow) and the synthetic ground below the horizon: a material of normal `n` reflects `albedo · ao map · E(n) / π`. The load log prints `E(up)` next to the measured `E_sky` as a check. The debug panel's *constant* option uses `E_sky` for every normal instead.
 - At most **8** environments (`Environment::MAX`, `MAX_ENVIRONMENTS` in `shaders/lib/common.glsl`): their maps are bound as arrays in the frame's descriptor set. **Errors:** an empty list, more than 8, an unknown or non-HDR `sky`, a missing `skyIlluminance`, unknown keys.
 
+## 2c. The `probes` section
+
+Local reflection probes (`src/render/ReflectionProbes.cpp`): cube maps of the scene itself, rendered at load from fixed points once per environment (the torches are lit at night) and prefiltered like the sky. A surface inside a probe's influence box reflects the probe instead of the sky (at most **4**; the section may be missing: no probes).
+
+```json
+"probes": [
+  {"name": "yard_feast", "position": [7.0, 7.2, -59.5], "box": [[-23.4, 5.0, -70.0], [38.4, 30.0, -44.75]], "influence": [[-11.0, 5.0, -70.0], [24.0, 20.0, -44.75]], "fade": 2.0}
+]
+```
+
+| Field | Type | Default | Meaning |
+|---|---|---|---|
+| `name` | string | `probe N` | For the log and the debug panel. |
+| `position` | vec3 | *required* | The capture point: away from objects (it sees what is around it; what stands right next to it hides everything behind). |
+| `box` | [min, max] | *required* | The box the surroundings are approximated by, for the **parallax correction**: the walls of the yard, its ground, a ceiling high enough to stand for the sky. The reflected ray is intersected with it, so the reflections of walls and ground sit where they are. |
+| `influence` | [min, max] | `box` | Where surfaces use the probe. Inside `box`. |
+| `fade` | metres | `1` | The probe fades out over this distance inside the influence box: blended with the next probes (in list order: put the smaller ones first) and the sky. |
+
+**Errors:** more than 4 probes, unknown keys, a missing `position` or `box`, a position or influence box outside the box, `fade <= 0`.
+
 ## 3. Quick checklist
 
 | You want… | Components |

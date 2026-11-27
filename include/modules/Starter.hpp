@@ -533,6 +533,7 @@ class BaseProject {
 	friend class ImGuiLayer;
 	friend class PostProcess;
 	friend class SkyIBL;
+	friend class ReflectionProbes;
 
 public:
 	virtual void setWindowParameters() = 0;

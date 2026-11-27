@@ -21,6 +21,7 @@
  *   binding 5  skyMaps[]      static:    the environments' HDR sky maps (RendererConfig::skyMaps)
  *   binding 6  prefilteredMaps[] static: the environments' prefiltered cube maps (RendererConfig::prefilteredMaps)
  *   binding 7  dfgLut         static:    the DFG lookup table of the specular IBL (RendererConfig::dfgLut)
+ *   binding 8  probeMaps[]    static:    the reflection probes' prefiltered cube maps (RendererConfig::probeMaps)
  * Set 1 holds the textures of the material, one descriptor set for each distinct set of images.
  *
  * Drawing (each pass): objects are grouped by render queue -> technique -> material descriptor set -> mesh;
@@ -53,7 +54,7 @@ struct GPUMaterial {
 enum class ObjectSet { All, Static, Dynamic };
 
 struct RendererConfig {
-	DescriptorSetLayout *globalDSL;		// layout of set 0 (bindings 0-7 as described above)
+	DescriptorSetLayout *globalDSL;		// layout of set 0 (bindings 0-8 as described above)
 	size_t frameUBOSize;				// size of the application's FrameUBO
 	int maxJointsPerObject;
 	Texture *blankTexture;				// image used for IMAGE_BLANK
@@ -62,6 +63,8 @@ struct RendererConfig {
 	std::vector<VkDescriptorImageInfo> prefilteredMaps;	// set 0, binding 6: their prefiltered cube maps (SkyIBL)
 	VkDescriptorImageInfo dfgLut{};		// set 0, binding 7 (SkyIBL)
 	Pipeline *skyPipeline = nullptr;	// the sky: a fullscreen triangle drawn in the main pass before the transparent objects
+	Pipeline *skyProbePipeline = nullptr;	// the same in the probe pass
+	std::vector<VkDescriptorImageInfo> probeMaps;	// set 0, binding 8: the reflection probes' prefiltered cube maps
 };
 
 class Renderer {
@@ -90,8 +93,11 @@ public:
 	 * Uploads the data of the frame, performs the frustum culling of each pass and prepares the draw calls.
 	 * @param viewProj   the matrix used to cull each pass (sun for the shadow pass, camera for the main)
 	 * @param cameraPos  used to sort the transparent objects
+	 * @param probePass  also prepare the probe pass (a reflection probe's face: render/ReflectionProbes); otherwise
+	 *                   its draw list is left empty
 	 */
-	void update(int frameIndex, const void *frameUBO, const glm::mat4 viewProj[RENDER_PASSES], const glm::vec3 &cameraPos);
+	void update(int frameIndex, const void *frameUBO, const glm::mat4 viewProj[RENDER_PASSES], const glm::vec3 &cameraPos,
+				bool probePass = false);
 	/** Records the draw calls of a pass (inside the corresponding render pass) */
 	void recordPass(VkCommandBuffer commandBuffer, int passId, int frameIndex, ObjectSet which = ObjectSet::All);
 	/** True if the set of static objects changed since the last call (cached data must be regenerated) */
@@ -184,7 +190,7 @@ private:
 	std::vector<uint32_t> visibleList;
 	std::vector<std::vector<DrawCmd>> drawLists;	// [pass]
 	int visibleCounts[RENDER_PASSES] = {};
-	size_t skyDrawIndex = 0;			// where the sky is drawn in the main pass's draw list: before the transparent objects
+	size_t skyDrawIndex[RENDER_PASSES] = {};	// where the sky is drawn in the main and probe passes' draw lists: before the transparent objects
 
 	void buildMeshPools();
 	void buildBatches();

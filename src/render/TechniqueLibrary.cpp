@@ -1,4 +1,6 @@
 #include "render/TechniqueLibrary.hpp"
+#include "render/ReflectionProbes.hpp"
+#include <map>
 #include "render/FrameData.hpp"
 #include "scene/Environment.hpp"
 
@@ -36,7 +38,7 @@ Pipeline *TechniqueLibrary::addPipeline(int pass, VertexDescriptor *VD, const st
 										std::vector<DescriptorSetLayout *> setLayouts) {
 	auto *P = new Pipeline();
 	P->init(BP, VD, vertShader, fragShader, setLayouts);
-	pipelines.push_back({pass, P});
+	pipelines.push_back({pass, P, VD, vertShader, fragShader, setLayouts});
 	return P;
 }
 
@@ -68,7 +70,9 @@ void TechniqueLibrary::init(BaseProject *bp, bool sampleShadingVegetation) {
 		{.binding = 5, .type = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, .flags = VK_SHADER_STAGE_FRAGMENT_BIT, .count = Environment::MAX},
 		// the specular IBL (render/SkyIBL): the environments' prefiltered cube maps and the DFG lookup table
 		{.binding = 6, .type = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, .flags = VK_SHADER_STAGE_FRAGMENT_BIT, .count = Environment::MAX},
-		{.binding = 7, .type = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, .flags = VK_SHADER_STAGE_FRAGMENT_BIT}
+		{.binding = 7, .type = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, .flags = VK_SHADER_STAGE_FRAGMENT_BIT},
+		// the reflection probes' prefiltered cube maps (render/ReflectionProbes)
+		{.binding = 8, .type = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, .flags = VK_SHADER_STAGE_FRAGMENT_BIT, .count = ReflectionProbes::MAPS}
 	});
 	// Material layouts: the bindings take the images of TechniquePass::images in order
 	const VkDescriptorType TEX = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
@@ -250,6 +254,31 @@ void TechniqueLibrary::init(BaseProject *bp, bool sampleShadingVegetation) {
 		T.passes[PASS_MAIN] = {Ptorches, {"flame", IMAGE_SHADOW_MAP}};
 	}
 	addSpecGloss("CharPBRTwoSided", true, true);	// skinned cut-out cards seen from both sides: hair, beards, lashes
+	// --------- PROBE PASS: a twin of every main-pass pipeline, created on the probes' single-sample render pass ---------
+	// (a pipeline is tied to the sample count and the size of its render pass). The same shaders, layouts and states,
+	// the same images: the probes see the scene exactly as the camera does
+	{
+		std::map<Pipeline *, Pipeline *> twin;
+		const size_t n = pipelines.size();
+		for(size_t k = 0; k < n; k++) {
+			const PassPipeline pp = pipelines[k];		// (a copy: addPipeline grows the list)
+			if(pp.pass != PASS_MAIN) continue;
+			Pipeline *Q = addPipeline(PASS_PROBE, pp.VD, pp.vert, pp.frag, pp.layouts);
+			Q->compareOp = pp.P->compareOp;
+			Q->polyModel = pp.P->polyModel;
+			Q->CM = pp.P->CM;
+			Q->transp = pp.P->transp;
+			Q->depthWrite = pp.P->depthWrite;
+			Q->topology = pp.P->topology;
+			twin[pp.P] = Q;
+		}
+		PskyProbe = twin[Psky];
+		for(TechniqueDef *T : techniques) {
+			const TechniquePass &main = T->passes[PASS_MAIN];
+			if(main.pipeline != nullptr) T->passes[PASS_PROBE] = {twin[main.pipeline], main.images};
+		}
+	}
+
 	// A slot left empty by a material uses a built-in texture that means "no effect" for that kind of slot:
 	//   normal maps (normal, mainNormal, detailNormal, normal0, ...)  @flatNormal  the surface's own normal
 	//   ambient occlusion (ao, aoHighPass)                              @white       no occlusion
@@ -279,8 +308,8 @@ VertexDescriptor *TechniqueLibrary::vertexFormat(const std::string &name) const 
 	return it == vertexFormatIds.end() ? nullptr : vertexFormats[it->second];
 }
 
-void TechniqueLibrary::createPipelines(RenderPass *mainRP, RenderPass *shadowRP) {
-	for(auto &pp : pipelines) pp.P->create(pp.pass == PASS_SHADOW ? shadowRP : mainRP);
+void TechniqueLibrary::createPipelines(RenderPass *mainRP, RenderPass *shadowRP, RenderPass *probeRP) {
+	for(auto &pp : pipelines) pp.P->create(pp.pass == PASS_SHADOW ? shadowRP : pp.pass == PASS_PROBE ? probeRP : mainRP);
 }
 
 void TechniqueLibrary::cleanupPipelines() {

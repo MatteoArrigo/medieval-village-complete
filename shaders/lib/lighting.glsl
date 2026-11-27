@@ -203,6 +203,7 @@ vec3 displayValue(vec3 v) {
  *  10: the sky's reflections only: the specular IBL of the surface (in shadeSurface, exposed and tone mapped)
  *  11: the white furnace test (in shadeSurface): a white metal of the surface's roughness in a uniform environment
  *  12: the specular occlusion (in shadeSurface): the share of the reflection the specular and horizon occlusion keep
+ *  13: a reflection probe's capture projected on the scene (in shadeSurface, exposed): the check of the capture
  *   8: validation (docs/improvements/02.ibl-pbr/02-materials.md, 2.6): what no real material has. Magenta: F0 between
  *      0.08 and 0.5 (neither a dielectric nor a metal); yellow: a metal (F0 >= 0.5) with a diffuse color; red:
  *      diffuse albedo above 0.9; blue: below 0.03 (the dielectrics); grey: plausible (the albedo's luminance) */
@@ -266,6 +267,16 @@ vec4 shadeSurface(Surface s, float occlusion, float sunShadow, vec3 emission) {
         m.diffuse = vec3(0.0);
         m.F0 = vec3(1.0);
         return vec4(displayValue(skyLighting(m, 1.0, true)), 1.0);
+    }
+    if (frame.lightingView == 13) {
+        // A probe's capture projected back on the scene: each surface shows what the probe saw in its direction. Near
+        // the probe the image matches the normal one (the faces' orientation, the exposure); farther, its occluded
+        // parts show what stands in front of them
+        int i = clamp(frame.probeDebug, 0, max(frame.probeCount - 1, 0));
+        if (frame.probeCount == 0)
+            return vec4(0.0, 0.0, 0.0, 1.0);
+        vec3 d = s.P - frame.probePosition[i].xyz;
+        return vec4(toTarget(textureLod(probeMaps[frame.probeBase + i], d, 0.0).rgb / frame.probeExposure), 1.0);
     }
     if (frame.lightingView == 12) {
         // The specular occlusion (the value: white = the reflection sees the whole sky)
