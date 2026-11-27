@@ -145,6 +145,9 @@ void TechniqueLibrary::init(BaseProject *bp, bool sampleShadingVegetation) {
 	PshadowMap->setCompareOp(VK_COMPARE_OP_LESS_OR_EQUAL);
 	Pipeline *PshadowMapSkinned = addPipeline(PASS_SHADOW, VDchar, "shaders/shadow/skinned.vert.spv", "shaders/shadow/alphaTest.frag.spv", {DSLglobal, DSLmatShadow});
 	PshadowMapSkinned->setCompareOp(VK_COMPARE_OP_LESS_OR_EQUAL);
+	Pipeline *PshadowMapSkinnedTwoSided = addPipeline(PASS_SHADOW, VDchar, "shaders/shadow/skinned.vert.spv", "shaders/shadow/alphaTest.frag.spv", {DSLglobal, DSLmatShadow});
+	PshadowMapSkinnedTwoSided->setCompareOp(VK_COMPARE_OP_LESS_OR_EQUAL);
+	PshadowMapSkinnedTwoSided->setCullMode(VK_CULL_MODE_NONE);
 	// Thin surfaces seen from both sides (leaves, cloth, cards): no back-face culling, in the shadow pass too
 	Pipeline *PshadowMapTwoSided = addPipeline(PASS_SHADOW, VDtan, "shaders/shadow/rigid.vert.spv", "shaders/shadow/alphaTest.frag.spv", {DSLglobal, DSLmatShadow});
 	PshadowMapTwoSided->setCompareOp(VK_COMPARE_OP_LESS_OR_EQUAL);
@@ -159,6 +162,8 @@ void TechniqueLibrary::init(BaseProject *bp, bool sampleShadingVegetation) {
 	// The same fragment shader for rigid and skinned meshes: surface/rigid.vert and surface/skinned.vert have the same outputs
 	Pipeline *PspecGloss = addPipeline(PASS_MAIN, VDtan, "shaders/surface/rigid.vert.spv", "shaders/surface/specGloss.frag.spv", {DSLglobal, DSLmatSpecGloss});
 	Pipeline *PspecGlossSkinned = addPipeline(PASS_MAIN, VDchar, "shaders/surface/skinned.vert.spv", "shaders/surface/specGloss.frag.spv", {DSLglobal, DSLmatSpecGloss});
+	Pipeline *PspecGlossSkinnedTwoSided = addPipeline(PASS_MAIN, VDchar, "shaders/surface/skinned.vert.spv", "shaders/surface/specGloss.frag.spv", {DSLglobal, DSLmatSpecGloss});
+	PspecGlossSkinnedTwoSided->setCullMode(VK_CULL_MODE_NONE);
 	Pipeline *PspecGlossTwoSided = addPipeline(PASS_MAIN, VDtan, "shaders/surface/rigid.vert.spv", "shaders/surface/specGloss.frag.spv", {DSLglobal, DSLmatSpecGloss});
 	PspecGlossTwoSided->setCullMode(VK_CULL_MODE_NONE);
 	Pipeline *Pterrain = addPipeline(PASS_MAIN, VDtan, "shaders/surface/rigid.vert.spv", "shaders/surface/terrain.frag.spv", {DSLglobal, DSLmatTerrain});
@@ -186,8 +191,10 @@ void TechniqueLibrary::init(BaseProject *bp, bool sampleShadingVegetation) {
 			{"emissiveStrength", 11, 1, {1.0f}},		// nits
 			{"emissiveFollowsLight", 12, 1, {0.0f}},
 		};
-		T.passes[PASS_SHADOW] = {skinned ? PshadowMapSkinned : (twoSided ? PshadowMapTwoSided : PshadowMap), {"albedo"}};
-		T.passes[PASS_MAIN] = {skinned ? PspecGlossSkinned : (twoSided ? PspecGlossTwoSided : PspecGloss),
+		T.passes[PASS_SHADOW] = {skinned ? (twoSided ? PshadowMapSkinnedTwoSided : PshadowMapSkinned)
+										 : (twoSided ? PshadowMapTwoSided : PshadowMap), {"albedo"}};
+		T.passes[PASS_MAIN] = {skinned ? (twoSided ? PspecGlossSkinnedTwoSided : PspecGlossSkinned)
+									   : (twoSided ? PspecGlossTwoSided : PspecGloss),
 							   {"albedo", "normal", "specGloss", "ao", IMAGE_SHADOW_MAP, "emissive"}};
 		T.skinned = skinned;
 		T.cullable = !skinned;		// the extent of a skinned mesh depends on the animation
@@ -236,6 +243,7 @@ void TechniqueLibrary::init(BaseProject *bp, bool sampleShadingVegetation) {
 		T.passes[PASS_SHADOW] = {PshadowMap, {IMAGE_BLANK}};	// never discarded by the alpha test
 		T.passes[PASS_MAIN] = {Ptorches, {"flame", IMAGE_SHADOW_MAP}};
 	}
+	addSpecGloss("CharPBRTwoSided", true, true);	// skinned cut-out cards seen from both sides: hair, beards, lashes
 	// A slot left empty by a material uses a built-in texture that means "no effect" for that kind of slot:
 	//   normal maps (normal, mainNormal, detailNormal, normal0, ...)  @flatNormal  the surface's own normal
 	//   ambient occlusion (ao, aoHighPass)                              @white       no occlusion

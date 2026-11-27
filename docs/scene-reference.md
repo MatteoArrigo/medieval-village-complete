@@ -193,7 +193,7 @@ Plays an animation clip of the glTF file the entity's models come from (a chest 
 | `mode` | string | `"toggle"` | `"toggle"`: plays forward to the end while the entity is `active`, backward to the start while inactive (a chest opened and closed by an `interactable` with the default `toggle` action). `"loop"`: loops while active, pauses while inactive. **Error:** `animation: unknown mode …`. |
 | `speed` | number | `1` | Playback speed factor. |
 
-- Every render part must be a model with a `node` (the glTF mesh node it was exported from): the part follows that node, animated with all its ancestors. **Rigid** parts move as a whole; **skinned** parts (a `VDchar` model with a skinned material, e.g. `CharPBR`) follow their glTF skin. Parts whose model has no node stay at the entity.
+- Every render part must be a model with a `node` (the glTF mesh node it was exported from): the part follows that node, animated with all its ancestors. **Rigid** parts move as a whole; **skinned** parts (a `VDchar` model with a skinned material: `CharPBR`, or `CharPBRTwoSided` for cut-out cards seen from both sides, such as hair) follow their glTF skin. Parts whose model has no node stay at the entity.
 - The entity's `collider` is built from its first render part at the clip's start pose; colliders never move.
 - A part becomes a dynamic object for the Renderer (out of the cached static shadows) only when it first moves.
 - Models of animated assets are produced by the import pipeline (`script/assets`, `"mode": "animated"`).
