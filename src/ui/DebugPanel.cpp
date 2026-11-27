@@ -189,6 +189,14 @@ void DebugPanel::lightingSection() {
 	helpMarker("sun shadow: white where the sun lights the surface, black in shadow.\n"
 			   "torch range: white within 4 units of a point light.\n"
 			   "Applies to buildings, props, characters, terrain and grass.");
+	ImGui::TextUnformatted("Specular distribution");
+	ImGui::RadioButton("Blinn-Phong", &settings.brdf, 0);
+	ImGui::SameLine();
+	ImGui::RadioButton("GGX (Blinn-Phong's size)", &settings.brdf, 1);
+	helpMarker("The microfacet distribution of the BRDF (shaders/lib/brdf.glsl).\n"
+			   "Blinn-Phong: normalized, exponent 256 * (1 - roughness).\n"
+			   "GGX (Blinn-Phong's size): GGX with the alpha whose highlight core matches that exponent,\n"
+			   "alpha = sqrt(2 / (n + 2)): the same highlights, with GGX's long tail.");
 	ImGui::TextUnformatted("Material view");
 	ImGui::RadioButton("diffuse", &settings.lightingView, 3);
 	ImGui::SameLine();

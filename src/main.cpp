@@ -312,6 +312,9 @@ class CGProject : public BaseProject {
 		capture.addSetting("lightingView", {
 			[this]() { return Capture::json(debugPanel.settings.lightingView); },
 			[this](const Capture::json &v) { debugPanel.settings.lightingView = v.get<int>(); }});
+		capture.addSetting("brdf", {
+			[this]() { return Capture::json(debugPanel.settings.brdf); },
+			[this](const Capture::json &v) { debugPanel.settings.brdf = v.get<int>(); }});
 		capture.addSetting("emissive", {
 			[this]() { return Capture::json(debugPanel.settings.emissive); },
 			[this](const Capture::json &v) { debugPanel.settings.emissive = v.get<bool>(); }});
@@ -530,6 +533,7 @@ class CGProject : public BaseProject {
         frameUbo.time = time;
         frameUbo.emission = debugPanel.settings.emissive ? 1.0f : 0.0f;
         frameUbo.lightingView = debugPanel.settings.lightingView;
+        frameUbo.brdf = debugPanel.settings.brdf;
         frameUbo.shadowFocus = shadowFocus;
         frameUbo.shadowDistance = SunShadowBox::DISTANCE;
         // Final pass: the chosen display view; the lighting debug views pass through unchanged (black and white)

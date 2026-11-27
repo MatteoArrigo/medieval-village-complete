@@ -22,6 +22,7 @@ struct DebugSettings {
 	int displayView = 0;			// final pass (PostProcess::View): 0 normal, 2 invalid pixels, 3 false color, 4 bloom
 	bool hdrSky = true;				// the HDR sky; off: the same sky as an 8-bit image would hold it (comparisons)
 	bool emissive = true;			// emissive materials (statue, lantern glass)
+	int brdf = 1;					// FrameUBO.brdf: the specular distribution (brdfCos in shaders/lib/brdf.glsl)
 	// Exposure (pre-exposure, see main.cpp) and tone mapping (PostProcess::ToneMapping)
 	bool autoExposure = true;			// the EV100 adapted to the metered luminance (AutoExposure); off: ev100 below
 	std::vector<float> ev100;			// the camera's fixed EV100, one per environment (from their defaults)
