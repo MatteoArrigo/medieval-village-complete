@@ -73,9 +73,6 @@
     "albedo": "sc_kite_shield_kite_shield_body_albedo",
     "specGloss": "sc_kite_shield_kite_shield_body_specGloss",
     "normal": "sc_kite_shield_kite_shield_body_normal"
-   },
-   "params": {
-    "aoFactor": 1.0
    }
   },
   {
@@ -85,9 +82,6 @@
     "albedo": "sc_kite_shield_kite_shield_clamps_and_trim_albedo",
     "specGloss": "sc_kite_shield_kite_shield_clamps_and_trim_specGloss",
     "normal": "sc_kite_shield_kite_shield_clamps_and_trim_normal"
-   },
-   "params": {
-    "aoFactor": 1.0
    }
   }
  ],

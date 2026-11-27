@@ -121,9 +121,6 @@
     "albedo": "sc_goblets_brass_goblets_01_albedo",
     "specGloss": "sc_goblets_brass_goblets_01_specGloss",
     "normal": "sc_goblets_brass_goblets_01_normal"
-   },
-   "params": {
-    "aoFactor": 1.0
    }
   },
   {
@@ -133,9 +130,6 @@
     "albedo": "sc_goblets_brass_goblets_02_albedo",
     "specGloss": "sc_goblets_brass_goblets_02_specGloss",
     "normal": "sc_goblets_brass_goblets_02_normal"
-   },
-   "params": {
-    "aoFactor": 1.0
    }
   },
   {
@@ -145,9 +139,6 @@
     "albedo": "sc_goblets_brass_goblets_03_albedo",
     "specGloss": "sc_goblets_brass_goblets_03_specGloss",
     "normal": "sc_goblets_brass_goblets_03_normal"
-   },
-   "params": {
-    "aoFactor": 1.0
    }
   }
  ],

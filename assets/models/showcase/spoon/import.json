@@ -57,9 +57,6 @@
     "albedo": "sc_spoon_wooden_spoon_albedo",
     "specGloss": "sc_spoon_wooden_spoon_specGloss",
     "normal": "sc_spoon_wooden_spoon_normal"
-   },
-   "params": {
-    "aoFactor": 1.0
    }
   }
  ],

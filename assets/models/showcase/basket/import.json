@@ -57,9 +57,6 @@
     "albedo": "sc_basket_wicker_basket_01_albedo",
     "specGloss": "sc_basket_wicker_basket_01_specGloss",
     "normal": "sc_basket_wicker_basket_01_normal"
-   },
-   "params": {
-    "aoFactor": 1.0
    }
   }
  ],

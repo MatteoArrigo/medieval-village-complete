@@ -57,9 +57,6 @@
     "albedo": "sc_viking_lantern_leggo_albedo",
     "specGloss": "sc_viking_lantern_leggo_specGloss",
     "ao": "sc_viking_lantern_leggo_ao"
-   },
-   "params": {
-    "aoFactor": 1.0
    }
   }
  ],

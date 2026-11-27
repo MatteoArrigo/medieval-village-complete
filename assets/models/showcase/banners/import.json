@@ -151,9 +151,6 @@
     "albedo": "sc_banners_banner_albedo",
     "normal": "sc_banners_banner_normal",
     "specGloss": "sc_banners_banner_specGloss"
-   },
-   "params": {
-    "aoFactor": 1.0
    }
   },
   {
@@ -164,9 +161,6 @@
     "specGloss": "sc_banners_holderrail_specGloss",
     "normal": "sc_banners_holderrail_normal",
     "ao": "sc_banners_holderrail_ao"
-   },
-   "params": {
-    "aoFactor": 1.0
    }
   }
  ],

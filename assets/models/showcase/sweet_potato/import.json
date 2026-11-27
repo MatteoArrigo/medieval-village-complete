@@ -57,9 +57,6 @@
     "albedo": "sc_sweet_potato_sweet_potato_albedo",
     "specGloss": "sc_sweet_potato_sweet_potato_specGloss",
     "normal": "sc_sweet_potato_sweet_potato_normal"
-   },
-   "params": {
-    "aoFactor": 1.0
    }
   }
  ],

@@ -57,9 +57,6 @@
     "albedo": "sc_crate_long_wooden_crate_02_albedo",
     "specGloss": "sc_crate_long_wooden_crate_02_specGloss",
     "normal": "sc_crate_long_wooden_crate_02_normal"
-   },
-   "params": {
-    "aoFactor": 1.0
    }
   }
  ],

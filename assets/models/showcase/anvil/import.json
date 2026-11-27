@@ -105,9 +105,6 @@
     "albedo": "sc_anvil_anvil_albedo",
     "specGloss": "sc_anvil_anvil_specGloss",
     "normal": "sc_anvil_anvil_normal"
-   },
-   "params": {
-    "aoFactor": 1.0
    }
   },
   {
@@ -117,9 +114,6 @@
     "albedo": "sc_anvil_treewood_albedo",
     "specGloss": "sc_anvil_treewood_specGloss",
     "normal": "sc_anvil_treewood_normal"
-   },
-   "params": {
-    "aoFactor": 1.0
    }
   },
   {
@@ -129,9 +123,6 @@
     "albedo": "sc_anvil_steel_albedo",
     "specGloss": "sc_anvil_steel_specGloss",
     "normal": "sc_anvil_steel_normal"
-   },
-   "params": {
-    "aoFactor": 1.0
    }
   },
   {
@@ -141,9 +132,6 @@
     "albedo": "sc_anvil_handle_albedo",
     "specGloss": "sc_anvil_handle_specGloss",
     "normal": "sc_anvil_handle_normal"
-   },
-   "params": {
-    "aoFactor": 1.0
    }
   }
  ],

@@ -57,9 +57,6 @@
     "albedo": "sc_lily_flower_tripo_material_521b97f3_9600_4af8_b6ec_2a3cacdd0500_albedo",
     "specGloss": "sc_lily_flower_tripo_material_521b97f3_9600_4af8_b6ec_2a3cacdd0500_specGloss",
     "normal": "sc_lily_flower_tripo_material_521b97f3_9600_4af8_b6ec_2a3cacdd0500_normal"
-   },
-   "params": {
-    "aoFactor": 1.0
    }
   }
  ],

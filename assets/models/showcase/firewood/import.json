@@ -63,9 +63,6 @@
     "specGloss": "sc_firewood_lambert2sg_specGloss",
     "normal": "sc_firewood_lambert2sg_normal",
     "ao": "sc_firewood_lambert2sg_ao"
-   },
-   "params": {
-    "aoFactor": 1.0
    }
   }
  ],

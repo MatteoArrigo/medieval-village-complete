@@ -16,7 +16,7 @@
  *   maskBlendFactor (matF0.a)  weight of the detail set where the mask alpha is 1 (0: main set only)
  *   tilingFactor (matF1.a)     repetitions of the detail textures
  *   aoMapWeight, aoHighPassWeight (matF0.xy)  the occlusion = aoMap * aoMapWeight + aoHighPass * aoHighPassWeight
- *   diffuseFactor, glossinessFactor (matF2), specularFactor, aoFactor (matF3): as the spec-gloss materials
+ *   diffuseFactor, glossinessFactor (matF2), specularFactor (matF3.rgb): as the spec-gloss materials
  */
 
 #include "../lib/common.glsl"
@@ -44,7 +44,6 @@ layout(set = 1, binding = 9) uniform sampler2DShadow shadowMap;
 #define DIFFUSE_FACTOR      (matF2.rgb)
 #define GLOSSINESS_FACTOR   (matF2.a)
 #define SPECULAR_FACTOR     (matF3.rgb)
-#define AO_FACTOR           (matF3.a)
 
 void main() {
     float shadow = shadowFactor(shadowMap, fragPosLightSpace, 4, 2);    // 5x5 PCF over a 9x9 texel area
@@ -69,6 +68,6 @@ void main() {
 
     float ao = clamp(texture(aoMap, fragUV).r * AO_MAP_WEIGHT +
                      texture(aoMapHighPassed, fragUV).r * AO_HIGH_PASS_WEIGHT, 0.0, 1.0);
-    vec3 ambient = ambientLighting(s.diffuse, AO_FACTOR * ao);
+    vec3 ambient = ambientLighting(s.diffuse, ao);
     outColor = vec4(toTarget(ambient + directLighting(s, shadow)), 1.0);
 }

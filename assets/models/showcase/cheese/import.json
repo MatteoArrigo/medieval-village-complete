@@ -57,9 +57,6 @@
     "albedo": "sc_cheese_cheese_albedo",
     "specGloss": "sc_cheese_cheese_specGloss",
     "normal": "sc_cheese_cheese_normal"
-   },
-   "params": {
-    "aoFactor": 1.0
    }
   }
  ],

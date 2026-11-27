@@ -282,7 +282,7 @@ The times of day (selected in the debug panel, key 0, and by the capture shots' 
 
 The scene's values come from reference light levels: a clear day's sun ~100,000 lux; at sunset the sky ~1000 lux and a clear sky's sun 2° above the horizon ~3000 lux (the sunset map's own sun is hazier); a full moon 0.25 lux; a moonless sky (starlight and airglow) ~0.002 lux.
 
-- The **ambient light** of an environment is its sky's illuminance: a material reflects `albedo · aoFactor · ao map · E_sky / π` of it.
+- The **ambient light** of an environment is its sky's illuminance: a material reflects `albedo · ao map · E_sky / π` of it.
 - At most **8** environments (`Environment::MAX`, `MAX_ENVIRONMENTS` in `shaders/lib/common.glsl`): their maps are bound as arrays in the frame's descriptor set. **Errors:** an empty list, more than 8, an unknown or non-HDR `sky`, a missing `skyIlluminance`, unknown keys.
 
 ## 3. Quick checklist

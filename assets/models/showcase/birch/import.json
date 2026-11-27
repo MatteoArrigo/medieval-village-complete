@@ -73,9 +73,6 @@
     "albedo": "sc_birch_bark11_0mat_albedo",
     "specGloss": "sc_birch_bark11_0mat_specGloss",
     "normal": "sc_birch_bark11_0mat_normal"
-   },
-   "params": {
-    "aoFactor": 1.0
    }
   },
   {
@@ -85,9 +82,6 @@
     "albedo": "sc_birch_birch_leaf_1mat_albedo",
     "specGloss": "sc_birch_birch_leaf_1mat_specGloss",
     "normal": "sc_birch_birch_leaf_1mat_normal"
-   },
-   "params": {
-    "aoFactor": 1.0
    }
   }
  ],

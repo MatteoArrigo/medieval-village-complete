@@ -57,9 +57,6 @@
     "albedo": "sc_mace_ornate_medieval_mace_albedo",
     "specGloss": "sc_mace_ornate_medieval_mace_specGloss",
     "normal": "sc_mace_ornate_medieval_mace_normal"
-   },
-   "params": {
-    "aoFactor": 1.0
    }
   }
  ],

@@ -97,9 +97,6 @@
     "specGloss": "sc_bellows_bellowholder_specGloss",
     "normal": "sc_bellows_bellowholder_normal",
     "ao": "sc_bellows_bellowholder_ao"
-   },
-   "params": {
-    "aoFactor": 1.0
    }
   },
   {
@@ -110,9 +107,6 @@
     "specGloss": "sc_bellows_bellowholder_specGloss",
     "normal": "sc_bellows_bellowholder_normal",
     "ao": "sc_bellows_bellowholder_ao"
-   },
-   "params": {
-    "aoFactor": 1.0
    }
   },
   {
@@ -123,9 +117,6 @@
     "specGloss": "sc_bellows_bellows_specGloss",
     "normal": "sc_bellows_bellows_normal",
     "ao": "sc_bellows_bellows_ao"
-   },
-   "params": {
-    "aoFactor": 1.0
    }
   }
  ],

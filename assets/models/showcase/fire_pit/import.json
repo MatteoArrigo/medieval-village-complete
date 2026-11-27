@@ -57,9 +57,6 @@
     "albedo": "sc_fire_pit_stone_fire_pit_albedo",
     "specGloss": "sc_fire_pit_stone_fire_pit_specGloss",
     "normal": "sc_fire_pit_stone_fire_pit_normal"
-   },
-   "params": {
-    "aoFactor": 1.0
    }
   }
  ],

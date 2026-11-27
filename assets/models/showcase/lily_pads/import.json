@@ -51,9 +51,6 @@
    "textures": {
     "albedo": "sc_lily_pads_lambert2sg_albedo",
     "specGloss": "sc_lily_pads_lambert2sg_specGloss"
-   },
-   "params": {
-    "aoFactor": 1.0
    }
   }
  ],

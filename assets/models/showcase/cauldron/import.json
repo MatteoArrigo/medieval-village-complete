@@ -57,9 +57,6 @@
     "albedo": "sc_cauldron_defaultmat_albedo",
     "specGloss": "sc_cauldron_defaultmat_specGloss",
     "normal": "sc_cauldron_defaultmat_normal"
-   },
-   "params": {
-    "aoFactor": 1.0
    }
   }
  ],

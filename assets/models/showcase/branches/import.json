@@ -91,9 +91,6 @@
     "albedo": "sc_branches_dry_branches_medium_01_albedo",
     "specGloss": "sc_branches_dry_branches_medium_01_specGloss",
     "normal": "sc_branches_dry_branches_medium_01_normal"
-   },
-   "params": {
-    "aoFactor": 1.0
    }
   }
  ],

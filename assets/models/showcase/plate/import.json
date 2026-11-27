@@ -57,9 +57,6 @@
     "albedo": "sc_plate_carved_wooden_plate_albedo",
     "specGloss": "sc_plate_carved_wooden_plate_specGloss",
     "normal": "sc_plate_carved_wooden_plate_normal"
-   },
-   "params": {
-    "aoFactor": 1.0
    }
   }
  ],

@@ -137,9 +137,6 @@
     "specGloss": "sc_archery_long_bow_specGloss",
     "normal": "sc_archery_long_bow_normal",
     "ao": "sc_archery_long_bow_ao"
-   },
-   "params": {
-    "aoFactor": 1.0
    }
   },
   {
@@ -150,9 +147,6 @@
     "specGloss": "sc_archery_target_and_desk_specGloss",
     "normal": "sc_archery_target_and_desk_normal",
     "ao": "sc_archery_target_and_desk_ao"
-   },
-   "params": {
-    "aoFactor": 1.0
    }
   },
   {
@@ -163,9 +157,6 @@
     "specGloss": "sc_archery_quiver_specGloss",
     "normal": "sc_archery_quiver_normal",
     "ao": "sc_archery_quiver_ao"
-   },
-   "params": {
-    "aoFactor": 1.0
    }
   }
  ],

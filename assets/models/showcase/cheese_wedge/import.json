@@ -57,9 +57,6 @@
     "albedo": "sc_cheese_wedge_cheese_pbr_albedo",
     "specGloss": "sc_cheese_wedge_cheese_pbr_specGloss",
     "normal": "sc_cheese_wedge_cheese_pbr_normal"
-   },
-   "params": {
-    "aoFactor": 1.0
    }
   }
  ],

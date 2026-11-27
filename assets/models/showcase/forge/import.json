@@ -248,9 +248,6 @@
     "specGloss": "sc_forge_workbench_specGloss",
     "normal": "sc_forge_workbench_normal",
     "ao": "sc_forge_workbench_ao"
-   },
-   "params": {
-    "aoFactor": 1.0
    }
   },
   {
@@ -261,9 +258,6 @@
     "specGloss": "sc_forge_axe_box_and_falchion_specGloss",
     "normal": "sc_forge_axe_box_and_falchion_normal",
     "ao": "sc_forge_axe_box_and_falchion_ao"
-   },
-   "params": {
-    "aoFactor": 1.0
    }
   },
   {
@@ -274,9 +268,6 @@
     "specGloss": "sc_forge_barrel_and_desk_specGloss",
     "normal": "sc_forge_barrel_and_desk_normal",
     "ao": "sc_forge_barrel_and_desk_ao"
-   },
-   "params": {
-    "aoFactor": 1.0
    }
   },
   {
@@ -287,9 +278,6 @@
     "specGloss": "sc_forge_chain_mail_specGloss",
     "normal": "sc_forge_chain_mail_normal",
     "ao": "sc_forge_chain_mail_ao"
-   },
-   "params": {
-    "aoFactor": 1.0
    }
   },
   {
@@ -300,9 +288,6 @@
     "specGloss": "sc_forge_forge_and_bellows_specGloss",
     "normal": "sc_forge_forge_and_bellows_normal",
     "ao": "sc_forge_forge_and_bellows_ao"
-   },
-   "params": {
-    "aoFactor": 1.0
    }
   },
   {
@@ -313,9 +298,6 @@
     "specGloss": "sc_forge_tools_specGloss",
     "normal": "sc_forge_tools_normal",
     "ao": "sc_forge_tools_ao"
-   },
-   "params": {
-    "aoFactor": 1.0
    }
   }
  ],

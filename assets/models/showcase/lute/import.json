@@ -57,9 +57,6 @@
     "albedo": "sc_lute_15_default_albedo",
     "specGloss": "sc_lute_15_default_specGloss",
     "normal": "sc_lute_15_default_normal"
-   },
-   "params": {
-    "aoFactor": 1.0
    }
   }
  ],

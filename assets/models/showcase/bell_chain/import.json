@@ -57,9 +57,6 @@
     "albedo": "sc_bell_chain_correntesferro_albedo",
     "specGloss": "sc_bell_chain_correntesferro_specGloss",
     "normal": "sc_bell_chain_correntesferro_normal"
-   },
-   "params": {
-    "aoFactor": 1.0
    }
   }
  ],

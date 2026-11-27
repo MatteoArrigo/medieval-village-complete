@@ -57,9 +57,6 @@
     "albedo": "sc_onion_yellow_onion_albedo",
     "specGloss": "sc_onion_yellow_onion_specGloss",
     "normal": "sc_onion_yellow_onion_normal"
-   },
-   "params": {
-    "aoFactor": 1.0
    }
   }
  ],

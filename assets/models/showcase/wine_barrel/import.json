@@ -57,9 +57,6 @@
     "albedo": "sc_wine_barrel_wine_barrel_01_albedo",
     "specGloss": "sc_wine_barrel_wine_barrel_01_specGloss",
     "normal": "sc_wine_barrel_wine_barrel_01_normal"
-   },
-   "params": {
-    "aoFactor": 1.0
    }
   }
  ],

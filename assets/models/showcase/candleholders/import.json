@@ -137,9 +137,6 @@
     "albedo": "sc_candleholders_brass_candleholders_03_albedo",
     "specGloss": "sc_candleholders_brass_candleholders_03_specGloss",
     "normal": "sc_candleholders_brass_candleholders_03_normal"
-   },
-   "params": {
-    "aoFactor": 1.0
    }
   },
   {
@@ -149,9 +146,6 @@
     "albedo": "sc_candleholders_brass_candleholders_02_albedo",
     "specGloss": "sc_candleholders_brass_candleholders_02_specGloss",
     "normal": "sc_candleholders_brass_candleholders_02_normal"
-   },
-   "params": {
-    "aoFactor": 1.0
    }
   },
   {
@@ -161,9 +155,6 @@
     "albedo": "sc_candleholders_brass_candleholders_candles_albedo",
     "specGloss": "sc_candleholders_brass_candleholders_candles_specGloss",
     "normal": "sc_candleholders_brass_candleholders_candles_normal"
-   },
-   "params": {
-    "aoFactor": 1.0
    }
   },
   {
@@ -173,9 +164,6 @@
     "albedo": "sc_candleholders_brass_candleholders_01_albedo",
     "specGloss": "sc_candleholders_brass_candleholders_01_specGloss",
     "normal": "sc_candleholders_brass_candleholders_01_normal"
-   },
-   "params": {
-    "aoFactor": 1.0
    }
   }
  ],

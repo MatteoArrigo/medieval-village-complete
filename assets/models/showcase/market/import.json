@@ -930,9 +930,6 @@
     "albedo": "sc_market_bottle1_albedo",
     "specGloss": "sc_market_bottle1_specGloss",
     "normal": "sc_market_bottle1_normal"
-   },
-   "params": {
-    "aoFactor": 1.0
    }
   },
   {
@@ -942,9 +939,6 @@
     "albedo": "sc_market_bottle2_albedo",
     "specGloss": "sc_market_bottle2_specGloss",
     "normal": "sc_market_bottle2_normal"
-   },
-   "params": {
-    "aoFactor": 1.0
    }
   },
   {
@@ -954,9 +948,6 @@
     "albedo": "sc_market_bottle3_albedo",
     "specGloss": "sc_market_bottle3_specGloss",
     "normal": "sc_market_bottle3_normal"
-   },
-   "params": {
-    "aoFactor": 1.0
    }
   },
   {
@@ -966,9 +957,6 @@
     "albedo": "sc_market_box2_wood_frame_albedo",
     "specGloss": "sc_market_box2_wood_frame_specGloss",
     "normal": "sc_market_box2_wood_frame_normal"
-   },
-   "params": {
-    "aoFactor": 1.0
    }
   },
   {
@@ -978,9 +966,6 @@
     "albedo": "sc_market_box2_wood_albedo",
     "specGloss": "sc_market_box2_wood_specGloss",
     "normal": "sc_market_box2_wood_normal"
-   },
-   "params": {
-    "aoFactor": 1.0
    }
   },
   {
@@ -990,9 +975,6 @@
     "albedo": "sc_market_box2_wood_planks_albedo",
     "specGloss": "sc_market_box2_wood_planks_specGloss",
     "normal": "sc_market_box2_wood_planks_normal"
-   },
-   "params": {
-    "aoFactor": 1.0
    }
   },
   {
@@ -1002,9 +984,6 @@
     "albedo": "sc_market_box3_wood_frame_albedo",
     "specGloss": "sc_market_box3_wood_frame_specGloss",
     "normal": "sc_market_box3_wood_frame_normal"
-   },
-   "params": {
-    "aoFactor": 1.0
    }
   },
   {
@@ -1014,9 +993,6 @@
     "albedo": "sc_market_box3_wood_albedo",
     "specGloss": "sc_market_box3_wood_specGloss",
     "normal": "sc_market_box3_wood_normal"
-   },
-   "params": {
-    "aoFactor": 1.0
    }
   },
   {
@@ -1026,9 +1002,6 @@
     "albedo": "sc_market_box3_wood_planks_albedo",
     "specGloss": "sc_market_box3_wood_planks_specGloss",
     "normal": "sc_market_box3_wood_planks_normal"
-   },
-   "params": {
-    "aoFactor": 1.0
    }
   },
   {
@@ -1038,9 +1011,6 @@
     "albedo": "sc_market_wood_wheel_albedo",
     "specGloss": "sc_market_wood_wheel_specGloss",
     "normal": "sc_market_wood_wheel_normal"
-   },
-   "params": {
-    "aoFactor": 1.0
    }
   },
   {
@@ -1050,9 +1020,6 @@
     "albedo": "sc_market_wood_bars_albedo",
     "specGloss": "sc_market_wood_bars_specGloss",
     "normal": "sc_market_wood_bars_normal"
-   },
-   "params": {
-    "aoFactor": 1.0
    }
   },
   {
@@ -1062,9 +1029,6 @@
     "albedo": "sc_market_metal_rim_albedo",
     "specGloss": "sc_market_metal_rim_specGloss",
     "normal": "sc_market_metal_rim_normal"
-   },
-   "params": {
-    "aoFactor": 1.0
    }
   },
   {
@@ -1074,9 +1038,6 @@
     "albedo": "sc_market_metal_centre_albedo",
     "specGloss": "sc_market_metal_centre_specGloss",
     "normal": "sc_market_metal_centre_normal"
-   },
-   "params": {
-    "aoFactor": 1.0
    }
   },
   {
@@ -1086,9 +1047,6 @@
     "albedo": "sc_market_metal_screws_albedo",
     "specGloss": "sc_market_metal_screws_specGloss",
     "normal": "sc_market_metal_screws_normal"
-   },
-   "params": {
-    "aoFactor": 1.0
    }
   },
   {
@@ -1098,9 +1056,6 @@
     "albedo": "sc_market_pottery1_albedo",
     "specGloss": "sc_market_pottery1_specGloss",
     "normal": "sc_market_pottery1_normal"
-   },
-   "params": {
-    "aoFactor": 1.0
    }
   },
   {
@@ -1110,9 +1065,6 @@
     "albedo": "sc_market_pottery2_albedo",
     "specGloss": "sc_market_pottery2_specGloss",
     "normal": "sc_market_pottery2_normal"
-   },
-   "params": {
-    "aoFactor": 1.0
    }
   },
   {
@@ -1122,9 +1074,6 @@
     "albedo": "sc_market_melon_albedo",
     "specGloss": "sc_market_melon_specGloss",
     "normal": "sc_market_melon_normal"
-   },
-   "params": {
-    "aoFactor": 1.0
    }
   },
   {
@@ -1134,9 +1083,6 @@
     "albedo": "sc_market_wooden_box_albedo",
     "specGloss": "sc_market_wooden_box_specGloss",
     "normal": "sc_market_wooden_box_normal"
-   },
-   "params": {
-    "aoFactor": 1.0
    }
   },
   {
@@ -1146,9 +1092,6 @@
     "albedo": "sc_market_stall_albedo",
     "specGloss": "sc_market_stall_specGloss",
     "normal": "sc_market_stall_normal"
-   },
-   "params": {
-    "aoFactor": 1.0
    }
   },
   {
@@ -1158,9 +1101,6 @@
     "albedo": "sc_market_stall_planks_albedo",
     "specGloss": "sc_market_stall_planks_specGloss",
     "normal": "sc_market_stall_planks_normal"
-   },
-   "params": {
-    "aoFactor": 1.0
    }
   },
   {
@@ -1170,9 +1110,6 @@
     "albedo": "sc_market_stall_support_albedo",
     "specGloss": "sc_market_stall_support_specGloss",
     "normal": "sc_market_stall_support_normal"
-   },
-   "params": {
-    "aoFactor": 1.0
    }
   },
   {
@@ -1182,9 +1119,6 @@
     "albedo": "sc_market_stall_fabric_albedo",
     "specGloss": "sc_market_stall_fabric_specGloss",
     "normal": "sc_market_stall_fabric_normal"
-   },
-   "params": {
-    "aoFactor": 1.0
    }
   },
   {
@@ -1193,9 +1127,6 @@
    "textures": {
     "albedo": "sc_market_sack_plane2_albedo",
     "specGloss": "sc_market_sack_plane2_specGloss"
-   },
-   "params": {
-    "aoFactor": 1.0
    }
   },
   {
@@ -1204,9 +1135,6 @@
    "textures": {
     "albedo": "sc_market_apple1_albedo",
     "specGloss": "sc_market_apple1_specGloss"
-   },
-   "params": {
-    "aoFactor": 1.0
    }
   },
   {
@@ -1215,9 +1143,6 @@
    "textures": {
     "albedo": "sc_market_apple2_albedo",
     "specGloss": "sc_market_apple2_specGloss"
-   },
-   "params": {
-    "aoFactor": 1.0
    }
   },
   {
@@ -1226,9 +1151,6 @@
    "textures": {
     "albedo": "sc_market_apple3_albedo",
     "specGloss": "sc_market_apple3_specGloss"
-   },
-   "params": {
-    "aoFactor": 1.0
    }
   },
   {
@@ -1237,9 +1159,6 @@
    "textures": {
     "albedo": "sc_market_carrot1_albedo",
     "specGloss": "sc_market_carrot1_specGloss"
-   },
-   "params": {
-    "aoFactor": 1.0
    }
   },
   {
@@ -1248,9 +1167,6 @@
    "textures": {
     "albedo": "sc_market_carrot2_albedo",
     "specGloss": "sc_market_carrot2_specGloss"
-   },
-   "params": {
-    "aoFactor": 1.0
    }
   },
   {
@@ -1259,9 +1175,6 @@
    "textures": {
     "albedo": "sc_market_carrot3_albedo",
     "specGloss": "sc_market_carrot3_specGloss"
-   },
-   "params": {
-    "aoFactor": 1.0
    }
   },
   {
@@ -1271,9 +1184,6 @@
     "albedo": "sc_market_shroom1_albedo",
     "specGloss": "sc_market_shroom1_specGloss",
     "normal": "sc_market_shroom1_normal"
-   },
-   "params": {
-    "aoFactor": 1.0
    }
   },
   {
@@ -1283,9 +1193,6 @@
     "albedo": "sc_market_shroom2_albedo",
     "specGloss": "sc_market_shroom2_specGloss",
     "normal": "sc_market_shroom2_normal"
-   },
-   "params": {
-    "aoFactor": 1.0
    }
   },
   {
@@ -1295,9 +1202,6 @@
     "albedo": "sc_market_wood_albedo",
     "specGloss": "sc_market_wood_specGloss",
     "normal": "sc_market_wood_normal"
-   },
-   "params": {
-    "aoFactor": 1.0
    }
   },
   {
@@ -1307,9 +1211,6 @@
     "albedo": "sc_market_wood_base_albedo",
     "specGloss": "sc_market_wood_base_specGloss",
     "normal": "sc_market_wood_base_normal"
-   },
-   "params": {
-    "aoFactor": 1.0
    }
   },
   {
@@ -1319,9 +1220,6 @@
     "albedo": "sc_market_metal_albedo",
     "specGloss": "sc_market_metal_specGloss",
     "normal": "sc_market_metal_normal"
-   },
-   "params": {
-    "aoFactor": 1.0
    }
   },
   {
@@ -1331,9 +1229,6 @@
     "albedo": "sc_market_pottery3_albedo",
     "specGloss": "sc_market_pottery3_specGloss",
     "normal": "sc_market_pottery3_normal"
-   },
-   "params": {
-    "aoFactor": 1.0
    }
   },
   {
@@ -1343,9 +1238,6 @@
     "albedo": "sc_market_pottery4_albedo",
     "specGloss": "sc_market_pottery4_specGloss",
     "normal": "sc_market_pottery4_normal"
-   },
-   "params": {
-    "aoFactor": 1.0
    }
   },
   {
@@ -1355,9 +1247,6 @@
     "albedo": "sc_market_handcart_wood_albedo",
     "specGloss": "sc_market_handcart_wood_specGloss",
     "normal": "sc_market_handcart_wood_normal"
-   },
-   "params": {
-    "aoFactor": 1.0
    }
   },
   {
@@ -1367,9 +1256,6 @@
     "albedo": "sc_market_handcart_metal_albedo",
     "specGloss": "sc_market_handcart_metal_specGloss",
     "normal": "sc_market_handcart_metal_normal"
-   },
-   "params": {
-    "aoFactor": 1.0
    }
   },
   {
@@ -1379,9 +1265,6 @@
     "albedo": "sc_market_wood_barrel_albedo",
     "specGloss": "sc_market_wood_barrel_specGloss",
     "normal": "sc_market_wood_barrel_normal"
-   },
-   "params": {
-    "aoFactor": 1.0
    }
   },
   {
@@ -1391,9 +1274,6 @@
     "albedo": "sc_market_plug_barrel_albedo",
     "specGloss": "sc_market_plug_barrel_specGloss",
     "normal": "sc_market_plug_barrel_normal"
-   },
-   "params": {
-    "aoFactor": 1.0
    }
   },
   {
@@ -1403,9 +1283,6 @@
     "albedo": "sc_market_lid_barrel_albedo",
     "specGloss": "sc_market_lid_barrel_specGloss",
     "normal": "sc_market_lid_barrel_normal"
-   },
-   "params": {
-    "aoFactor": 1.0
    }
   },
   {
@@ -1415,9 +1292,6 @@
     "albedo": "sc_market_metal_barrel_albedo",
     "specGloss": "sc_market_metal_barrel_specGloss",
     "normal": "sc_market_metal_barrel_normal"
-   },
-   "params": {
-    "aoFactor": 1.0
    }
   },
   {
@@ -1427,9 +1301,6 @@
     "albedo": "sc_market_sack1_albedo",
     "specGloss": "sc_market_sack1_specGloss",
     "normal": "sc_market_sack1_normal"
-   },
-   "params": {
-    "aoFactor": 1.0
    }
   },
   {
@@ -1438,9 +1309,6 @@
    "textures": {
     "albedo": "sc_market_sack_plane1_albedo",
     "specGloss": "sc_market_sack_plane1_specGloss"
-   },
-   "params": {
-    "aoFactor": 1.0
    }
   },
   {
@@ -1450,9 +1318,6 @@
     "albedo": "sc_market_sack2_albedo",
     "specGloss": "sc_market_sack2_specGloss",
     "normal": "sc_market_sack2_normal"
-   },
-   "params": {
-    "aoFactor": 1.0
    }
   },
   {
@@ -1462,9 +1327,6 @@
     "albedo": "sc_market_box1_wood_rim_albedo",
     "specGloss": "sc_market_box1_wood_rim_specGloss",
     "normal": "sc_market_box1_wood_rim_normal"
-   },
-   "params": {
-    "aoFactor": 1.0
    }
   },
   {
@@ -1474,9 +1336,6 @@
     "albedo": "sc_market_box1_wood_albedo",
     "specGloss": "sc_market_box1_wood_specGloss",
     "normal": "sc_market_box1_wood_normal"
-   },
-   "params": {
-    "aoFactor": 1.0
    }
   },
   {
@@ -1486,9 +1345,6 @@
     "albedo": "sc_market_box1_wood_planks_albedo",
     "specGloss": "sc_market_box1_wood_planks_specGloss",
     "normal": "sc_market_box1_wood_planks_normal"
-   },
-   "params": {
-    "aoFactor": 1.0
    }
   }
  ],

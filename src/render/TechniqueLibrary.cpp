@@ -170,7 +170,7 @@ void TechniqueLibrary::init(BaseProject *bp, bool sampleShadingVegetation) {
 
 	// --------- TECHNIQUES (the registry used by the materials) ---------
 	// Specular-glossiness techniques (surface/specGloss.frag): same textures and parameters, packed as in the shader:
-	//   p[0] = (diffuseFactor.rgb, glossinessFactor), p[1] = (specularFactor.rgb, aoFactor)
+	//   p[0] = (diffuseFactor.rgb, glossinessFactor), p[1].rgb = specularFactor
 	//   p[2] = (emissiveFactor.rgb, emissiveStrength), p[3].x = emissiveFollowsLight
 	// Emission = emissiveFactor * emissiveStrength (nits) * emissive texture (white when the material has none: a factor
 	// alone makes a uniform glow); with emissiveFollowsLight it is on only while the light of the object's own
@@ -182,7 +182,6 @@ void TechniqueLibrary::init(BaseProject *bp, bool sampleShadingVegetation) {
 			{"diffuseFactor", 0, 3, {1.0f, 1.0f, 1.0f}},
 			{"glossinessFactor", 3, 1, {0.5f}},
 			{"specularFactor", 4, 3, {1.0f, 1.0f, 1.0f}},
-			{"aoFactor", 7, 1, {1.0f}},		// occlusion of the ambient light (1 = none)
 			{"emissiveFactor", 8, 3, {0.0f, 0.0f, 0.0f}},
 			{"emissiveStrength", 11, 1, {1.0f}},		// nits
 			{"emissiveFollowsLight", 12, 1, {0.0f}},
@@ -203,7 +202,7 @@ void TechniqueLibrary::init(BaseProject *bp, bool sampleShadingVegetation) {
 		T.params = {{"aoMapWeight", 0, 1, {1.0f}}, {"aoHighPassWeight", 1, 1, {0.0f}},
 					{"maskBlendFactor", 3, 1, {0.5f}}, {"tilingFactor", 7, 1, {0.5f}},
 					{"diffuseFactor", 8, 3, {1.0f, 1.0f, 1.0f}}, {"glossinessFactor", 11, 1, {1.0f}},
-					{"specularFactor", 12, 3, {1.0f, 1.0f, 1.0f}}, {"aoFactor", 15, 1, {1.0f}}};
+					{"specularFactor", 12, 3, {1.0f, 1.0f, 1.0f}}};
 		T.passes[PASS_SHADOW] = {PshadowMap, {"mainAlbedo"}};
 		std::vector<std::string> mainImages = T.textureSlots;
 		mainImages.push_back(IMAGE_SHADOW_MAP);

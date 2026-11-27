@@ -57,9 +57,6 @@
     "albedo": "sc_dagger_ornate_medieval_dagger_albedo",
     "specGloss": "sc_dagger_ornate_medieval_dagger_specGloss",
     "normal": "sc_dagger_ornate_medieval_dagger_normal"
-   },
-   "params": {
-    "aoFactor": 1.0
    }
   }
  ],

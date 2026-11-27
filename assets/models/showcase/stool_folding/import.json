@@ -57,9 +57,6 @@
     "albedo": "sc_stool_folding_folding_wooden_stool_albedo",
     "specGloss": "sc_stool_folding_folding_wooden_stool_specGloss",
     "normal": "sc_stool_folding_folding_wooden_stool_normal"
-   },
-   "params": {
-    "aoFactor": 1.0
    }
   }
  ],

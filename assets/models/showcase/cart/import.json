@@ -185,9 +185,6 @@
     "albedo": "sc_cart_material_006_tx_canvaswrap_01_dds_albedo",
     "specGloss": "sc_cart_material_006_tx_canvaswrap_01_dds_specGloss",
     "normal": "sc_cart_material_006_tx_canvaswrap_01_dds_normal"
-   },
-   "params": {
-    "aoFactor": 1.0
    }
   },
   {
@@ -197,9 +194,6 @@
     "albedo": "sc_cart_material_04_tx_rope_heavy_dds_albedo",
     "specGloss": "sc_cart_material_04_tx_rope_heavy_dds_specGloss",
     "normal": "sc_cart_material_04_tx_rope_heavy_dds_normal"
-   },
-   "params": {
-    "aoFactor": 1.0
    }
   },
   {
@@ -209,9 +203,6 @@
     "albedo": "sc_cart_material_005_tx_hr_cratewood01_dds_albedo",
     "specGloss": "sc_cart_material_005_tx_hr_cratewood01_dds_specGloss",
     "normal": "sc_cart_material_005_tx_hr_cratewood01_dds_normal"
-   },
-   "params": {
-    "aoFactor": 1.0
    }
   },
   {
@@ -221,9 +212,6 @@
     "albedo": "sc_cart_material_004_tx_rope_heavy_01_dds_albedo",
     "specGloss": "sc_cart_material_004_tx_rope_heavy_01_dds_specGloss",
     "normal": "sc_cart_material_004_tx_rope_heavy_01_dds_normal"
-   },
-   "params": {
-    "aoFactor": 1.0
    }
   },
   {
@@ -233,9 +221,6 @@
     "albedo": "sc_cart_material_03_tx_hr_cratecanvas_dds_albedo",
     "specGloss": "sc_cart_material_03_tx_hr_cratecanvas_dds_specGloss",
     "normal": "sc_cart_material_03_tx_hr_cratecanvas_dds_normal"
-   },
-   "params": {
-    "aoFactor": 1.0
    }
   },
   {
@@ -245,9 +230,6 @@
     "albedo": "sc_cart_material_00_tx_hr_canvassack_01_d_albedo",
     "specGloss": "sc_cart_material_00_tx_hr_canvassack_01_d_specGloss",
     "normal": "sc_cart_material_00_tx_hr_canvassack_01_d_normal"
-   },
-   "params": {
-    "aoFactor": 1.0
    }
   },
   {
@@ -257,9 +239,6 @@
     "albedo": "sc_cart_material_01_tx_hr_canvassack_00_d_albedo",
     "specGloss": "sc_cart_material_01_tx_hr_canvassack_00_d_specGloss",
     "normal": "sc_cart_material_01_tx_hr_canvassack_00_d_normal"
-   },
-   "params": {
-    "aoFactor": 1.0
    }
   },
   {
@@ -269,9 +248,6 @@
     "albedo": "sc_cart_material_02_tx_hr_canvassack_00_d_albedo",
     "specGloss": "sc_cart_material_02_tx_hr_canvassack_00_d_specGloss",
     "normal": "sc_cart_material_02_tx_hr_canvassack_00_d_normal"
-   },
-   "params": {
-    "aoFactor": 1.0
    }
   },
   {
@@ -281,9 +257,6 @@
     "albedo": "sc_cart_material_tx_hr_cart03_dds_albedo",
     "specGloss": "sc_cart_material_tx_hr_cart03_dds_specGloss",
     "normal": "sc_cart_material_tx_hr_cart03_dds_normal"
-   },
-   "params": {
-    "aoFactor": 1.0
    }
   }
  ],

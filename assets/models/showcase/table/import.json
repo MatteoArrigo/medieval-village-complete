@@ -100,9 +100,6 @@
     "specGloss": "sc_table_bench_specGloss",
     "normal": "sc_table_bench_normal",
     "ao": "sc_table_bench_ao"
-   },
-   "params": {
-    "aoFactor": 1.0
    }
   },
   {
@@ -113,9 +110,6 @@
     "specGloss": "sc_table_bigtable_specGloss",
     "normal": "sc_table_bigtable_normal",
     "ao": "sc_table_bigtable_ao"
-   },
-   "params": {
-    "aoFactor": 1.0
    }
   }
  ],

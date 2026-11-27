@@ -17,9 +17,6 @@
     "albedo": "sc_mossy_rock_albedo",
     "normal": "sc_mossy_rock_normal",
     "specGloss": "sc_mossy_rock_specGloss"
-   },
-   "params": {
-    "aoFactor": 1.0
    }
   }
  ],

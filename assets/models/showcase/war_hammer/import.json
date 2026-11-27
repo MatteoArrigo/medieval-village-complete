@@ -57,9 +57,6 @@
     "albedo": "sc_war_hammer_ornate_war_hammer_albedo",
     "specGloss": "sc_war_hammer_ornate_war_hammer_specGloss",
     "normal": "sc_war_hammer_ornate_war_hammer_normal"
-   },
-   "params": {
-    "aoFactor": 1.0
    }
   }
  ],

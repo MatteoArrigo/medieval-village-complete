@@ -65,7 +65,6 @@
     "emissive": "sc_astravyne_material_0_emissive"
    },
    "params": {
-    "aoFactor": 1.0,
     "emissiveFactor": [
      1,
      1,

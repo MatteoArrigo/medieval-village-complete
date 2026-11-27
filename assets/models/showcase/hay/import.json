@@ -57,9 +57,6 @@
     "albedo": "sc_hay_hay_bale_texture_albedo",
     "specGloss": "sc_hay_hay_bale_texture_specGloss",
     "normal": "sc_hay_hay_bale_texture_normal"
-   },
-   "params": {
-    "aoFactor": 1.0
    }
   }
  ],

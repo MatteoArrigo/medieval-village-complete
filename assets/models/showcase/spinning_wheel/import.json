@@ -57,9 +57,6 @@
     "albedo": "sc_spinning_wheel_spinning_wheel_01_albedo",
     "specGloss": "sc_spinning_wheel_spinning_wheel_01_specGloss",
     "normal": "sc_spinning_wheel_spinning_wheel_01_normal"
-   },
-   "params": {
-    "aoFactor": 1.0
    }
   }
  ],

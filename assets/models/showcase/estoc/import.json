@@ -57,9 +57,6 @@
     "albedo": "sc_estoc_antique_estoc_albedo",
     "specGloss": "sc_estoc_antique_estoc_specGloss",
     "normal": "sc_estoc_antique_estoc_normal"
-   },
-   "params": {
-    "aoFactor": 1.0
    }
   }
  ],

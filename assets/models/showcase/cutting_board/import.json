@@ -57,9 +57,6 @@
     "albedo": "sc_cutting_board_wooden_cutting_board_albedo",
     "specGloss": "sc_cutting_board_wooden_cutting_board_specGloss",
     "normal": "sc_cutting_board_wooden_cutting_board_normal"
-   },
-   "params": {
-    "aoFactor": 1.0
    }
   }
  ],

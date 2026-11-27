@@ -11,13 +11,12 @@
  *   normalMap     tangent-space normal map
  *   specGlossMap  specular color = F0 (rgb, sRGB-encoded like a color: texture format C, decoded by the sampler)
  *                 and glossiness (a, linear)
- *   aoMap         ambient occlusion (r), scales the ambient term
+ *   aoMap         ambient occlusion (r): the occlusion of the ambient light (1 = none); white when the material has none
  *   shadowMap     the sun's shadow map (comparison sampler)
  *   emissiveMap   emitted color (sRGB texture: linear here); white when the material has none
  * Material parameters (see specGlossParams in TechniqueLibrary.cpp), multiplied by the textures:
- *   matF0 = (diffuseFactor.rgb, glossinessFactor), matF1 = (specularFactor.rgb, aoFactor)
- *   aoFactor: occlusion of the ambient light (1 = none), times the aoMap: the ambient light reflected is
- *   albedo * occlusion * E_sky / pi.
+ *   matF0 = (diffuseFactor.rgb, glossinessFactor), matF1.rgb = specularFactor
+ *   The ambient light reflected is albedo * occlusion * E_sky / pi, the occlusion from the aoMap alone.
  *   matF2 = (emissiveFactor.rgb, emissiveStrength), matF3.x = emissiveFollowsLight
  *   Emission L_e = factor * strength * emissiveMap is added to the reflected light: a luminance in nits (strength;
  *   the factor is its color). It lights nothing: a glowing
@@ -41,7 +40,6 @@ layout(set = 1, binding = 5) uniform sampler2D emissiveMap;
 #define DIFFUSE_FACTOR    (matF0.rgb)
 #define GLOSSINESS_FACTOR (matF0.a)
 #define SPECULAR_FACTOR   (matF1.rgb)
-#define AO_FACTOR         (matF1.a)
 #define EMISSIVE_FACTOR   (matF2.rgb)
 #define EMISSIVE_STRENGTH (matF2.a)
 #define EMISSIVE_FOLLOWS_LIGHT (matF3.x != 0.0)
@@ -67,7 +65,7 @@ void main() {
     s.specular = specGloss.rgb * SPECULAR_FACTOR;
     s.glossiness = specGloss.a * GLOSSINESS_FACTOR;
 
-    vec3 ambient = ambientLighting(s.diffuse, AO_FACTOR * texture(aoMap, fragUV).r);
+    vec3 ambient = ambientLighting(s.diffuse, texture(aoMap, fragUV).r);
     vec3 emission = vec3(0.0);
     // (An object whose emission follows its light but that has none (userInt < 0) never emits)
     bool lightOff = EMISSIVE_FOLLOWS_LIGHT && (userInt < 0 || frame.pointLightColors[userInt].rgb == vec3(0.0));
