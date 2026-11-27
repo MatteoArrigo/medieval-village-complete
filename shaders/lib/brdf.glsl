@@ -3,7 +3,7 @@
  *
  *   Surface      what the BRDF needs to know about the surface at the fragment, whatever the material's workflow:
  *                each fragment shader decodes its textures into one
- *   BRDF terms   Fresnel (Schlick), Blinn-Phong and GGX distributions, Smith geometry term
+ *   BRDF terms   Fresnel (Schlick), Blinn-Phong and GGX distributions, Smith geometry and visibility terms
  *   brdfCos()    the BRDF times the cosine of the incidence angle
  */
 
@@ -58,15 +58,34 @@ float geometrySmith(float NdotV, float NdotL, float roughness) {
     return geometrySchlickGGX(NdotV, roughness) * geometrySchlickGGX(NdotL, roughness);
 }
 
+/* Visibility term V = G2 / (4 NdotL NdotV) of GGX: Smith's masking-shadowing in its exact height-correlated form
+ * (Heitz 2014; a microfacet high enough to be seen from V is more likely to be lit from L too), derived from the
+ * same alpha as the distribution. The division by 4 NdotL NdotV is inside it */
+float visibilitySmithGGXCorrelated(float NdotV, float NdotL, float alpha) {
+    float a2 = alpha * alpha;
+    float lambdaV = NdotL * sqrt(NdotV * NdotV * (1.0 - a2) + a2);
+    float lambdaL = NdotV * sqrt(NdotL * NdotL * (1.0 - a2) + a2);
+    return 0.5 / (lambdaV + lambdaL);
+}
+
+/* The smallest perceptual roughness: below it alpha^2 is so small that D becomes a peak narrower than a pixel and its
+ * value overflows half floats (Filament's limit) */
+const float MIN_ROUGHNESS = 0.045;
+
 // ---------------------------------------------------------------------------------------------------
 // The BRDF
 // ---------------------------------------------------------------------------------------------------
 
 /* The BRDF times the cosine of the incidence angle, for light coming from direction L (unit length): the radiance
  * reflected towards V per unit of illuminance from L.
- * Cook-Torrance microfacet specular D * G * F / (4 NdotV NdotL) with, by frame.brdf, a normalized Blinn-Phong
- * distribution of exponent n = 256 * (1 - roughness) (0) or the GGX distribution with the same highlight size
- * (1: alpha = sqrt(2 / (n + 2))), Smith's geometry term (Schlick-GGX) and Schlick's Fresnel, plus a Lambertian
+ * Cook-Torrance microfacet specular D * G * F / (4 NdotV NdotL) and Schlick's Fresnel. By frame.brdf:
+ *   2 (default): GGX with the standard roughness mapping alpha = roughness^2 (Burley 2012: what glTF, the Poly Haven
+ *      maps and the spec-gloss glossiness g = 1 - roughness are authored for), roughness >= MIN_ROUGHNESS, and the
+ *      height-correlated Smith visibility derived from the same alpha
+ *   1: GGX with the highlight size of the old Blinn-Phong (alpha = sqrt(2 / (n + 2))), Schlick-GGX geometry
+ *   0: the old normalized Blinn-Phong, exponent n = 256 * (1 - roughness), Schlick-GGX geometry on the roughness
+ *      (0 and 1: comparisons; their D and G describe two different surfaces)
+ * plus a Lambertian
  * diffuse albedo / pi scaled by the light not reflected specularly (1 - F). Energy-conserving: a white diffuse
  * surface lit by E reflects at most E / pi. */
 vec3 brdfCos(Surface s, vec3 L) {
@@ -75,12 +94,19 @@ vec3 brdfCos(Surface s, vec3 L) {
     float NdotV = max(dot(s.N, s.V), 0.0001);
 
     float NdotH = max(dot(s.N, H), 0.0001);
-    float exponent = (1.0 - s.roughness) * 256.0;
-    float D = frame.brdf == 0 ? distributionBlinnPhong(NdotH, exponent)
-                              : distributionGGX(NdotH, blinnPhongToGGXAlpha(exponent));
-    float G = geometrySmith(NdotV, max(NdotL, 0.0001), s.roughness);
     vec3 F = fresnelSchlick(max(dot(H, s.V), 0.0), s.F0);
-    vec3 specular = (D * G * F) / max(4.0 * NdotV * NdotL, 0.0001);
+    vec3 specular;
+    if (frame.brdf == 2) {
+        float r = max(s.roughness, MIN_ROUGHNESS);
+        float alpha = r * r;
+        specular = distributionGGX(NdotH, alpha) * visibilitySmithGGXCorrelated(NdotV, NdotL, alpha) * F;
+    } else {
+        float exponent = (1.0 - s.roughness) * 256.0;
+        float D = frame.brdf == 0 ? distributionBlinnPhong(NdotH, exponent)
+                                  : distributionGGX(NdotH, blinnPhongToGGXAlpha(exponent));
+        float G = geometrySmith(NdotV, max(NdotL, 0.0001), s.roughness);
+        specular = (D * G * F) / max(4.0 * NdotV * NdotL, 0.0001);
+    }
 
     vec3 kD = vec3(1.0) - F;
     return (kD * s.diffuse / PI + specular) * NdotL;

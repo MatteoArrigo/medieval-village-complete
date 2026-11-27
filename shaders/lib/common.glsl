@@ -48,7 +48,7 @@ layout(set = 0, binding = 0) uniform FrameUBO {
     int hdrSky;             // 1: the HDR sky; 0: the same sky clipped and quantized as an 8-bit image (comparisons)
     float emission;         // 1: emissive materials on, 0: off (comparisons)
     float sunOutsideSky;    // share of the sun light that the sky map does not contain (Environment::sunOutsideSky)
-    int brdf;               // the specular distribution (brdfCos in brdf.glsl): 0 Blinn-Phong, 1 GGX at Blinn-Phong's highlight size
+    int brdf;               // the specular distribution (brdfCos in brdf.glsl): 0 Blinn-Phong, 1 GGX at Blinn-Phong's highlight size, 2 GGX (alpha = roughness^2)
     float pad1;
     vec4 pointLightPositions[MAX_POINT_LIGHTS];     // xyz (w unused)
     vec4 pointLightColors[MAX_POINT_LIGHTS];        // rgb: intensity in candela per channel; black = off

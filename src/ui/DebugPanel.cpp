@@ -193,10 +193,14 @@ void DebugPanel::lightingSection() {
 	ImGui::RadioButton("Blinn-Phong", &settings.brdf, 0);
 	ImGui::SameLine();
 	ImGui::RadioButton("GGX (Blinn-Phong's size)", &settings.brdf, 1);
+	ImGui::SameLine();
+	ImGui::RadioButton("GGX", &settings.brdf, 2);
 	helpMarker("The microfacet distribution of the BRDF (shaders/lib/brdf.glsl).\n"
 			   "Blinn-Phong: normalized, exponent 256 * (1 - roughness).\n"
 			   "GGX (Blinn-Phong's size): GGX with the alpha whose highlight core matches that exponent,\n"
-			   "alpha = sqrt(2 / (n + 2)): the same highlights, with GGX's long tail.");
+			   "alpha = sqrt(2 / (n + 2)): the same highlights, with GGX's long tail.\n"
+			   "GGX: alpha = roughness^2, the roughness the materials are authored for, with the exact\n"
+			   "height-correlated Smith visibility of the same alpha (the default).");
 	ImGui::TextUnformatted("Material view");
 	ImGui::RadioButton("diffuse", &settings.lightingView, 3);
 	ImGui::SameLine();
