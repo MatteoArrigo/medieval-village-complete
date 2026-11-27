@@ -38,7 +38,7 @@ bool Environment::load(const nlohmann::json &list, const AssetLibrary &assets) {
 		Entry e;
 		e.name = j.value("name", "environment " + std::to_string(envs.size()));
 		const std::string what = "environment " + e.name;
-		if(!onlyKeys(j, {"name", "sky", "sun", "skyIlluminance", "ev100", "autoExposure", "night"}, what)) return false;
+		if(!onlyKeys(j, {"name", "sky", "sun", "skyIlluminance", "groundAlbedo", "ev100", "autoExposure", "night"}, what)) return false;
 
 		// The sky maps
 		const std::string skyId = j.value("sky", "");
@@ -81,6 +81,35 @@ bool Environment::load(const nlohmann::json &list, const AssetLibrary &assets) {
 		e.sunOutsideSky = illuminance > Emap ? (illuminance - Emap) / illuminance : 0.0f;
 		// Ambient: the sky's illuminance on the ground (the shaders reflect albedo * occlusion * E_sky / pi)
 		e.ambient = m.skyIlluminance * e.skyScale;
+
+		/* Diffuse IBL: the sky's irradiance as SH9, in lux, in the world's axes (docs/improvements/02.ibl-pbr/
+		 * 05-sun-sky-and-ground.md). The sky without the sun's disc when the sun light comes from it (it already
+		 * carries the disc, with its shadow): the disc's pixels are replaced by the ring around it. The ground: the
+		 * map's lower hemisphere, or a uniform radiance L_g = rho_g (E_sun sin(elevation) + E_sky) / pi, the light
+		 * that a ground of albedo rho_g, lit by this environment's sun and sky, reflects upwards */
+		if(j.contains("groundAlbedo")) {
+			const nlohmann::json &g = j["groundAlbedo"];
+			e.groundAlbedo = g.is_number() ? glm::vec3(g.get<float>()) : vec3Of(g);
+		}
+		const SH9 sky = (m.shSky + (fromSky ? SH9::uniform(m.ringRadiance, m.discBasis) : m.shDisc)) * e.skyScale;
+		const float PI = 3.14159265358979f;
+		const glm::vec3 groundLight = e.sun.color * std::max(std::sin(glm::radians(e.sun.elevationDeg)), 0.0f) + e.ambient;
+		const glm::vec3 Lg = e.groundAlbedo * groundLight / PI;
+		// From the map's axes to the world's: skyRadiance() samples the map at R(yaw) * world direction
+		const float yaw = glm::radians(e.skyYawDeg), c = std::cos(yaw), s = std::sin(yaw);
+		const glm::mat3 mapToWorld(glm::vec3(c, 0.0f, s), glm::vec3(0.0f, 1.0f, 0.0f), glm::vec3(-s, 0.0f, c));
+		e.irradianceMapGround = (sky + m.shGround * e.skyScale).rotated(mapToWorld).irradiance();
+		e.irradianceSynthetic = (sky + SH9::uniform(Lg, m.lowerBasis)).rotated(mapToWorld).irradiance();
+		{
+			// Checks in the log: E(up) must match E_sky (plus the ring that fills the disc); E(down) is the ground's;
+			// the horizontal irradiance towards the sun and away from it shows the sky's direction
+			const SH9 &E = e.irradianceSynthetic;
+			const glm::vec3 toSun = e.sun.direction(), side = glm::normalize(glm::vec3(toSun.x, 0.0f, toSun.z) + glm::vec3(1e-6f, 0.0f, 0.0f));
+			std::cout << "Environment " << e.name << ": diffuse IBL (lux) E(up) " << luminance(E.eval({0, 1, 0}))
+					  << " vs E_sky " << luminance(e.ambient) << ", E(down) map " << luminance(e.irradianceMapGround.eval({0, -1, 0}))
+					  << " / synthetic " << luminance(E.eval({0, -1, 0})) << " (ground albedo " << luminance(e.groundAlbedo)
+					  << "), horizontal towards the sun " << luminance(E.eval(side)) << " / away " << luminance(E.eval(-side)) << "\n";
+		}
 		e.ev100 = j.value("ev100", 0.0f);
 		// Automatic exposure: the range of EV100 it may choose (default: 4 stops around the fixed exposure) and a
 		// compensation in stops (+ = brighter)

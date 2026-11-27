@@ -44,14 +44,15 @@ layout(set = 0, binding = 0) uniform FrameUBO {
     float shadowDistance;   // radius around it where the shadows are guaranteed
     int environment;        // index of the current environment (its sky maps)
     int pointLightCount;
-    int lightingView;       // lighting debug view: 0 off, 1 sun shadow, 2 point-light range, 3-8 material (debugView in lighting.glsl)
+    int lightingView;       // lighting debug view: 0 off, 1 sun shadow, 2 point-light range, 3-8 material, 9 sky light only (lighting.glsl)
     int hdrSky;             // 1: the HDR sky; 0: the same sky clipped and quantized as an 8-bit image (comparisons)
     float emission;         // 1: emissive materials on, 0: off (comparisons)
     float sunOutsideSky;    // share of the sun light that the sky map does not contain (Environment::sunOutsideSky)
     int brdf;               // the specular distribution (brdfCos in brdf.glsl): 0 Blinn-Phong, 1 GGX at Blinn-Phong's highlight size, 2 GGX (alpha = roughness^2)
-    float pad1;
+    int ibl;                // the sky's diffuse light: 0 constant ambient (frame.ambient), 1 SH9 irradiance (irradianceSH)
     vec4 pointLightPositions[MAX_POINT_LIGHTS];     // xyz (w unused)
     vec4 pointLightColors[MAX_POINT_LIGHTS];        // rgb: intensity in candela per channel; black = off
+    vec4 irradianceSH[9];   // rgb: the sky's irradiance coefficients in lux (SH9, include/render/SphericalHarmonics.hpp)
 } frame;
 
 struct ObjectData {

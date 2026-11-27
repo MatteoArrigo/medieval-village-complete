@@ -7,7 +7,7 @@ shaders/
 │   surface.glsl     vertex → fragment interface of the lit surfaces, emitSurface()
 │   skinning.glsl    linear blend skinning
 │   brdf.glsl        the BRDF of every lit surface: the Surface it shades, D, G, F terms, brdfCos()
-│   lighting.glsl    shadows, normal mapping, light loop, debug views, shadeSurface()
+│   lighting.glsl    shadows, normal mapping, sky irradiance (SH9), light loop, debug views, shadeSurface()
 ├─ surface/        the lit scene surfaces: every stage here shares lib/surface.glsl
 ├─ shadow/         the shadow pass (depth from the sun)
 ├─ environment/    sky and water

@@ -38,22 +38,44 @@ SkyMeasurement measureSky(const FloatImage &map, const std::string &name) {
 	const float cosDisc = std::cos(glm::radians(SkyMeasurement::DISC_RADIUS_DEG));
 	const float threshold = SkyMeasurement::DISC_FRACTION * m.sunPeak;
 
-	glm::dvec3 Esun(0.0), Esky(0.0), centroid(0.0);
+	const float cosRing = std::cos(glm::radians(SkyMeasurement::RING_RADIUS_DEG));
+
+	// Sums in double precision (millions of pixels); the SH parts: sky, ground, disc and the basis integrals
+	glm::dvec3 Esun(0.0), Esky(0.0), centroid(0.0), ringSum(0.0);
+	double ringArea = 0.0;
+	std::array<glm::dvec3, 9> sky{}, ground{}, disc{};
+	std::array<double, 9> discB{}, lowerB{};
 	for(int y = 0; y < H; y++) {
 		const double theta = PI * (y + 0.5) / H;							// polar angle of the row
 		const double dw = (2.0 * PI / W) * (PI / H) * std::sin(theta);		// solid angle of its pixels
+		const bool upper = theta < PI / 2;
 		for(int x = 0; x < W; x++) {
 			const glm::vec3 L = radiance(x, y);
 			const glm::vec3 dir = pixelDirection(x, y, W, H);
-			if(glm::dot(dir, peakDir) >= cosDisc && luminance(L) >= threshold) {
+			const std::array<float, 9> Y = SH9::basis(dir);
+			const float cosPeak = glm::dot(dir, peakDir);
+			if(!upper) for(int i = 0; i < 9; i++) lowerB[i] += Y[i] * dw;
+			if(cosPeak >= cosDisc && luminance(L) >= threshold) {
 				Esun += glm::dvec3(L) * dw;
 				centroid += glm::dvec3(dir) * (double)luminance(L) * dw;
 				m.discPixels++;
-			} else if(theta < PI / 2) {
-				Esky += glm::dvec3(L) * (dw * std::cos(theta));
+				for(int i = 0; i < 9; i++) { disc[i] += glm::dvec3(L) * (Y[i] * dw); discB[i] += Y[i] * dw; }
+				continue;
 			}
+			if(cosPeak >= cosRing) { ringSum += glm::dvec3(L) * dw; ringArea += dw; }
+			std::array<glm::dvec3, 9> &part = upper ? sky : ground;
+			for(int i = 0; i < 9; i++) part[i] += glm::dvec3(L) * (Y[i] * dw);
+			if(upper) Esky += glm::dvec3(L) * (dw * std::cos(theta));
 		}
 	}
+	for(int i = 0; i < 9; i++) {
+		m.shSky.c[i] = glm::vec3(sky[i]);
+		m.shGround.c[i] = glm::vec3(ground[i]);
+		m.shDisc.c[i] = glm::vec3(disc[i]);
+		m.discBasis[i] = (float)discB[i];
+		m.lowerBasis[i] = (float)lowerB[i];
+	}
+	m.ringRadiance = ringArea > 0.0 ? glm::vec3(ringSum / ringArea) : glm::vec3(0.0f);
 	m.sunDirection = glm::normalize(glm::vec3(centroid));
 	m.sunAzimuthDeg = glm::degrees(std::atan2(m.sunDirection.x, m.sunDirection.z));
 	m.sunElevationDeg = glm::degrees(std::asin(glm::clamp(m.sunDirection.y, -1.0f, 1.0f)));
@@ -62,6 +84,7 @@ SkyMeasurement measureSky(const FloatImage &map, const std::string &name) {
 	m.valid = true;
 	std::cout << "Sky " << name << ": sun at azimuth " << m.sunAzimuthDeg << ", elevation " << m.sunElevationDeg
 			  << " (" << m.discPixels << " px, peak " << m.sunPeak << "), E_sun " << luminance(m.sunIlluminance)
-			  << ", E_sky " << luminance(m.skyIlluminance) << "\n";
+			  << ", E_sky " << luminance(m.skyIlluminance) << ", ring " << luminance(m.ringRadiance)
+			  << " (peak / ring " << m.sunPeak / std::max(luminance(m.ringRadiance), 1e-9f) << ")\n";
 	return m;
 }

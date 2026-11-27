@@ -4,7 +4,8 @@
  *   shadowFactor()      sun shadow from the shadow map, with percentage-closer filtering
  *   tangentFrame()      TBN matrix of the fragment, for normal mapping
  *   directLighting()    sun + point lights, through the BRDF (brdfCos in brdf.glsl)
- *   ambientLighting()   the sky's light
+ *   skyIrradiance()     the sky's irradiance on a normal: SH9 (diffuse image-based lighting) or the constant E_sky
+ *   ambientLighting()   the sky's light reflected by the diffuse albedo
  *   shadeSurface()      what every lit surface writes: debug views, or emission + ambient + direct, exposed
  */
 
@@ -75,9 +76,28 @@ vec3 decodeNormal(vec4 texel) {
 // Light loop
 // ---------------------------------------------------------------------------------------------------
 
-/* Ambient light reflected by a Lambertian surface: albedo * occlusion * E_sky / pi */
-vec3 ambientLighting(vec3 albedo, float occlusion) {
-    return albedo * occlusion * frame.ambient / PI;
+/* The sky's irradiance (lux) on a surface of normal N (unit, world space). frame.ibl = 1: the SH9 projection of the
+ * environment (docs/improvements/02.ibl-pbr/03-diffuse-ibl.md): the sky without the sun's disc (the sun light carries
+ * it, with its shadow), and the ground below the horizon; E(n) = sum c_i Y_i(n), the basis of SphericalHarmonics.hpp,
+ * clamped at 0 against ringing. frame.ibl = 0: the constant E_sky of the horizontal ground, for every normal */
+vec3 skyIrradiance(vec3 N) {
+    if (frame.ibl == 0)
+        return frame.ambient;
+    vec3 E = frame.irradianceSH[0].rgb * 0.282095
+           + frame.irradianceSH[1].rgb * (0.488603 * N.x)
+           + frame.irradianceSH[2].rgb * (0.488603 * N.y)
+           + frame.irradianceSH[3].rgb * (0.488603 * N.z)
+           + frame.irradianceSH[4].rgb * (1.092548 * N.x * N.z)
+           + frame.irradianceSH[5].rgb * (1.092548 * N.x * N.y)
+           + frame.irradianceSH[6].rgb * (1.092548 * N.y * N.z)
+           + frame.irradianceSH[7].rgb * (0.315392 * (3.0 * N.y * N.y - 1.0))
+           + frame.irradianceSH[8].rgb * (0.546274 * (N.x * N.x - N.z * N.z));
+    return max(E, vec3(0.0));
+}
+
+/* The sky's light reflected by a Lambertian surface: albedo * occlusion * E(N) / pi */
+vec3 ambientLighting(vec3 albedo, vec3 N, float occlusion) {
+    return albedo * occlusion * skyIrradiance(N) / PI;
 }
 
 /* Light reflected towards the eye from the sun (attenuated by its shadow) and from the point lights
@@ -115,6 +135,8 @@ vec3 displayValue(vec3 v) {
  *   3: diffuse albedo (linear, so it looks like the texture)    4: F0 (the value)
  *   5: perceptual roughness (the value)                          6: occlusion of the ambient light (the value)
  *   7: shading normal in world space (n * 0.5 + 0.5)
+ *   9: the sky's light only, on a white Lambertian surface: occlusion * E(N) / pi (in shadeSurface: unlike the
+ *      others it is exposed and tone mapped like the image)
  *   8: validation (docs/improvements/02.ibl-pbr/02-materials.md, 2.6): what no real material has. Magenta: F0 between
  *      0.08 and 0.5 (neither a dielectric nor a metal); yellow: a metal (F0 >= 0.5) with a diffuse color; red:
  *      diffuse albedo above 0.9; blue: below 0.03 (the dielectrics); grey: plausible (the albedo's luminance) */
@@ -156,13 +178,15 @@ bool debugView(Surface s, float occlusion, float sunShadow, out vec4 color) {
 // ---------------------------------------------------------------------------------------------------
 
 /* What every lit surface writes: the active debug view, or its emission plus the light it reflects (the sky's
- * ambient light, attenuated by the occlusion; the sun, attenuated by its shadow; the point lights), exposed for the
+ * light on its normal, attenuated by the occlusion; the sun, attenuated by its shadow; the point lights), exposed for the
  * render target (toTarget). */
 vec4 shadeSurface(Surface s, float occlusion, float sunShadow, vec3 emission) {
     vec4 color;
     if (debugView(s, occlusion, sunShadow, color))
         return color;
-    return vec4(toTarget(emission + ambientLighting(s.diffuse, occlusion) + directLighting(s, sunShadow)), 1.0);
+    if (frame.lightingView == 9)
+        return vec4(toTarget(ambientLighting(vec3(1.0), s.N, occlusion)), 1.0);
+    return vec4(toTarget(emission + ambientLighting(s.diffuse, s.N, occlusion) + directLighting(s, sunShadow)), 1.0);
 }
 
 #endif

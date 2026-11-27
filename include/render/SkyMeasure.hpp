@@ -3,6 +3,7 @@
 #include <string>
 #include <glm/glm.hpp>
 #include "render/Color.hpp"
+#include "render/SphericalHarmonics.hpp"
 
 struct FloatImage;		// modules/Starter.hpp
 
@@ -19,6 +20,15 @@ struct FloatImage;		// modules/Starter.hpp
  * The values are in the map's own units (each map has its own exposure): only their ratios mean something
  * until a scale is chosen.
  *
+ * For the diffuse image-based lighting (docs/improvements/02.ibl-pbr/03-diffuse-ibl.md, 05-sun-sky-and-ground.md)
+ * the same loop projects the map on spherical harmonics (SH9, radiance coefficients), in four separate parts so that
+ * the Environment chooses what the IBL contains:
+ *  - shSky: the upper hemisphere without the disc;  shGround: the lower hemisphere (the map's ground) without it
+ *  - shDisc: the disc alone;  discBasis: the integrals of the basis over the disc's pixels
+ *  - ringRadiance: the mean radiance of a thin ring around the disc (outside it, within RING_RADIUS_DEG of the
+ *    peak): what the disc is replaced with ("masked") when the sun light already carries it
+ *  - lowerBasis: the integrals of the basis over the lower hemisphere, for a uniform synthetic ground
+ *
  * Directions are in the convention of dirToEquirectUV() (shaders/lib/common.glsl), before any sky rotation.
  */
 struct SkyMeasurement {
@@ -31,8 +41,13 @@ struct SkyMeasurement {
 	glm::vec3 skyIlluminance{0.0f};				// E_sky on the horizontal ground, rgb
 	int discPixels = 0;
 
+	SH9 shSky, shGround, shDisc;				// radiance projections (map units)
+	std::array<float, 9> discBasis{}, lowerBasis{};
+	glm::vec3 ringRadiance{0.0f};
+
 	static constexpr float DISC_FRACTION = 0.01f;
 	static constexpr float DISC_RADIUS_DEG = 3.0f;
+	static constexpr float RING_RADIUS_DEG = 4.5f;
 };
 
 /** Measures a map (float RGBA pixels, as decoded by the texture loading; name: for the log).

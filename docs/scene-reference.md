@@ -256,7 +256,7 @@ It has **no fields**: write `{}`. Any key is an error (`player: unknown key …`
 
 ## 2b. The `environments` section
 
-The times of day (selected in the debug panel, key 0, and by the capture shots' `"sun"` index, in this order). Each one is an HDR sky map, a sun derived from it, the ambient light and a default exposure. At start-up every map is **measured** (`measureSky`, `src/render/SkyMeasure.cpp`): its sun disc's direction and illuminance, and the sky's illuminance on the ground. The lights are derived from these measurements (`src/scene/Environment.cpp`).
+The times of day (selected in the debug panel, key 0, and by the capture shots' `"sun"` index, in this order). Each one is an HDR sky map, a sun derived from it, the sky's diffuse light and a default exposure. At start-up every map is **measured** (`measureSky`, `src/render/SkyMeasure.cpp`): its sun disc's direction and illuminance, the sky's illuminance on the ground, and its projection on spherical harmonics. The lights are derived from these measurements (`src/scene/Environment.cpp`).
 
 **Units.** The whole scene is in photometric units: illuminance in **lux**, luminance in **nits** (cd/m²), the point lights in **candela**, emission in nits (`emissiveStrength`, the torches' flame `luminance`). The exposure is a camera's **EV100**, applied as a pre-exposure: the shaders compute in these physical units and multiply their result by `1 / (1.2 · 2^EV100)` when they write it (`toTarget` in `shaders/lib/common.glsl`), so that the half-float render target holds values around 1 at any light level.
 
@@ -280,11 +280,12 @@ The times of day (selected in the debug panel, key 0, and by the capture shots' 
 | `ev100` | EV | `0` | The fixed exposure (used when the automatic exposure is off; the debug panel's starting value), as on a light meter: **higher = darker**. Sunny day ~15, sunset ~9, a fire-lit room ~5–7, moonlight ~−1 to −3. Best set to what the automatic exposure targets: the median of its targets over many views of the environment. |
 | `autoExposure.range` | [EV, EV] | `ev100` ± 4 | The EV100 the automatic exposure may choose (the camera's, or the eye's, limits: they also keep a night darker than a fully adapted view). |
 | `autoExposure.compensation` | EV | `0` | Stops added to the metered exposure, + = brighter (the standard meter calibration places the average at ~0.1, a little under middle grey: +0.5 by day; nights −1 to −1.5 stay darker). |
+| `groundAlbedo` | number or vec3 | `0.18` | The albedo of the ground seen by the diffuse sky light: below the horizon the IBL replaces the map's own ground with a uniform radiance `groundAlbedo · (E_sun · sin(elevation) + E_sky) / π`, the light this ground reflects under this environment's sun and sky (debug panel: *synthetic ground* off shows the map's ground). |
 | `night` | bool | `false` | The `nightAuto` lights (torches, lanterns) are on. |
 
 The scene's values come from reference light levels: a clear day's sun ~100,000 lux; at sunset the sky ~1000 lux and a clear sky's sun 2° above the horizon ~3000 lux (the sunset map's own sun is hazier); a full moon 0.25 lux; a moonless sky (starlight and airglow) ~0.002 lux.
 
-- The **ambient light** of an environment is its sky's illuminance: a material reflects `albedo · ao map · E_sky / π` of it.
+- The **sky light** of an environment (diffuse image-based lighting) is the map projected on spherical harmonics (SH9, in lux), with the sun's disc replaced by the sky around it when the sun light comes from the map (`fromSky`: the directional light already carries the disc, with its shadow) and the synthetic ground below the horizon: a material of normal `n` reflects `albedo · ao map · E(n) / π`. The load log prints `E(up)` next to the measured `E_sky` as a check. The debug panel's *constant* option uses `E_sky` for every normal instead.
 - At most **8** environments (`Environment::MAX`, `MAX_ENVIRONMENTS` in `shaders/lib/common.glsl`): their maps are bound as arrays in the frame's descriptor set. **Errors:** an empty list, more than 8, an unknown or non-HDR `sky`, a missing `skyIlluminance`, unknown keys.
 
 ## 3. Quick checklist

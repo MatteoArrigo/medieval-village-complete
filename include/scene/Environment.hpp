@@ -45,8 +45,11 @@ struct Sun {
  *    the entry's sky illuminance in lux ("skyIlluminance"), or else from its sun's illuminance in lux
  *  - the sun: it keeps the entry's azimuth (the composition of the shots); with "fromSky" its elevation and color
  *    are the map's disc's, and the sky is turned around the vertical axis to bring the map's sun to that azimuth
- *  - the ambient light: the sky's illuminance on the ground (a constant stand-in for image-based lighting): a
+ *  - the ambient light: the sky's illuminance on the ground (the constant of the "constant ambient" comparison): a
  *    Lambertian surface reflects albedo * occlusion * E_sky / pi of it
+ *  - the diffuse image-based lighting: the sky's irradiance for every normal, as SH9 coefficients in lux in the
+ *    world's axes (SphericalHarmonics.hpp), without the sun's disc when the sun light comes from the map, with the
+ *    map's ground or a synthetic one ("groundAlbedo", default 0.18)
  *
  * The sky maps are bound with the frame data (set 0, bindings 5 and 6: skyRadiance() in common.glsl), at most MAX.
  */
@@ -86,6 +89,11 @@ public:
 	 *  moon); at sunset the clear-sky sun is far stronger than the map's hazy disc. Reflections of the sky (the water)
 	 *  add this part as a highlight, so that the sun is reflected once with its full energy */
 	float sunOutsideSky() const { return envs[current].sunOutsideSky; }
+	/** The sky's irradiance (SH9, lux, world axes: E(n) = sum c_i Y_i(n)), with the synthetic ground or the map's */
+	const SH9 &irradiance(bool syntheticGround) const {
+		return syntheticGround ? envs[current].irradianceSynthetic : envs[current].irradianceMapGround;
+	}
+	const glm::vec3 &groundAlbedo() const { return envs[current].groundAlbedo; }
 	/** The measurement of the current sky map */
 	const SkyMeasurement &measurement() const { return envs[current].measurement; }
 
@@ -103,6 +111,8 @@ private:
 		float ev100 = 0.0f;
 		float autoMinEV = 0.0f, autoMaxEV = 0.0f, autoCompensation = 0.0f;
 		float sunOutsideSky = 0.0f;
+		glm::vec3 groundAlbedo{0.18f};
+		SH9 irradianceSynthetic, irradianceMapGround;
 		bool night = false;
 		SkyMeasurement measurement;
 	};

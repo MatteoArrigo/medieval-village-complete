@@ -330,6 +330,13 @@ class CGProject : public BaseProject {
 		capture.addSetting("brdf", {
 			[this]() { return Capture::json(debugPanel.settings.brdf); },
 			[this](const Capture::json &v) { debugPanel.settings.brdf = v.get<int>(); }});
+		// Diffuse IBL: "ibl" 0 constant ambient, 1 SH9 irradiance; "iblGround" "synthetic" or "map" (the map's ground)
+		capture.addSetting("ibl", {
+			[this]() { return Capture::json(debugPanel.settings.ibl); },
+			[this](const Capture::json &v) { debugPanel.settings.ibl = v.get<int>(); }});
+		capture.addSetting("iblGround", {
+			[this]() { return Capture::json(debugPanel.settings.iblSyntheticGround ? "synthetic" : "map"); },
+			[this](const Capture::json &v) { debugPanel.settings.iblSyntheticGround = v.get<std::string>() != "map"; }});
 		capture.addSetting("materialTest", {
 			[this]() { return Capture::json(debugPanel.settings.materialTest); },
 			[this](const Capture::json &v) { debugPanel.settings.materialTest = v.get<bool>(); }});
@@ -552,11 +559,17 @@ class CGProject : public BaseProject {
         frameUbo.emission = debugPanel.settings.emissive ? 1.0f : 0.0f;
         frameUbo.lightingView = debugPanel.settings.lightingView;
         frameUbo.brdf = debugPanel.settings.brdf;
+        frameUbo.ibl = debugPanel.settings.ibl;
+        {
+        	const SH9 &E = environment.irradiance(debugPanel.settings.iblSyntheticGround);
+        	for(int i = 0; i < SH9::SIZE; i++) frameUbo.irradianceSH[i] = glm::vec4(E.c[i], 0.0f);
+        }
         frameUbo.shadowFocus = shadowFocus;
         frameUbo.shadowDistance = SunShadowBox::DISTANCE;
         // Final pass: the chosen display view; the lighting debug views pass through unchanged (black and white)
         if(debugPanel.settings.displayView != 0) post.view = (PostProcess::View)debugPanel.settings.displayView;
-        else post.view = debugPanel.settings.lightingView != 0 ? PostProcess::View::PassThrough : PostProcess::View::Normal;
+        else post.view = debugPanel.settings.lightingView != 0 && debugPanel.settings.lightingView != 9	// 9: exposed sky light
+        				 ? PostProcess::View::PassThrough : PostProcess::View::Normal;
         {
         	const DebugSettings &s = debugPanel.settings;
         	post.toneMapping = {

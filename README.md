@@ -98,6 +98,31 @@ every frame: recordCommandBuffer()                                        ③
 
 </details>
 
+### 💡 Light, materials and BRDF
+
+Everything is computed in **physical photometric units**: illuminance in lux, luminance in nits, point lights in candela. A camera exposure (EV100, automatic from a luminance histogram, or fixed per environment) is applied as a **pre-exposure** when the shaders write the half-float target. Then come the Karis-weighted MSAA resolve, bloom, tone mapping (AgX by default) and dithering. Every lit surface (buildings, props, characters, terrain, grass, flames) goes through one function, `shadeSurface()` in [shaders/lib/lighting.glsl](shaders/lib/lighting.glsl).
+
+**Light sources.** The sky's light is split in two: the sun's disc reaches surfaces only through the directional light, which has a shadow. The IBL sees the sky without the disc, so the sun is never counted twice.
+
+| Light | Model | Status |
+|---|---|---|
+| Sun / moon | Directional light. Direction and color are measured from the HDR map's disc; illuminance is a reference value (100,000 lux by day, 0.25 lux for the moon). 4096² shadow map with a static cache and PCF | ✅ |
+| Torches, lanterns, fires | Point lights in candela, inverse-square falloff, flicker; no shadows | ✅ |
+| Emission | Materials' `emissiveStrength` in nits (flames, the statue, lantern glass) | ✅ |
+| Sky, diffuse | **SH9 irradiance** projected on the CPU at load, per environment, in the world's axes. The sun's disc is replaced by the sky around it; below the horizon a **synthetic ground** of albedo `groundAlbedo` (0.18) is lit by the same sun and sky. Times the AO map | ✅ |
+| Sky, specular | **Split sum**: GGX-prefiltered cube map (filtered importance sampling, one mip per roughness) built on the GPU at load from the same masked sky, plus a DFG lookup table | 🔜 |
+| Local reflections | **Box-projected reflection probes** (yard, smithy, market lane), captured at load for each environment. They contain the static scene, including the fires at night; outside them the sky is used | 🔜 |
+| Water | Its own shader for now: Fresnel reflection of the sky map, plus the sun's glint for the share the map lacks. It will move to `shadeSurface()` with the specular IBL | 🔜 |
+
+**BRDF** ([shaders/lib/brdf.glsl](shaders/lib/brdf.glsl)), per light: $f = (1-F)\,\rho/\pi + D\,V\,F$, with $V$ including the $1/(4\,n\cdot l\;n\cdot v)$ factor.
+- $D$: GGX with $\alpha = r^2$, perceptual roughness $r \ge 0.045$.
+- $V$: height-correlated Smith visibility of the same $\alpha$.
+- $F$: Schlick, from $F_0$ to 1.
+
+Normalized Blinn-Phong and "GGX at Blinn-Phong's size" remain as comparison toggles (`brdf`). Planned with the specular IBL: multiple-scattering energy compensation, specular and horizon occlusion, and the sun and point lights as area lights.
+
+**Materials.** Each shader decodes its textures into one `Surface`: diffuse albedo ρ, $F_0$, roughness $r = 1 - \text{gloss}$, AO, emission. The village, showcase and character assets use the specular-glossiness workflow, with color and specular maps in sRGB. Terrain and grass use their own decoders. Textures hold **physically valid values** (dielectrics $F_0 \approx 0.04$, metals without a diffuse color, albedo between 0.03 and 0.9), and the debug panel's *validation* view highlights any value no real material has.
+
 ## ⌨️ Controls and debug tools
 
 Run the program from the `build/` directory (it loads `shaders/` and `assets/` with relative paths). After editing `assets/scene.json`, rebuild (`cmake --build build`): the game reads the copy in `build/assets/`, refreshed by the build.
@@ -123,7 +148,7 @@ Every debug tool is in a Dear ImGui window, shown and hidden with **F1**. It is 
 | Section | Contents |
 |---|---|
 | **Performance** | FPS, frame-time graph of the last 240 frames, CPU time of each phase of the frame (wait for the GPU, acquire, game update, command recording, submit, present), GPU time of the shadow and main passes, visible objects and draw calls per pass |
-| **Lighting** | Environment (day, sunset, night with moonlight, dark night: scene.json's `environments`; the torches switch on at night), HDR sky on / off, emissive materials on / off, the measurements of the current sky. Debug view: **sun shadow** (white lit, black in shadow) or **torch range** (white within 4 units of a point light), on buildings, props, characters and terrain |
+| **Lighting** | Environment (day, sunset, night with moonlight, dark night: scene.json's `environments`; the torches switch on at night), HDR sky on / off, emissive materials on / off, the measurements of the current sky. Sky light: constant or SH9 irradiance, synthetic or map ground. BRDF. Material views (diffuse, F0, roughness, occlusion, normal, validation, sky light only). Debug view: **sun shadow** (white lit, black in shadow) or **torch range** (white within 4 units of a point light), on buildings, props, characters and terrain |
 | **Tone mapping** | Exposure (EV100) of the current environment, the tone mapping operator (Clamp, Reinhard, Reinhard extended, Hable, ACES Narkowicz / Hill, AgX with its Punchy look, Khronos PBR Neutral) and how it is applied (per channel, luminance, mix), Karis-weighted MSAA resolve, dithering |
 | **Camera & culling** | View mode. **Free camera**, detached from the player (who stands still): **W/A/S/D** move, **R / F** up / down, mouse or arrows look, **Shift** 4× faster; the scene is drawn from it but still **culled** with the player's camera, so you can see what culling removes. Its pose is shown and **copied as a `CG_FREECAM=...` value** with one click, to take the same screenshot again; **cull with the free camera** to look at places far from the player. **Freeze culling**: the culling camera keeps the visible set of that moment. **Frustum volumes** (with the free camera or frozen culling): culling frustum (yellow, red when frozen), its footprint on the ground (magenta), shadow-map box (cyan), optionally filled |
 | **Player** | Position. **Fly mode**: no gravity nor inertia, **R / F** move up and down; the player still collides. **Foot IK** and **step smoothing** on / off. Play any animation clip of the player |
