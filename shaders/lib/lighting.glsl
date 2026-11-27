@@ -1,13 +1,11 @@
 /*
- * Lighting code shared by the fragment shaders of the lit surfaces. Includes common.glsl
- * and surface.glsl.
+ * Lighting code shared by the fragment shaders of the lit surfaces. Includes common.glsl, surface.glsl and brdf.glsl.
  *
  *   shadowFactor()      sun shadow from the shadow map, with percentage-closer filtering
  *   tangentFrame()      TBN matrix of the fragment, for normal mapping
- *   BRDF terms          Fresnel (Schlick), Blinn-Phong distribution, Smith geometry term
- *   brdfCos()           the BRDF of every lit surface (Cook-Torrance specular + Lambertian diffuse)
- *   directLighting()    sun + point lights
- *   debugView()         the debug views selected by frame.lightingView
+ *   directLighting()    sun + point lights, through the BRDF (brdfCos in brdf.glsl)
+ *   ambientLighting()   the sky's light
+ *   shadeSurface()      what every lit surface writes: debug views, or emission + ambient + direct, exposed
  */
 
 #ifndef LIGHTING_GLSL
@@ -15,6 +13,7 @@
 
 #include "common.glsl"
 #include "surface.glsl"
+#include "brdf.glsl"
 
 // ---------------------------------------------------------------------------------------------------
 // Shadows
@@ -73,63 +72,8 @@ vec3 decodeNormal(vec4 texel) {
 }
 
 // ---------------------------------------------------------------------------------------------------
-// BRDF terms
-// ---------------------------------------------------------------------------------------------------
-
-// Fresnel term, Schlick's approximation: reflectance from F0 (normal incidence) to 1 (grazing angles)
-vec3 fresnelSchlick(float cosTheta, vec3 F0) {
-    return F0 + (1.0 - F0) * pow(1.0 - cosTheta, 5.0);
-}
-
-// Normalized Blinn-Phong microfacet distribution
-float distributionBlinnPhong(float NdotH, float exponent) {
-    return ((exponent + 2.0) / (2.0 * PI)) * pow(NdotH, exponent);
-}
-
-// Smith geometry (shadowing-masking) term with the Schlick-GGX approximation for each direction
-float geometrySchlickGGX(float NdotX, float roughness) {
-    float r = roughness + 1.0;
-    float k = (r * r) / 8.0;
-    return NdotX / (NdotX * (1.0 - k) + k);
-}
-
-float geometrySmith(float NdotV, float NdotL, float roughness) {
-    return geometrySchlickGGX(NdotV, roughness) * geometrySchlickGGX(NdotL, roughness);
-}
-
-// ---------------------------------------------------------------------------------------------------
 // Light loop
 // ---------------------------------------------------------------------------------------------------
-
-// What a BRDF needs to know about the surface at the fragment
-struct Surface {
-    vec3 N;             // shading normal (world space, unit length)
-    vec3 V;             // direction towards the eye (unit length)
-    vec3 diffuse;       // diffuse color
-    vec3 specular;      // specular color = reflectance at normal incidence (F0)
-    float glossiness;   // 0 rough ... 1 smooth
-};
-
-/* The BRDF of every lit surface times the cosine of the incidence angle, for light coming from direction L (unit
- * length): the radiance reflected towards V per unit of illuminance from L.
- * Cook-Torrance microfacet specular D * G * F / (4 NdotV NdotL) with a normalized Blinn-Phong distribution
- * (exponent = 256 * glossiness), Smith's geometry term (Schlick-GGX) and Schlick's Fresnel, plus a Lambertian
- * diffuse albedo / pi scaled by the light not reflected specularly (1 - F). Energy-conserving: a white diffuse
- * surface lit by E reflects at most E / pi. */
-vec3 brdfCos(Surface s, vec3 L) {
-    vec3 H = normalize(s.V + L);
-    float NdotL = max(dot(s.N, L), 0.0);
-    float NdotV = max(dot(s.N, s.V), 0.0001);
-    float roughness = 1.0 - s.glossiness;
-
-    float D = distributionBlinnPhong(max(dot(s.N, H), 0.0001), s.glossiness * 256.0);
-    float G = geometrySmith(NdotV, max(NdotL, 0.0001), roughness);
-    vec3 F = fresnelSchlick(max(dot(H, s.V), 0.0), s.specular);
-    vec3 specular = (D * G * F) / max(4.0 * NdotV * NdotL, 0.0001);
-
-    vec3 kD = vec3(1.0) - F;
-    return (kD * s.diffuse / PI + specular) * NdotL;
-}
 
 /* Ambient light reflected by a Lambertian surface: albedo * occlusion * E_sky / pi */
 vec3 ambientLighting(vec3 albedo, float occlusion) {
@@ -156,15 +100,27 @@ vec3 directLighting(Surface s, float sunShadow) {
 // Debug views
 // ---------------------------------------------------------------------------------------------------
 
-/* Debug views selected by frame.lightingView (returns false if none is active):
+/* The value v as the display shows it: the swapchain encodes what the final pass writes with the sRGB curve, so a
+ * debug view of a number (F0, roughness, occlusion, a normal's components) writes its decoded value, and the pixel's
+ * 8-bit code is round(255 v) */
+vec3 displayValue(vec3 v) {
+    v = clamp(v, 0.0, 1.0);
+    return mix(v / 12.92, pow((v + 0.055) / 1.055, vec3(2.4)), step(0.04045, v));
+}
+
+/* Debug views selected by frame.lightingView (returns false if none is active). They are written as they are: the
+ * final pass passes them through, without exposure or tone mapping.
  *   1: sun shadow only: white where lit, black in shadow
- *   2: white within 4 units of a point light, black elsewhere */
-bool debugView(float sunShadow, out vec4 color) {
-    if (frame.lightingView == 1) {
+ *   2: white within 4 units of a point light, black elsewhere
+ *   3: diffuse albedo (linear, so it looks like the texture)    4: F0 (the value)
+ *   5: perceptual roughness (the value)                          6: occlusion of the ambient light (the value)
+ *   7: shading normal in world space (n * 0.5 + 0.5) */
+bool debugView(Surface s, float occlusion, float sunShadow, out vec4 color) {
+    switch (frame.lightingView) {
+    case 1:
         color = vec4(vec3(sunShadow), 1.0);
         return true;
-    }
-    if (frame.lightingView == 2) {
+    case 2:
         color = vec4(0.0, 0.0, 0.0, 1.0);
         for (int i = 0; i < frame.pointLightCount; ++i) {
             if (distance(frame.pointLightPositions[i].xyz, fragPos) < 4.0) {
@@ -173,8 +129,27 @@ bool debugView(float sunShadow, out vec4 color) {
             }
         }
         return true;
+    case 3: color = vec4(s.diffuse, 1.0); return true;
+    case 4: color = vec4(displayValue(s.F0), 1.0); return true;
+    case 5: color = vec4(displayValue(vec3(s.roughness)), 1.0); return true;
+    case 6: color = vec4(displayValue(vec3(occlusion)), 1.0); return true;
+    case 7: color = vec4(displayValue(s.N * 0.5 + 0.5), 1.0); return true;
     }
     return false;
+}
+
+// ---------------------------------------------------------------------------------------------------
+// The color of a lit surface
+// ---------------------------------------------------------------------------------------------------
+
+/* What every lit surface writes: the active debug view, or its emission plus the light it reflects (the sky's
+ * ambient light, attenuated by the occlusion; the sun, attenuated by its shadow; the point lights), exposed for the
+ * render target (toTarget). */
+vec4 shadeSurface(Surface s, float occlusion, float sunShadow, vec3 emission) {
+    vec4 color;
+    if (debugView(s, occlusion, sunShadow, color))
+        return color;
+    return vec4(toTarget(emission + ambientLighting(s.diffuse, occlusion) + directLighting(s, sunShadow)), 1.0);
 }
 
 #endif

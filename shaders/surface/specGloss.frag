@@ -50,8 +50,6 @@ void main() {
         discard;
 
     float shadow = shadowFactor(shadowMap, fragPosLightSpace, 1, 1);    // 3x3 PCF
-    if (debugView(shadow, outColor))
-        return;
 
     vec4 specGloss = texture(specGlossMap, fragUV);
     Surface s;
@@ -62,10 +60,9 @@ void main() {
         s.N = -s.N;
     s.V = normalize(frame.eyePos - fragPos);
     s.diffuse = albedo.rgb * DIFFUSE_FACTOR;
-    s.specular = specGloss.rgb * SPECULAR_FACTOR;
-    s.glossiness = specGloss.a * GLOSSINESS_FACTOR;
+    s.F0 = specGloss.rgb * SPECULAR_FACTOR;
+    s.roughness = 1.0 - specGloss.a * GLOSSINESS_FACTOR;
 
-    vec3 ambient = ambientLighting(s.diffuse, texture(aoMap, fragUV).r);
     vec3 emission = vec3(0.0);
     // (An object whose emission follows its light but that has none (userInt < 0) never emits)
     bool lightOff = EMISSIVE_FOLLOWS_LIGHT && (userInt < 0 || frame.pointLightColors[userInt].rgb == vec3(0.0));
@@ -73,5 +70,5 @@ void main() {
         // Add emission only if the material has an emissive factor and either it does not follow the point light or the point light is on.
         emission = EMISSIVE_FACTOR * EMISSIVE_STRENGTH * texture(emissiveMap, fragUV).rgb * frame.emission;
     }
-    outColor = vec4(toTarget(emission + ambient + directLighting(s, shadow)), 1.0);
+    outColor = shadeSurface(s, texture(aoMap, fragUV).r, shadow, emission);
 }

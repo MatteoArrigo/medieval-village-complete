@@ -29,15 +29,13 @@ void main() {
     if (TORCH_INDEX < 0 || frame.pointLightColors[TORCH_INDEX].rgb == vec3(0.0)) {
         // No light, or its light is off: the cold head
         float shadow = shadowFactor(shadowMap, fragPosLightSpace, 1, 1);
-        if (debugView(shadow, outColor))
-            return;
         Surface s;
         s.N = normalize(fragNorm);
         s.V = normalize(frame.eyePos - fragPos);
         s.diffuse = COLD_ALBEDO;
-        s.specular = vec3(0.04);        // a dielectric
-        s.glossiness = 0.1;             // rough
-        outColor = vec4(toTarget(ambientLighting(s.diffuse, 1.0) + directLighting(s, shadow)), 1.0);
+        s.F0 = vec3(0.04);              // a dielectric
+        s.roughness = 0.9;              // rough
+        outColor = shadeSurface(s, 1.0, shadow, vec3(0.0));
         return;
     }
 

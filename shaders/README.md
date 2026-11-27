@@ -6,7 +6,8 @@ shaders/
 │   common.glsl      set 0 (frame, objects, joints, materials), PI, sky lookup     every scene shader
 │   surface.glsl     vertex → fragment interface of the lit surfaces, emitSurface()
 │   skinning.glsl    linear blend skinning
-│   lighting.glsl    shadows, normal mapping, BRDF terms, light loop, debug views
+│   brdf.glsl        the BRDF of every lit surface: the Surface it shades, D, G, F terms, brdfCos()
+│   lighting.glsl    shadows, normal mapping, light loop, debug views, shadeSurface()
 ├─ surface/        the lit scene surfaces: every stage here shares lib/surface.glsl
 ├─ shadow/         the shadow pass (depth from the sun)
 ├─ environment/    sky and water
@@ -60,6 +61,6 @@ header comment:
 ```
 
 Every file in `lib/` has an include guard and includes what it depends on itself
-(`lighting.glsl` → `common.glsl`, `surface.glsl`), so the order and repetitions do not matter. CMake
+(`lighting.glsl` → `common.glsl`, `surface.glsl`, `brdf.glsl`), so the order and repetitions do not matter. CMake
 recompiles every shader when any `.glsl` file changes, and picks up added or removed shaders at the next
 build. See `docs/code-walkthrough/08-shaders.md` for what each file computes.

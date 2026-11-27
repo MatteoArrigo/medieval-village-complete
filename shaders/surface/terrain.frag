@@ -47,8 +47,6 @@ layout(set = 1, binding = 9) uniform sampler2DShadow shadowMap;
 
 void main() {
     float shadow = shadowFactor(shadowMap, fragPosLightSpace, 4, 2);    // 5x5 PCF over a 9x9 texel area
-    if (debugView(shadow, outColor))
-        return;
 
     // Weight of the detail set: 0 where the mask alpha is 0, maskBlendFactor where it is 1
     float blend = texture(maskMap, fragUV).a * MASK_BLEND_FACTOR;
@@ -63,11 +61,10 @@ void main() {
     s.N = normalize(tangentFrame() * normalTS);
     s.V = normalize(frame.eyePos - fragPos);
     s.diffuse = albedo.rgb * DIFFUSE_FACTOR;
-    s.specular = specGloss.rgb * SPECULAR_FACTOR;
-    s.glossiness = specGloss.a * GLOSSINESS_FACTOR;
+    s.F0 = specGloss.rgb * SPECULAR_FACTOR;
+    s.roughness = 1.0 - specGloss.a * GLOSSINESS_FACTOR;
 
     float ao = clamp(texture(aoMap, fragUV).r * AO_MAP_WEIGHT +
                      texture(aoMapHighPassed, fragUV).r * AO_HIGH_PASS_WEIGHT, 0.0, 1.0);
-    vec3 ambient = ambientLighting(s.diffuse, ao);
-    outColor = vec4(toTarget(ambient + directLighting(s, shadow)), 1.0);
+    outColor = shadeSurface(s, ao, shadow, vec3(0.0));
 }

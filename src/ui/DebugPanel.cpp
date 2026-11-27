@@ -188,7 +188,22 @@ void DebugPanel::lightingSection() {
 	ImGui::RadioButton("torch range", &settings.lightingView, 2);
 	helpMarker("sun shadow: white where the sun lights the surface, black in shadow.\n"
 			   "torch range: white within 4 units of a point light.\n"
-			   "Applies to buildings, props, characters and terrain.");
+			   "Applies to buildings, props, characters, terrain and grass.");
+	ImGui::TextUnformatted("Material view");
+	ImGui::RadioButton("diffuse", &settings.lightingView, 3);
+	ImGui::SameLine();
+	ImGui::RadioButton("F0", &settings.lightingView, 4);
+	ImGui::SameLine();
+	ImGui::RadioButton("roughness", &settings.lightingView, 5);
+	ImGui::SameLine();
+	ImGui::RadioButton("occlusion", &settings.lightingView, 6);
+	ImGui::SameLine();
+	ImGui::RadioButton("normal", &settings.lightingView, 7);
+	helpMarker("What the BRDF receives, decoded from each material's textures and factors, shown as it is\n"
+			   "(no exposure, no tone mapping).\n"
+			   "diffuse: the diffuse albedo, as the texture looks.\n"
+			   "F0, roughness, occlusion: the value itself (a pixel of code 10 is 10/255).\n"
+			   "normal: the shading normal in world space, n * 0.5 + 0.5 (x red, y green, z blue).");
 
 	ImGui::TextUnformatted("Display view (HDR image)");
 	ImGui::RadioButton("normal", &settings.displayView, 0);

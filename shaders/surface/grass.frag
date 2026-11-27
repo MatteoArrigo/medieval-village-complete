@@ -29,8 +29,6 @@ void main() {
         discard;
 
     float shadow = shadowFactor(shadowMap, fragPosLightSpace, 1, 1);    // 3x3 PCF
-    if (debugView(shadow, outColor))
-        return;
 
     Surface s;
     s.N = normalize(tangentFrame() * decodeNormal(texture(normalMap, fragUV)));
@@ -38,8 +36,8 @@ void main() {
         s.N = -s.N;
     s.V = normalize(frame.eyePos - fragPos);
     s.diffuse = albedo.rgb;
-    s.specular = vec3(SPECULAR);
-    s.glossiness = GLOSSINESS;
+    s.F0 = vec3(SPECULAR);
+    s.roughness = 1.0 - GLOSSINESS;
 
-    outColor = vec4(toTarget(ambientLighting(s.diffuse, 1.0) + directLighting(s, shadow)), 1.0);
+    outColor = shadeSurface(s, 1.0, shadow, vec3(0.0));
 }
