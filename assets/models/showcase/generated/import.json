@@ -18,6 +18,49 @@
     "normal": "sc_mossy_rock_normal",
     "specGloss": "sc_mossy_rock_specGloss"
    }
+  },
+  {
+   "id": "Props:sc_generated_polished_steel",
+   "technique": "Props",
+   "textures": {
+    "albedo": "@white",
+    "specGloss": "@white"
+   },
+   "params": {
+    "diffuseFactor": [
+     0,
+     0,
+     0
+    ],
+    "specularFactor": [
+     0.56,
+     0.57,
+     0.58
+    ],
+    "glossinessFactor": 0.96
+   }
+  },
+  {
+   "id": "Props:sc_generated_brushed_steel",
+   "technique": "Props",
+   "textures": {
+    "albedo": "@white",
+    "specGloss": "@white",
+    "normal": "sc_kite_shield_kite_shield_clamps_and_trim_normal"
+   },
+   "params": {
+    "diffuseFactor": [
+     0,
+     0,
+     0
+    ],
+    "specularFactor": [
+     0.56,
+     0.57,
+     0.58
+    ],
+    "glossinessFactor": 0.75
+   }
   }
  ],
  "models": [
@@ -36,6 +79,16 @@
    "VD": "VDtan",
    "model": "armor_stand",
    "node": "armor_stand",
+   "meshId": 0,
+   "asset": "sc_generated",
+   "format": "ASSET",
+   "material": "Props:wood_tiled_02_a"
+  },
+  {
+   "id": "sc_generated_shield_stand-00",
+   "VD": "VDtan",
+   "model": "shield_stand",
+   "node": "shield_stand",
    "meshId": 0,
    "asset": "sc_generated",
    "format": "ASSET",
@@ -74,6 +127,23 @@
    ],
    "models": [
     "sc_generated_armor_stand-00"
+   ],
+   "triangles": 36
+  },
+  {
+   "name": "shield_stand",
+   "offset": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    0.7,
+    0.14,
+    0.4
+   ],
+   "models": [
+    "sc_generated_shield_stand-00"
    ],
    "triangles": 36
   }

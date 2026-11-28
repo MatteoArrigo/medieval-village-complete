@@ -35,7 +35,7 @@ struct FrameUBO;
 class ReflectionProbes {
 public:
 	static constexpr int MAX = 4;						// per environment (= MAX_PROBES in common.glsl)
-	static constexpr int SIZE = 128;					// texels per face side
+	static constexpr int SIZE = 256;					// texels per face side
 	static constexpr int MAPS = Environment::MAX * MAX;	// = MAX_PROBE_MAPS in common.glsl
 	static constexpr float NEAR = 0.05f, FAR = 400.0f;
 

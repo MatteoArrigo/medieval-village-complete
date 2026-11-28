@@ -636,6 +636,7 @@
     {"name": "Dark night", "sky": "hdr_night2", "skyIlluminance": 0.002, "ev100": 2.0, "autoExposure": {"range": [-2, 8], "compensation": -1.5}, "night": true}
   ],
   "probes": [
+    {"name": "mirror_shield", "position": [7.0, 6.34, -60.55], "box": [[-23.4, 5.0, -70.0], [38.4, 30.0, -44.75]], "influence": [[6.35, 5.0, -61.5], [7.65, 7.5, -60.4]], "fade": 0.25},
     {"name": "yard_smithy", "position": [31.5, 7.0, -60.5], "box": [[22.6, 5.0, -70.0], [37.3, 30.0, -44.75]], "influence": [[22.6, 5.0, -70.0], [37.3, 20.0, -52.0]], "fade": 1.5},
     {"name": "yard_market", "position": [-16.7, 7.0, -54.0], "box": [[-23.4, 5.0, -70.0], [-9.0, 30.0, -44.75]], "influence": [[-23.4, 5.0, -70.0], [-9.0, 20.0, -44.75]], "fade": 1.5},
     {"name": "yard_feast", "position": [7.0, 7.2, -59.5], "box": [[-23.4, 5.0, -70.0], [38.4, 30.0, -44.75]], "influence": [[-11.0, 5.0, -70.0], [24.0, 20.0, -44.75]], "fade": 2.0}
@@ -877,7 +878,9 @@
     {"id": "CharPBR:sc_viking_bead_transparency_pbr", "technique": "CharPBR", "textures": {"albedo": "sc_viking_bead_transparency_pbr_albedo", "specGloss": "sc_viking_bead_transparency_pbr_specGloss"}, "params": {}},
     {"id": "CharPBR:sc_viking_hair_transparency_pbr", "technique": "CharPBR", "textures": {"albedo": "sc_viking_hair_transparency_pbr_albedo", "specGloss": "sc_viking_hair_transparency_pbr_specGloss"}, "params": {}},
     {"id": "CharPBR:sc_viking_ring1_transparency_pbr", "technique": "CharPBR", "textures": {"albedo": "sc_viking_ring1_transparency_pbr_albedo", "specGloss": "sc_viking_ring1_transparency_pbr_specGloss"}, "params": {}},
-    {"id": "CharPBR:sc_viking_ring2_transparency_pbr", "technique": "CharPBR", "textures": {"albedo": "sc_viking_ring2_transparency_pbr_albedo", "specGloss": "sc_viking_ring2_transparency_pbr_specGloss"}, "params": {}}
+    {"id": "CharPBR:sc_viking_ring2_transparency_pbr", "technique": "CharPBR", "textures": {"albedo": "sc_viking_ring2_transparency_pbr_albedo", "specGloss": "sc_viking_ring2_transparency_pbr_specGloss"}, "params": {}},
+    {"id": "Props:sc_generated_polished_steel", "technique": "Props", "textures": {"albedo": "@white", "specGloss": "@white"}, "params": {"diffuseFactor": [0, 0, 0], "specularFactor": [0.56, 0.57, 0.58], "glossinessFactor": 0.96}},
+    {"id": "Props:sc_generated_brushed_steel", "technique": "Props", "textures": {"albedo": "@white", "specGloss": "@white", "normal": "sc_kite_shield_kite_shield_clamps_and_trim_normal"}, "params": {"diffuseFactor": [0, 0, 0], "specularFactor": [0.56, 0.57, 0.58], "glossinessFactor": 0.75}}
   ],
   "assetfiles": [
     {"id": "village", "file": "assets/models/Buildings.gltf", "format": "GLTF"},
@@ -1498,7 +1501,8 @@
     {"id": "sc_viking_viking-26", "VD": "VDchar", "model": "viking", "node": "viking", "meshId": 26, "asset": "sc_viking", "format": "ASSET", "material": "CharPBR:sc_viking_bead_transparency_pbr"},
     {"id": "sc_viking_viking-27", "VD": "VDchar", "model": "viking", "node": "viking", "meshId": 27, "asset": "sc_viking", "format": "ASSET", "material": "CharPBR:sc_viking_hair_transparency_pbr"},
     {"id": "sc_viking_viking-28", "VD": "VDchar", "model": "viking", "node": "viking", "meshId": 28, "asset": "sc_viking", "format": "ASSET", "material": "CharPBR:sc_viking_ring1_transparency_pbr"},
-    {"id": "sc_viking_viking-29", "VD": "VDchar", "model": "viking", "node": "viking", "meshId": 29, "asset": "sc_viking", "format": "ASSET", "material": "CharPBR:sc_viking_ring2_transparency_pbr"}
+    {"id": "sc_viking_viking-29", "VD": "VDchar", "model": "viking", "node": "viking", "meshId": 29, "asset": "sc_viking", "format": "ASSET", "material": "CharPBR:sc_viking_ring2_transparency_pbr"},
+    {"id": "sc_generated_shield_stand-00", "VD": "VDtan", "model": "shield_stand", "node": "shield_stand", "meshId": 0, "asset": "sc_generated", "format": "ASSET", "material": "Props:wood_tiled_02_a"}
   ],
   "entities": [
     {"id": "player", "render": [{"model": "sc_paladin_paladin-00"}, {"model": "sc_paladin_paladin-01"}], "character": {"name": "Player", "animations": ["paladin_walking", "paladin_breathing_idle", "paladin_jumping", "paladin_running"], "segments": [[0, 32], [0, 299], [10, 45], [0, 20]], "states": ["Walking", "BreathingIdle", "Jumping", "Running"], "baseTrack": "Armature|mixamo.com|Layer0"}, "translate": [21, 6.5, -56], "player": {}},
@@ -3465,6 +3469,8 @@
     {"id": "debug_material_albedo_017", "translate": [46.0, 5.224, -97.5], "render": {"model": "debug_sphere-00", "material": "Props:debug_albedo_017"}},
     {"id": "debug_material_albedo_040", "translate": [47.0, 5.223, -97.5], "render": {"model": "debug_sphere-00", "material": "Props:debug_albedo_040"}},
     {"id": "debug_material_albedo_055", "translate": [48.0, 5.225, -97.5], "render": {"model": "debug_sphere-00", "material": "Props:debug_albedo_055"}},
-    {"id": "debug_material_albedo_085", "translate": [49.0, 5.228, -97.5], "render": {"model": "debug_sphere-00", "material": "Props:debug_albedo_085"}}
+    {"id": "debug_material_albedo_085", "translate": [49.0, 5.228, -97.5], "render": {"model": "debug_sphere-00", "material": "Props:debug_albedo_085"}},
+    {"id": "sc_shield_stand", "translate": [7.0, 5.43, -61.0], "render": {"model": "sc_generated_shield_stand-00"}, "collider": {"shape": "box"}},
+    {"id": "sc_mirror_shield", "translate": [7.0, 5.51, -61.029], "scale": [1.2, 1.2, 1.2], "render": [{"model": "sc_kite_shield_kite_shield-00", "material": "Props:sc_generated_polished_steel"}, {"model": "sc_kite_shield_kite_shield-01", "material": "Props:sc_generated_brushed_steel"}]}
   ]
 }
