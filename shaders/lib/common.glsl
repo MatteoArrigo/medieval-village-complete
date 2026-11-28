@@ -68,8 +68,9 @@ layout(set = 0, binding = 0) uniform FrameUBO {
     vec4 probePosition[MAX_PROBES];     // xyz: the capture point; w: the influence's fade margin (m)
     vec4 probeBoxMin[MAX_PROBES];       // xyz: the parallax box
     vec4 probeBoxMax[MAX_PROBES];
-    vec4 probeInfluenceMin[MAX_PROBES]; // xyz: the influence box
-    vec4 probeInfluenceMax[MAX_PROBES];
+    vec4 probeInfluenceCenter[MAX_PROBES];      // xyz: the influence box (oriented): its center,
+    vec4 probeInfluenceHalf[MAX_PROBES];        // its half size,
+    vec4 probeInfluenceAxes[3 * MAX_PROBES];    // and its local x, y, z axes (unit, world space)
     int probeCount;
     int probeBase;          // the current environment's first map
     int probesOn;           // 1: the reflections read the probes; 0: the sky only (and while capturing them)

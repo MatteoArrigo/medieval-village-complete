@@ -48,7 +48,10 @@ public:
 		std::string name;
 		glm::vec3 position;
 		glm::vec3 boxMin, boxMax;		// parallax box
-		glm::vec3 influenceMin, influenceMax;
+		// influence: an oriented box (center, half size, its axes: the rotation's columns); [min, max] in the scene
+		// file is the same box without rotation
+		glm::vec3 influenceCenter, influenceHalf;
+		glm::mat3 influenceAxes{1.0f};
 		float fade = 1.0f;				// metres inside the influence box over which the probe fades out
 		std::vector<std::string> exclude;	// entities hidden while it is captured (the object it stands in)
 	};

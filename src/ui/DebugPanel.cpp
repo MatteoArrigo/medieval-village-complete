@@ -297,7 +297,8 @@ void DebugPanel::lightingSection() {
 			   "spec. occlusion: the share of the sky's reflection kept by the specular and horizon occlusion.\n"
 			   "probe capture: what a reflection probe saw (scene.json \"probes\", captured at load), projected back on\n"
 			   "the scene from its capture point: around the probe the image must look like the normal one.\n"
-			   "probe influence: red, green, blue where probes 0, 1, 2 are reflected, grey where the sky is.\n"
+			   "probe influence: red, green, blue, yellow where probes 0, 1, 2, 3 (scene.json order) are reflected,\n"
+			   "grey where the sky is.\n"
 			   "mirror: every surface a smooth white metal lit by its reflections only (probes and sky).");
 	ImGui::Checkbox("material test spheres", &settings.materialTest);
 	helpMarker("A grid of spheres by the archery field (x 45..49, z -94.5..-97.5): roughness 0 to 1 from left\n"

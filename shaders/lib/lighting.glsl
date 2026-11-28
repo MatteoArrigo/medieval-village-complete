@@ -98,14 +98,17 @@ vec3 prefilteredRadiance(vec3 R, float roughness) {
     return textureLod(prefilteredMaps[frame.environment], R, roughness * frame.specularLevels).rgb * frame.skyScale;
 }
 
-/* The weight of reflection probe i at P: 1 inside its influence box, falling to 0 over its fade margin (the w of
- * probePosition) towards the box's sides. Only horizontally: the box's floor and ceiling are hard limits (the floor
- * is just under the ground, which must keep the whole weight) */
+/* The weight of reflection probe i at P: 1 inside its influence box (oriented: P is taken to the box's own axes),
+ * falling to 0 over its fade margin (the w of probePosition) towards the box's sides. Only along its local x and z: its
+ * floor and ceiling (local y) are hard limits (the floor is just under the ground, which must keep the whole weight) */
 float probeWeight(int i, vec3 P) {
-    vec3 lo = frame.probeInfluenceMin[i].xyz, hi = frame.probeInfluenceMax[i].xyz;
-    if (P.y < lo.y || P.y > hi.y)
+    vec3 d = P - frame.probeInfluenceCenter[i].xyz;
+    vec3 l = vec3(dot(frame.probeInfluenceAxes[3 * i].xyz, d), dot(frame.probeInfluenceAxes[3 * i + 1].xyz, d),
+                  dot(frame.probeInfluenceAxes[3 * i + 2].xyz, d));
+    vec3 h = frame.probeInfluenceHalf[i].xyz;
+    if (abs(l.y) > h.y)
         return 0.0;
-    float inside = min(min(P.x - lo.x, hi.x - P.x), min(P.z - lo.z, hi.z - P.z));
+    float inside = min(h.x - abs(l.x), h.z - abs(l.z));
     return clamp(inside / frame.probePosition[i].w, 0.0, 1.0);
 }
 
@@ -245,7 +248,7 @@ vec3 displayValue(vec3 v) {
  *  12: the specular occlusion (in shadeSurface): the share of the reflection the specular and horizon occlusion keep
  *  13: a reflection probe's capture projected on the scene (in shadeSurface, exposed): the check of the capture
  *  14: mirror: every surface a smooth white metal reflecting the probes and the sky (in shadeSurface, exposed)
- *  15: the reflection probes' influence (in shadeSurface, a value)
+ *  15: the reflection probes' influence (in shadeSurface, a value): red, green, blue, yellow for probes 0-3
  *   8: validation (docs/improvements/02.ibl-pbr/02-materials.md, 2.6): what no real material has. Magenta: F0 between
  *      0.08 and 0.5 (neither a dielectric nor a metal); yellow: a metal (F0 >= 0.5) with a diffuse color; red:
  *      diffuse albedo above 0.9; blue: below 0.03 (the dielectrics); grey: plausible (the albedo's luminance) */
@@ -330,13 +333,14 @@ vec4 shadeSurface(Surface s, float occlusion, float sunShadow, vec3 emission) {
         return vec4(toTarget(skyLighting(m, 1.0, false)), 1.0);
     }
     if (frame.lightingView == 15) {
-        // The probes' influence (a value): red, green, blue for the weights of probes 0, 1, 2 (yard_smithy, yard_market,
-        // yard_feast), grey where the sky is reflected
+        // The probes' influence (a value): red, green, blue, yellow for the weights of probes 0, 1, 2, 3 (in the list
+        // order of scene.json), grey where the sky is reflected
+        const vec3 PROBE_COLORS[4] = vec3[4](vec3(1, 0, 0), vec3(0, 1, 0), vec3(0, 0, 1), vec3(1, 1, 0));
         vec3 c = vec3(0.0);
         float covered = 0.0;
-        for (int i = 0; i < min(frame.probeCount, 3); i++) {
+        for (int i = 0; i < min(frame.probeCount, 4); i++) {
             float w = probeWeight(i, s.P) * (1.0 - covered);
-            c[i] += w;
+            c += w * PROBE_COLORS[i];
             covered += w;
         }
         return vec4(displayValue(c + (1.0 - covered) * 0.25), 1.0);

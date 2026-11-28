@@ -303,7 +303,7 @@ Local reflection probes (`src/render/ReflectionProbes.cpp`): cube maps of the sc
 | `name` | string | `probe N` | For the log and the debug panel. |
 | `position` | vec3 | *required* | The capture point: away from objects (it sees what is around it; what stands right next to it hides everything behind). |
 | `box` | [min, max] | *required* | The box the surroundings are approximated by, for the **parallax correction**: the walls of the yard, its ground, a ceiling high enough to stand for the sky. The reflected ray is intersected with it, so the reflections of walls and ground sit where they are. |
-| `influence` | [min, max] | `box` | Where surfaces use the probe. Inside `box`. |
+| `influence` | [min, max], or {`center`, `size`, `rotation`} | `box` | Where surfaces use the probe. Inside `box`. The object form is an oriented box: its center, its size, and its rotation in degrees with the entities' `eulerAngles` convention (around Y, then X, then Z): it fits a rotated object (the shield leaning against the palisade). |
 | `exclude` | [entity id] | `[]` | Entities hidden while this probe is captured: the object it stands in (a probe at the center of a bell or a cuirass would otherwise see only its inside). |
 | `fade` | metres | `1` | The probe fades out over this distance inside the influence box: blended with the next probes (in list order: put the smaller ones first) and the sky. |
 

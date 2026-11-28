@@ -91,8 +91,9 @@ struct FrameUBO {
 	alignas(16) glm::vec4 probePosition[MAX_PROBES];		// xyz: the capture point; w: the influence's fade margin (m)
 	alignas(16) glm::vec4 probeBoxMin[MAX_PROBES];			// xyz: the parallax box
 	alignas(16) glm::vec4 probeBoxMax[MAX_PROBES];
-	alignas(16) glm::vec4 probeInfluenceMin[MAX_PROBES];	// xyz: the influence box
-	alignas(16) glm::vec4 probeInfluenceMax[MAX_PROBES];
+	alignas(16) glm::vec4 probeInfluenceCenter[MAX_PROBES];	// xyz: the influence box (oriented): its center,
+	alignas(16) glm::vec4 probeInfluenceHalf[MAX_PROBES];	// its half size,
+	alignas(16) glm::vec4 probeInfluenceAxes[3 * MAX_PROBES];	// and its local x, y, z axes (unit, world space)
 	alignas(16) int probeCount;
 	int probeBase;							// the current environment's first map
 	int probesOn;							// 1: the reflections read the probes; 0: the sky only (and while capturing them)
@@ -106,7 +107,7 @@ static_assert(offsetof(FrameUBO, shadowDistance) == 268 && offsetof(FrameUBO, en
 static_assert(offsetof(FrameUBO, emission) == 288 && offsetof(FrameUBO, pointLightPositions) == 304, "FrameUBO layout");
 static_assert(offsetof(FrameUBO, specularLevels) == 304 + 2 * 16 * MAX_POINT_LIGHTS + 9 * 16, "FrameUBO layout");
 static_assert(offsetof(FrameUBO, probePosition) == 304 + 2 * 16 * MAX_POINT_LIGHTS + 9 * 16 + 16, "FrameUBO layout");
-static_assert(offsetof(FrameUBO, probeCount) == offsetof(FrameUBO, probePosition) + 5 * 16 * MAX_PROBES, "FrameUBO layout");
+static_assert(offsetof(FrameUBO, probeCount) == offsetof(FrameUBO, probePosition) + 8 * 16 * MAX_PROBES, "FrameUBO layout");
 static_assert(offsetof(FrameUBO, ibl) == 300 && offsetof(FrameUBO, irradianceSH) == 304 + 2 * 16 * MAX_POINT_LIGHTS, "FrameUBO layout");
 // NOTE: Up to now, the point light calculations are present only in terrain, buildings and characters pipelines.
 // If you want the torches to enlight also other meshes, add those calculations in the corresponding pipelines, too

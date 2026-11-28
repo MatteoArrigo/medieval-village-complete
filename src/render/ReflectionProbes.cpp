@@ -49,16 +49,34 @@ bool ReflectionProbes::load(const nlohmann::json &list) {
 		p.position = vec3Of(j["position"]);
 		p.boxMin = vec3Of(j["box"][0]);
 		p.boxMax = vec3Of(j["box"][1]);
+		// The influence: [min, max] (axis-aligned), or {"center", "size", "rotation"}: an oriented box, its rotation in
+		// degrees with the entities' convention (eulerAngles: Y, then X, then Z)
 		const nlohmann::json &inf = j.contains("influence") ? j["influence"] : j["box"];
-		p.influenceMin = vec3Of(inf[0]);
-		p.influenceMax = vec3Of(inf[1]);
+		if(inf.is_object()) {
+			p.influenceCenter = vec3Of(inf["center"]);
+			p.influenceHalf = 0.5f * vec3Of(inf["size"]);
+			if(inf.contains("rotation")) {
+				const glm::vec3 E = vec3Of(inf["rotation"]);
+				p.influenceAxes = glm::mat3(glm::rotate(glm::mat4(1.0f), glm::radians(E.y), glm::vec3(0, 1, 0)) *
+											glm::rotate(glm::mat4(1.0f), glm::radians(E.x), glm::vec3(1, 0, 0)) *
+											glm::rotate(glm::mat4(1.0f), glm::radians(E.z), glm::vec3(0, 0, 1)));
+			}
+		} else {
+			const glm::vec3 lo = vec3Of(inf[0]), hi = vec3Of(inf[1]);
+			p.influenceCenter = 0.5f * (lo + hi);
+			p.influenceHalf = 0.5f * (hi - lo);
+		}
 		p.fade = j.value("fade", 1.0f);
 		if(j.contains("exclude")) p.exclude = j["exclude"].get<std::vector<std::string>>();
-		auto inside = [](const glm::vec3 &x, const glm::vec3 &lo, const glm::vec3 &hi) {
-			return glm::all(glm::greaterThanEqual(x, lo)) && glm::all(glm::lessThanEqual(x, hi));
+		auto inside = [](const glm::vec3 &x, const glm::vec3 &lo, const glm::vec3 &hi) {	// (1 mm of rounding)
+			return glm::all(glm::greaterThanEqual(x, lo - 1e-3f)) && glm::all(glm::lessThanEqual(x, hi + 1e-3f));
 		};
-		if(!inside(p.position, p.boxMin, p.boxMax) || !inside(p.influenceMin, p.boxMin, p.boxMax) ||
-		   !inside(p.influenceMax, p.boxMin, p.boxMax) || p.fade <= 0.0f) {
+		bool cornersInside = true;
+		for(int c = 0; c < 8; c++) {
+			const glm::vec3 s((c & 1) ? 1.0f : -1.0f, (c & 2) ? 1.0f : -1.0f, (c & 4) ? 1.0f : -1.0f);
+			cornersInside = cornersInside && inside(p.influenceCenter + p.influenceAxes * (s * p.influenceHalf), p.boxMin, p.boxMax);
+		}
+		if(!inside(p.position, p.boxMin, p.boxMax) || !cornersInside || p.fade <= 0.0f) {
 			std::cout << "probe " << p.name << ": the position and the influence box must be inside the box, fade > 0\n";
 			return false;
 		}
@@ -231,7 +249,8 @@ void ReflectionProbes::fill(FrameUBO &u, int environment, bool on, int debugProb
 		u.probePosition[i] = glm::vec4(p.position, p.fade);
 		u.probeBoxMin[i] = glm::vec4(p.boxMin, 0.0f);
 		u.probeBoxMax[i] = glm::vec4(p.boxMax, 0.0f);
-		u.probeInfluenceMin[i] = glm::vec4(p.influenceMin, 0.0f);
-		u.probeInfluenceMax[i] = glm::vec4(p.influenceMax, 0.0f);
+		u.probeInfluenceCenter[i] = glm::vec4(p.influenceCenter, 0.0f);
+		u.probeInfluenceHalf[i] = glm::vec4(p.influenceHalf, 0.0f);
+		for(int a = 0; a < 3; a++) u.probeInfluenceAxes[3 * i + a] = glm::vec4(p.influenceAxes[a], 0.0f);
 	}
 }
