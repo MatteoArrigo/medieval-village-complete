@@ -636,10 +636,10 @@
     {"name": "Dark night", "sky": "hdr_night2", "skyIlluminance": 0.002, "ev100": 2.0, "autoExposure": {"range": [-2, 8], "compensation": -1.5}, "night": true}
   ],
   "probes": [
-    {"name": "mirror_shield", "position": [7.0, 6.34, -60.55], "box": [[-23.4, 5.0, -70.0], [38.4, 30.0, -44.75]], "influence": [[6.35, 5.0, -61.5], [7.65, 7.5, -60.4]], "fade": 0.25},
-    {"name": "yard_smithy", "position": [31.5, 7.0, -60.5], "box": [[22.6, 5.0, -70.0], [37.3, 30.0, -44.75]], "influence": [[22.6, 5.0, -70.0], [37.3, 20.0, -52.0]], "fade": 1.5},
-    {"name": "yard_market", "position": [-16.7, 7.0, -54.0], "box": [[-23.4, 5.0, -70.0], [-9.0, 30.0, -44.75]], "influence": [[-23.4, 5.0, -70.0], [-9.0, 20.0, -44.75]], "fade": 1.5},
-    {"name": "yard_feast", "position": [7.0, 7.2, -59.5], "box": [[-23.4, 5.0, -70.0], [38.4, 30.0, -44.75]], "influence": [[-11.0, 5.0, -70.0], [24.0, 20.0, -44.75]], "fade": 2.0}
+    {"name": "mirror_shield", "position": [26.7, 6.34, -69.59], "box": [[-23.4, 5.0, -70.0], [38.4, 30.0, -44.75]], "influence": [[25.8, 5.0, -70.0], [26.8, 7.4, -69.4]], "fade": 0.2},
+    {"name": "bell", "position": [24.6, 7.14, -62.4], "box": [[-23.4, 5.0, -70.0], [38.4, 30.0, -44.75]], "influence": [[23.95, 6.5, -63.05], [25.25, 7.8, -61.75]], "fade": 0.2, "exclude": ["sc_bell"]},
+    {"name": "armor", "position": [27.59, 6.99, -57.61], "box": [[-23.4, 5.0, -70.0], [38.4, 30.0, -44.75]], "influence": [[27.1, 6.3, -58.25], [28.1, 8.0, -56.98]], "fade": 0.2, "exclude": ["sc_cuirass", "sc_armor_stand"]},
+    {"name": "yard", "position": [7.0, 7.2, -59.5], "box": [[-23.4, 5.0, -70.0], [38.4, 30.0, -44.75]], "influence": [[-23.4, 5.0, -70.0], [38.4, 30.0, -44.75]], "fade": 2.0}
   ],
   "materials": [
     {"id": "Terrain:void", "technique": "Terrain", "textures": {"detailAlbedo": "sc_brown_mud_leaves_01_albedo", "detailNormal": "sc_brown_mud_leaves_01_normal", "detailSpecGloss": "sc_brown_mud_leaves_01_specGloss"}, "params": {"diffuseFactor": [1.0, 1.0, 1.0], "specularFactor": [1.0, 1.0, 1.0], "glossinessFactor": 0.25, "aoMapWeight": 0.8, "aoHighPassWeight": 0.8, "maskBlendFactor": 1, "tilingFactor": 200}},
@@ -3470,7 +3470,6 @@
     {"id": "debug_material_albedo_040", "translate": [47.0, 5.223, -97.5], "render": {"model": "debug_sphere-00", "material": "Props:debug_albedo_040"}},
     {"id": "debug_material_albedo_055", "translate": [48.0, 5.225, -97.5], "render": {"model": "debug_sphere-00", "material": "Props:debug_albedo_055"}},
     {"id": "debug_material_albedo_085", "translate": [49.0, 5.228, -97.5], "render": {"model": "debug_sphere-00", "material": "Props:debug_albedo_085"}},
-    {"id": "sc_shield_stand", "translate": [7.0, 5.43, -61.0], "render": {"model": "sc_generated_shield_stand-00"}, "collider": {"shape": "box"}},
-    {"id": "sc_mirror_shield", "translate": [7.0, 5.51, -61.029], "scale": [1.2, 1.2, 1.2], "render": [{"model": "sc_kite_shield_kite_shield-00", "material": "Props:sc_generated_polished_steel"}, {"model": "sc_kite_shield_kite_shield-01", "material": "Props:sc_generated_brushed_steel"}]}
+    {"id": "sc_mirror_shield", "translate": [26.47, 5.43, -69.769], "eulerAngles": [-9.0, 50.0, 0.0], "scale": [1.2, 1.2, 1.2], "render": [{"model": "sc_kite_shield_kite_shield-00", "material": "Props:sc_generated_polished_steel"}, {"model": "sc_kite_shield_kite_shield-01", "material": "Props:sc_generated_brushed_steel"}]}
   ]
 }

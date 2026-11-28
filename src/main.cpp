@@ -471,6 +471,15 @@ class CGProject : public BaseProject {
 			lights.fill(world, u, 0.0f);
 			for(int p = 0; p < probes.count(); p++) {
 				const glm::vec3 pos = probes.probe(p).position;
+				// The object the probe stands in: hidden while it is captured (moved far underground)
+				std::vector<std::pair<Entity, glm::mat4>> hidden;
+				for(const std::string &id : probes.probe(p).exclude) {
+					const Entity x = world.find(id);
+					if(x == NO_ENTITY) { std::cout << "probe " << probes.probe(p).name << ": no entity " << id << " to exclude\n"; continue; }
+					hidden.emplace_back(x, world.transform(x));
+					world.setTransform(x, glm::translate(glm::mat4(1.0f), glm::vec3(0.0f, -1000.0f, 0.0f)) * world.transform(x));
+				}
+				if(!hidden.empty()) RenderSystem::sync(world, renderer);
 				shadowBox.update(environment.sun().frame(), pos, ShadowRenderer::SIZE);
 				u.lightVP = shadowBox.lightVP();
 				u.shadowFocus = pos;
@@ -490,6 +499,8 @@ class CGProject : public BaseProject {
 					endSingleTimeCommands(cb);
 				}
 				probes.endCapture();
+				for(const auto &[x, T] : hidden) world.setTransform(x, T);
+				if(!hidden.empty()) RenderSystem::sync(world, renderer);
 			}
 		}
 		setEnvironment(keep);

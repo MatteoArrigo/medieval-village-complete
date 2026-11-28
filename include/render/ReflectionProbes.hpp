@@ -19,6 +19,11 @@ struct FrameUBO;
  * (box: the yard's palisade, the ground, a ceiling), and its INFLUENCE box with a fade margin (fade, metres inside
  * the box) where it blends with the next probes and the sky.
  *
+ * A probe is exact only at its capture point: for a surface elsewhere, what stands between the two is seen from the
+ * wrong place (it can even land on the wrong side of the reflection). So the shiny objects get their own probe, at
+ * their center, with a small influence box, listed first; the object itself is hidden while its probe is captured
+ * ("exclude": the probe stands inside it). A yard-wide probe catches the rest.
+ *
  * CAPTURE (main.cpp, captureProbes; per environment, per probe):
  *   the sun's shadow map centered on the probe; for each of the 6 faces: the frame data of a 90-degree camera at the
  *   probe (faceViewProj), the renderer's probe pass (PASS_PROBE: the main pass's shaders on this class's
@@ -45,6 +50,7 @@ public:
 		glm::vec3 boxMin, boxMax;		// parallax box
 		glm::vec3 influenceMin, influenceMax;
 		float fade = 1.0f;				// metres inside the influence box over which the probe fades out
+		std::vector<std::string> exclude;	// entities hidden while it is captured (the object it stands in)
 	};
 
 	/** scene.json "probes" (may be missing: no probes). Returns false (and prints why) on an error */

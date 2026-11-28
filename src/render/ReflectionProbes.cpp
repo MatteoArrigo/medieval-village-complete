@@ -37,7 +37,7 @@ bool ReflectionProbes::load(const nlohmann::json &list) {
 		p.name = j.value("name", "probe " + std::to_string(probes.size()));
 		for(auto it = j.begin(); it != j.end(); ++it) {
 			const std::string &k = it.key();
-			if(k != "name" && k != "position" && k != "box" && k != "influence" && k != "fade") {
+			if(k != "name" && k != "position" && k != "box" && k != "influence" && k != "fade" && k != "exclude") {
 				std::cout << "probe " << p.name << ": unknown key '" << k << "'\n";
 				return false;
 			}
@@ -53,6 +53,7 @@ bool ReflectionProbes::load(const nlohmann::json &list) {
 		p.influenceMin = vec3Of(inf[0]);
 		p.influenceMax = vec3Of(inf[1]);
 		p.fade = j.value("fade", 1.0f);
+		if(j.contains("exclude")) p.exclude = j["exclude"].get<std::vector<std::string>>();
 		auto inside = [](const glm::vec3 &x, const glm::vec3 &lo, const glm::vec3 &hi) {
 			return glm::all(glm::greaterThanEqual(x, lo)) && glm::all(glm::lessThanEqual(x, hi));
 		};
