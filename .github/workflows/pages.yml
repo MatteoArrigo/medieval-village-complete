@@ -1,11 +1,12 @@
 # Publishes the showcase site (showcase/, built locally by tools/showcase/build.py from the captures) with GitHub Pages.
-# One-time setup: repository Settings → Pages → Source: "GitHub Actions".
+# One-time setup: repository Settings → Pages → Source: "GitHub Actions" (done 2026-12-02).
+# The site's images and videos are in Git LFS (.gitattributes): only showcase/'s are fetched.
 name: Showcase site
 
 on:
   push:
     branches: [main]
-    paths: ['showcase/**']
+    paths: ['showcase/**', '.github/workflows/pages.yml']
   workflow_dispatch:
 
 permissions:
@@ -24,12 +25,14 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           sparse-checkout: showcase
           sparse-checkout-cone-mode: true
+      - name: Fetch the site's LFS files
+        run: git lfs pull --include "showcase/**"
       - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v4
         with:
           path: showcase
       - id: deployment
