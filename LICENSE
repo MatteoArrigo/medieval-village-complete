@@ -1,0 +1,45 @@
+MIT License
+
+Copyright (c) 2025-2026 Matteo Arrigo and the contributors of
+polimi-vulkan-medieval-village (https://github.com/MatteoArrigo/polimi-vulkan-medieval-village)
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+-------------------------------------------------------------------------------
+Not covered by this license
+-------------------------------------------------------------------------------
+
+The MIT License above applies to the source code, shaders, scripts, tools and
+documentation written for this project. It does not apply to the following,
+which keep their own terms:
+
+- assets/: models, textures, HDR skies, fonts and animations by third parties,
+  each under its own license (CC0, CC-BY, Sketchfab and Fab licenses, ...),
+  listed with their authors in assets/README.md. Images and videos rendered
+  from them (docs/media/, showcase/) include those assets.
+
+- include/modules/Starter.hpp: the Vulkan application framework the project
+  started from (adapted from the Vulkan tutorial); it is not the authors' work,
+  and its terms are those of its original authors. The changes made to it in
+  this project are under the MIT License above.
+
+- Third-party libraries, under their own licenses: external/bullet3 (zlib),
+  external/imgui (MIT), and the single-header libraries in include/
+  (nlohmann json.hpp, tiny_gltf.h, tiny_obj_loader.h, stb_*.h, plusaes.hpp,
+  sdefl.h, sinfl.h), each with its license in its file or repository.

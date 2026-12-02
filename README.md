@@ -128,3 +128,7 @@ All the keys, the debug panel and the command-line options: [docs/usage.md](docs
 ## Credits
 
 Built on [Bullet](https://github.com/bulletphysics/bullet3), [Dear ImGui](https://github.com/ocornut/imgui), [GLFW](https://www.glfw.org/), [GLM](https://github.com/g-truc/glm), [tinygltf](https://github.com/syoyo/tinygltf), [stb](https://github.com/nothings/stb) and [nlohmann/json](https://github.com/nlohmann/json). The HDR skies are from [Poly Haven](https://polyhaven.com/); the models, textures and their licenses are listed in [assets/README.md](assets/README.md).
+
+## License
+
+The code is under the [MIT License](LICENSE). The assets, the starting Vulkan framework (`include/modules/Starter.hpp`) and the third-party libraries keep their own licenses: see [LICENSE](LICENSE) and [assets/README.md](assets/README.md).
