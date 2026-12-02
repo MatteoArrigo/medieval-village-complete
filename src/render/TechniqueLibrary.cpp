@@ -193,7 +193,7 @@ void TechniqueLibrary::init(BaseProject *bp, bool sampleShadingVegetation) {
 		T.textureSlots = {"albedo", "normal", "specGloss", "ao", "emissive"};
 		T.params = {
 			{"diffuseFactor", 0, 3, {1.0f, 1.0f, 1.0f}},
-			{"glossinessFactor", 3, 1, {0.5f}},
+			{"glossinessFactor", 3, 1, {1.0f}},
 			{"specularFactor", 4, 3, {1.0f, 1.0f, 1.0f}},
 			{"emissiveFactor", 8, 3, {0.0f, 0.0f, 0.0f}},
 			{"emissiveStrength", 11, 1, {1.0f}},		// nits

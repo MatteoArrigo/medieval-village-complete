@@ -1,0 +1,488 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>__TITLE__</title>
+<!-- Capture explorer (tools/capture/capture.py view / progression / pages): the images and videos are referenced
+     from the capture folders, never copied or recompressed. The data below is written by capture.py. -->
+<style>
+:root{--bg:#0d0e10;--panel:#16181b;--line:#2a2e34;--text:#d9dce1;--dim:#878d97;--a:#5fb0ff;--b:#ffb25f}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;background:var(--bg);color:var(--text);font:13px/1.4 system-ui,-apple-system,Segoe UI,sans-serif}
+body{display:grid;grid-template-columns:270px minmax(0,1fr);height:100vh;overflow:hidden}
+button,select,input{font:inherit;color:inherit}
+#side{border-right:1px solid var(--line);background:var(--panel);display:flex;flex-direction:column;min-height:0}
+#side header{padding:12px 12px 8px}
+#side h1{font-size:14px;margin:0 0 2px}
+#side .sub{color:var(--dim);font-size:11px;margin-bottom:8px}
+#filter{width:100%;padding:5px 8px;background:#0e1012;border:1px solid var(--line);border-radius:6px}
+#list{overflow:auto;flex:1;padding-bottom:12px}
+#list h3{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--dim);margin:12px 12px 4px}
+#list .grp{padding:5px 12px 5px 9px;cursor:pointer;border-left:3px solid transparent}
+#list .grp:hover{background:#1d2024}
+#list .grp.sel{background:#232830;border-left-color:var(--a)}
+#list .grp small{display:block;color:var(--dim);font-size:11px}
+#main{display:flex;flex-direction:column;min-width:0;min-height:0}
+#top{padding:8px 12px;border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+#top h2{font-size:15px;margin:0;font-weight:600}
+#top .shows{color:var(--dim);font-size:12px;flex-basis:100%;margin-top:-4px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.seg button{background:none;border:0;padding:3px 9px;cursor:pointer}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button.on{background:#2b3542;color:#fff}
+.seg button:disabled{opacity:.35;cursor:default}
+.lbl{color:var(--dim);font-size:12px;margin-right:4px}
+select{background:#0e1012;border:1px solid var(--line);border-radius:6px;padding:2px 6px}
+#zoomlbl{color:var(--dim);font-variant-numeric:tabular-nums;min-width:44px;display:inline-block}
+#items{padding:6px 12px;display:flex;gap:6px;flex-wrap:wrap;align-items:stretch;border-bottom:1px solid var(--line)}
+.item{border:1px solid var(--line);border-radius:6px;padding:3px 9px 3px 7px;cursor:pointer;background:#121417;text-align:left;max-width:240px}
+.item .k{color:var(--dim);font-size:11px;margin-right:5px}
+.item small{display:block;color:var(--dim);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item.a{border-color:var(--a);box-shadow:inset 0 -2px var(--a)}
+.item.b{border-color:var(--b);box-shadow:inset 0 -2px var(--b)}
+.item.a.b{box-shadow:inset 0 -2px var(--a),inset 0 -4px var(--b)}
+.item:disabled{opacity:.3;cursor:default}
+.hint{color:var(--dim);font-size:11px;align-self:center;margin-left:auto}
+#view{flex:1;min-height:0;display:grid;gap:3px;padding:3px;background:#000}
+.pane{position:relative;overflow:hidden;background:#060606;cursor:grab;min-width:0;min-height:0;touch-action:none}
+.pane.drag{cursor:grabbing}
+.pane.slider{cursor:ew-resize} .pane.slider.drag{cursor:grabbing}
+.layer,.mix{position:absolute;inset:0}
+.mix{isolation:isolate}
+.layer.blend{mix-blend-mode:difference}
+.stage{position:absolute;left:0;top:0;transform-origin:0 0}
+.stage>img,.stage>video{display:block;width:100%;height:100%;user-select:none;-webkit-user-drag:none}
+.pix .stage>img,.pix .stage>video{image-rendering:pixelated}
+.cap{position:absolute;left:6px;top:6px;padding:2px 7px;background:#000b;border-radius:4px;font-size:12px;pointer-events:none;border-left:3px solid transparent;max-width:calc(50% - 12px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cap.r{left:auto;right:6px}
+.cap.ca{border-left-color:var(--a)} .cap.cb{border-left-color:var(--b)}
+.cap.click{pointer-events:auto;cursor:pointer;max-width:calc(100% - 12px)}
+.missing{position:absolute;inset:0;display:grid;place-items:center;color:var(--dim)}
+.split{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:#fffc;z-index:2;pointer-events:none}
+.split::after{content:'⟷';position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);background:#fff;color:#000;border-radius:10px;padding:0 5px;font-size:12px}
+#info{border-top:1px solid var(--line);height:210px;min-height:60px;overflow:auto;padding:8px 12px;display:flex;gap:24px;align-items:flex-start;background:var(--panel);resize:vertical}
+#info table{border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:12px}
+#info th{color:var(--dim);font-weight:500;text-align:right;padding:2px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+#info td{text-align:right;padding:2px 8px;white-space:nowrap}
+#info td:first-child,#info th:first-child,#info td:nth-child(2),#info th:nth-child(2){text-align:left}
+#info tr.row{cursor:pointer} #info tr.row:hover{background:#1d2024}
+#info tr.ra td:first-child{box-shadow:inset 3px 0 var(--a)} #info tr.rb td:first-child{box-shadow:inset 3px 0 var(--b)}
+#info .up{color:#ff8a7a} #info .dn{color:#7fd88f}
+.card{min-width:220px;max-width:380px;font-size:12px}
+.card h4{margin:0 0 4px;font-size:12px;border-left:3px solid;padding-left:6px}
+.card .kv{color:var(--dim)} .card code{color:var(--text);font-size:11px}
+#vctl{display:none;align-items:center;gap:6px} #vctl.on{display:inline-flex}
+#vctl input{width:180px}
+#help{position:fixed;inset:0;background:#000a;display:none;place-items:center;z-index:9}
+#help.on{display:grid}
+#help div{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:16px 20px;max-width:560px}
+#help kbd{background:#2a2e34;border-radius:3px;padding:0 5px;font-size:12px}
+#help td{padding:2px 10px 2px 0;vertical-align:top}
+</style></head>
+<body>
+<aside id="side"><header><h1 id="title"></h1><div class="sub" id="subtitle"></div>
+<input id="filter" placeholder="Filter shots, variants, features…" autocomplete="off"></header><div id="list"></div></aside>
+<main id="main">
+ <div id="top"></div>
+ <div id="items"></div>
+ <div id="view"></div>
+ <div id="info"></div>
+</main>
+<div id="help"><div><h3 style="margin-top:0">Keys</h3><table>
+<tr><td><kbd>←</kbd> <kbd>→</kbd></td><td>previous / next image as A (with <kbd>Shift</kbd>: as B)</td></tr>
+<tr><td><kbd>1</kbd>…<kbd>9</kbd></td><td>image 1…9 as A (with <kbd>Shift</kbd>: as B)</td></tr>
+<tr><td><kbd>Space</kbd></td><td>swap A and B (in Flip: blink between them)</td></tr>
+<tr><td><kbd>↑</kbd> <kbd>↓</kbd></td><td>previous / next shot</td></tr>
+<tr><td><kbd>F</kbd> <kbd>S</kbd> <kbd>D</kbd> <kbd>B</kbd> <kbd>G</kbd></td><td>Flip, Slider, Difference, Both side by side, Grid</td></tr>
+<tr><td><kbd>X</kbd></td><td>compare along versions / variants</td></tr>
+<tr><td>wheel</td><td>zoom at the cursor (every view follows the same zoom)</td></tr>
+<tr><td>drag</td><td>pan with the left button, or the right or middle one; in Slider the left button moves the split and only right / middle pan</td></tr>
+<tr><td><kbd>0</kbd> / double-click (not in Slider)</td><td>fit; <kbd>Z</kbd> 100% (one screen pixel per image pixel), then 200%, 400%, 800%</td></tr>
+<tr><td><kbd>K</kbd>, <kbd>,</kbd> <kbd>.</kbd></td><td>videos: play/pause, one frame back/forward</td></tr>
+<tr><td>click / shift-click</td><td>an image button or table row: choose A / B</td></tr>
+</table><p style="color:var(--dim);margin-bottom:0">Above 150% the pixels are drawn as squares (no smoothing). The difference is |A − B| per channel, multiplied by the gain.</p></div></div>
+<script>
+const D = __DATA__;
+const $ = (s, r = document) => r.querySelector(s);
+function el(tag, attrs = {}, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === 'class') e.className = v;
+    else if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
+    else if (v !== undefined && v !== null && v !== false) e.setAttribute(k, v === true ? '' : v);
+  }
+  for (const k of kids.flat()) if (k !== null && k !== undefined && k !== false) e.append(k);
+  return e;
+}
+const SUN = ['day', 'sunset', 'night (moonlight)', 'dark night'];
+const cols = D.columns, groups = D.groups, W = D.width, H = D.height;
+const S = {g: 0, axis: '', fixV: '', fixL: cols[cols.length - 1].label, a: -1, b: -1, mode: 'flip',
+           z: 1, cx: .5, cy: .5, split: .5, gain: 4, playing: true, filter: ''};
+
+// ------------------------------------------------------------------------------------------------ model
+function axes(g) {
+  const r = [];
+  if (cols.filter(c => g.cells[c.label]).length > 1) r.push('versions');
+  if (g.members.length > 1) r.push('variants');
+  return r;
+}
+function settingsText(s) {
+  return s && Object.keys(s).length ? Object.entries(s).map(([k, v]) => k + '=' + JSON.stringify(v)).join(', ') : '';
+}
+function items() {
+  const g = groups[S.g];
+  if (S.axis === 'variants')
+    return g.members.map(m => ({key: m.suffix, title: m.suffix || 'default', sub: settingsText(m.settings) || 'the shot as defined',
+      cell: (g.cells[S.fixL] || {})[m.suffix], col: cols.find(c => c.label === S.fixL), member: m}));
+  const member = g.members.find(m => m.suffix === S.fixV);
+  return cols.map(c => ({key: c.label, title: c.label, sub: c.about || c.describe || '',
+    cell: (g.cells[c.label] || {})[S.fixV], col: c, member}));
+}
+function available(it) { return it.map((x, i) => x.cell ? i : -1).filter(i => i >= 0); }
+function normalize() {
+  const g = groups[S.g], ax = axes(g);
+  if (!ax.includes(S.axis)) S.axis = ax.includes(D.axis) ? D.axis : (ax[0] || 'versions');
+  if (!g.members.some(m => m.suffix === S.fixV)) S.fixV = '';
+  if (!g.cells[S.fixL]) S.fixL = [...cols].reverse().find(c => g.cells[c.label]).label;
+  const it = items(), av = available(it), ok = i => i >= 0 && i < it.length && !!it[i].cell;
+  if (!ok(S.a)) S.a = av.length ? av[0] : 0;
+  if (!ok(S.b) || (S.b === S.a && av.length > 1)) {
+    const rest = av.filter(i => i !== S.a);
+    S.b = rest.length ? (S.axis === 'versions' ? rest[rest.length - 1] : rest[0]) : S.a;
+  }
+}
+
+// ------------------------------------------------------------------------------------------------ url state
+function saveHash() {
+  const it = items(), p = new URLSearchParams({s: groups[S.g].id, x: S.axis, m: S.mode,
+    a: it[S.a] ? it[S.a].key : '', b: it[S.b] ? it[S.b].key : ''});
+  if (S.axis === 'versions') p.set('v', S.fixV); else p.set('l', S.fixL);
+  history.replaceState(null, '', '#' + p.toString());
+}
+function loadHash() {
+  const p = new URLSearchParams(location.hash.slice(1));
+  const gi = groups.findIndex(g => g.id === p.get('s'));
+  if (gi >= 0) S.g = gi;
+  if (p.has('x')) S.axis = p.get('x');
+  if (p.has('m')) S.mode = p.get('m');
+  if (p.has('v')) S.fixV = p.get('v');
+  if (p.has('l')) S.fixL = p.get('l');
+  normalize();
+  const it = items(), find = k => it.findIndex(x => x.key === k && x.cell);
+  if (p.has('a') && find(p.get('a')) >= 0) S.a = find(p.get('a'));
+  if (p.has('b') && find(p.get('b')) >= 0) S.b = find(p.get('b'));
+}
+
+// ------------------------------------------------------------------------------------------------ sidebar
+function visibleGroups() {
+  const f = S.filter.toLowerCase();
+  return groups.map((g, i) => i).filter(i => !f || groups[i].search.includes(f));
+}
+function renderList() {
+  const box = $('#list'); box.innerHTML = '';
+  let kind = null;
+  for (const i of visibleGroups()) {
+    const g = groups[i];
+    if (g.kind !== kind) { kind = g.kind; box.append(el('h3', {}, kind === 'path' ? 'Paths (videos)' : 'Shots')); }
+    const nv = cols.filter(c => g.cells[c.label]).length, bits = [];
+    if (g.members.length > 1) bits.push(`${g.members.length - 1} variant${g.members.length > 2 ? 's' : ''}`);
+    if (cols.length > 1) bits.push(`${nv}/${cols.length} versions`);
+    if (g.sun !== null && g.sun !== undefined) bits.push(SUN[g.sun] || 'env ' + g.sun);
+    box.append(el('div', {class: 'grp' + (i === S.g ? ' sel' : ''), onclick: () => { S.g = i; render(); }},
+      g.id, el('small', {}, bits.join(' · '))));
+  }
+  const sel = $('.grp.sel', box);
+  if (sel) sel.scrollIntoView({block: 'nearest'});
+}
+
+// ------------------------------------------------------------------------------------------------ toolbar
+function seg(options, value, set) {
+  return el('span', {class: 'seg'}, options.map(([v, label, disabled, title]) =>
+    el('button', {class: v === value ? 'on' : '', disabled: !!disabled, title: title || '', onclick: () => set(v)}, label)));
+}
+function renderTop() {
+  const g = groups[S.g], ax = axes(g), top = $('#top'); top.innerHTML = '';
+  top.append(el('h2', {}, g.id));
+  top.append(el('span', {}, el('span', {class: 'lbl'}, 'compare'),
+    seg([['versions', 'versions', !ax.includes('versions'), 'the same image in every captured version'],
+         ['variants', 'variants', !ax.includes('variants'), 'the shot and its variants, in one version']],
+        S.axis, v => { S.axis = v; S.a = S.b = -1; render(); })));
+  if (S.axis === 'versions' && g.members.length > 1)
+    top.append(el('span', {}, el('span', {class: 'lbl'}, 'variant'),
+      el('select', {onchange: e => { S.fixV = e.target.value; render(); }},
+        g.members.map(m => el('option', {value: m.suffix, selected: m.suffix === S.fixV}, m.suffix || 'default')))));
+  if (S.axis === 'variants' && cols.length > 1)
+    top.append(el('span', {}, el('span', {class: 'lbl'}, 'version'),
+      el('select', {onchange: e => { S.fixL = e.target.value; render(); }},
+        cols.filter(c => g.cells[c.label]).map(c => el('option', {value: c.label, selected: c.label === S.fixL}, c.label)))));
+  top.append(seg([['flip', 'Flip', 0, 'one image at a time: switch with ← → or Space (F)'],
+                  ['slider', 'Slider', 0, 'A on the left, B on the right (S)'],
+                  ['diff', 'Difference', 0, '|A − B| × gain (D)'],
+                  ['side', 'Side by side', 0, 'A and B, same zoom (B)'],
+                  ['grid', 'Grid', 0, 'every image, same zoom (G)']], S.mode, setMode));
+  const zoom = el('span', {}, el('span', {class: 'lbl'}, 'zoom'),
+    seg([['fit', 'Fit'], ['1', '100%'], ['2', '200%'], ['4', '400%'], ['8', '800%']], null, setZoom), ' ',
+    el('span', {id: 'zoomlbl'}));
+  top.append(zoom);
+  if (S.mode === 'diff')
+    top.append(el('span', {}, el('span', {class: 'lbl'}, 'gain'),
+      seg([1, 2, 4, 8, 16, 32].map(v => [v, '×' + v]), S.gain, v => { S.gain = v; renderView(); renderTop(); })));
+  if (g.kind === 'path') {
+    const vc = el('span', {id: 'vctl', class: 'on'},
+      el('button', {class: 'seg', style: 'padding:2px 10px;background:none;cursor:pointer', onclick: togglePlay}, S.playing ? 'Pause' : 'Play'),
+      el('input', {type: 'range', id: 'scrub', min: 0, max: 1000, value: 0, oninput: e => seekAll(e.target.value / 1000)}),
+      el('span', {id: 'vtime', class: 'lbl'}));
+    top.append(vc);
+  }
+  top.append(el('button', {class: 'seg', style: 'padding:2px 9px;margin-left:auto;background:none;cursor:pointer', onclick: () => $('#help').classList.add('on')}, '? keys'));
+  const meta = [];
+  if (g.sun !== null && g.sun !== undefined) meta.push(SUN[g.sun] || 'environment ' + g.sun);
+  if (g.shows && g.shows.length) meta.push('shows: ' + g.shows.join(', '));
+  if (meta.length) top.append(el('div', {class: 'shows'}, meta.join(' — ')));
+}
+function setMode(m) { S.mode = m; renderTop(); renderView(); saveHash(); }
+
+// ------------------------------------------------------------------------------------------------ image buttons
+function metricText(m) {
+  if (!m || m.frame_ms === undefined) return '';
+  return m.frame_ms.toFixed(2) + ' ms' + (m.gpu_total_ms !== undefined ? ' · GPU ' + m.gpu_total_ms.toFixed(2) : '');
+}
+function renderItems() {
+  const box = $('#items'); box.innerHTML = '';
+  items().forEach((x, i) => {
+    box.append(el('button', {class: 'item' + (i === S.a ? ' a' : '') + (i === S.b ? ' b' : ''), disabled: !x.cell,
+        title: x.sub, onclick: e => select(e.shiftKey ? 'b' : 'a', i),
+        oncontextmenu: e => { e.preventDefault(); if (x.cell) select('b', i); }},
+      el('span', {class: 'k'}, i < 9 ? String(i + 1) : ''), x.title,
+      el('small', {}, x.cell ? (metricText(x.cell.m) || x.sub) : 'not in this version')));
+  });
+  box.append(el('span', {class: 'hint'}, 'click: A · shift-click / right-click: B'));
+}
+
+// ------------------------------------------------------------------------------------------------ viewer
+const cache = new Map();
+function media(src, kind, used) {
+  let m = cache.get(src);
+  if (!m) {
+    m = kind === 'path' ? el('video', {src, muted: true, loop: true, playsinline: true, preload: 'auto'})
+                        : el('img', {src, decoding: 'async', draggable: 'false', alt: ''});
+    if (kind === 'path') m.muted = true;
+    cache.set(src, m);
+  }
+  if (used.has(m)) { m = m.cloneNode(); if (kind === 'path') m.muted = true; }
+  used.add(m);
+  return m;
+}
+function capText(x, tag) { return (tag ? tag + ' · ' : '') + x.title + (x.cell && x.cell.m ? '  ' + metricText(x.cell.m) : ''); }
+function gridColumns(n, vw, vh) {
+  let best = 1, bestScale = 0;
+  for (let c = 1; c <= n; c++) {
+    const r = Math.ceil(n / c), s = Math.min(vw / c / W, vh / r / H);
+    if (s > bestScale) { bestScale = s; best = c; }
+  }
+  return best;
+}
+function renderView() {
+  const v = $('#view'), g = groups[S.g], it = items(), used = new Set(), A = it[S.a], B = it[S.b];
+  v.innerHTML = ''; v.style.gridTemplateColumns = ''; v.style.gridTemplateRows = '';
+  const layer = (x, cls = '') => el('div', {class: 'layer ' + cls}, el('div', {class: 'stage'}, media(x.cell.src, g.kind, used)));
+  const pane = (...kids) => { const p = el('div', {class: 'pane'}, ...kids); hookPane(p); v.append(p); return p; };
+  if (!A || !A.cell) { v.append(el('div', {class: 'missing'}, 'nothing captured')); return; }
+  if (S.mode === 'flip') {
+    const p = pane();
+    it.forEach((x, i) => { if (x.cell) { const L = layer(x); L.dataset.i = i; L.hidden = i !== S.a; p.append(L); } });
+    p.append(el('div', {class: 'cap ' + (S.a === S.b ? 'ca' : 'ca'), id: 'flipcap'}, capText(A, String(S.a + 1))));
+  } else if (S.mode === 'slider') {
+    const p = pane(layer(B), layer(A, 'top'), el('div', {class: 'split'}),
+      el('div', {class: 'cap ca'}, capText(A, 'A')), el('div', {class: 'cap cb r'}, capText(B, 'B')));
+    p.classList.add('slider');
+  } else if (S.mode === 'diff') {
+    pane(el('div', {class: 'mix', style: `filter:brightness(${S.gain})`}, layer(A), layer(B, 'blend')),
+      el('div', {class: 'cap'}, `|${A.title} − ${B.title}| × ${S.gain}`));
+  } else if (S.mode === 'side') {
+    v.style.gridTemplateColumns = '1fr 1fr';
+    pane(layer(A), el('div', {class: 'cap ca'}, capText(A, 'A')));
+    pane(layer(B), el('div', {class: 'cap cb'}, capText(B, 'B')));
+  } else {
+    const av = available(it), c = gridColumns(av.length, v.clientWidth, v.clientHeight);
+    v.style.gridTemplateColumns = `repeat(${c}, 1fr)`;
+    v.style.gridTemplateRows = `repeat(${Math.ceil(av.length / c)}, 1fr)`;
+    for (const i of av) {
+      const x = it[i];
+      pane(layer(x), el('div', {class: 'cap click' + (i === S.a ? ' ca' : i === S.b ? ' cb' : ''), title: 'click: A, shift-click: B',
+        onclick: e => select(e.shiftKey ? 'b' : 'a', i)}, capText(x, String(i + 1))));
+    }
+  }
+  updateSplit();
+  requestAnimationFrame(applyT);
+  syncPlay();
+}
+
+function paneT(p) {
+  const pw = p.clientWidth, ph = p.clientHeight, fit = Math.min(pw / W, ph / H), s = fit * S.z;
+  return {pw, ph, fit, s, tx: pw / 2 - S.cx * W * s, ty: ph / 2 - S.cy * H * s};
+}
+function applyT() {
+  let first = null;
+  for (const p of document.querySelectorAll('#view .pane')) {
+    const t = paneT(p);
+    first = first || t;
+    p.classList.toggle('pix', t.s >= 1.5);
+    for (const st of p.querySelectorAll('.stage')) {
+      st.style.width = W + 'px'; st.style.height = H + 'px';
+      st.style.transform = `translate(${t.tx}px,${t.ty}px) scale(${t.s})`;
+    }
+  }
+  const zl = $('#zoomlbl');
+  if (zl && first) zl.textContent = Math.round(first.s * 100 * devicePixelRatio) + '%';
+}
+function clampC() { S.cx = Math.min(1, Math.max(0, S.cx)); S.cy = Math.min(1, Math.max(0, S.cy)); }
+function setZoom(v) {
+  const p = $('#view .pane');
+  if (v === 'fit' || !p) { S.z = 1; S.cx = S.cy = .5; }
+  else S.z = (+v / devicePixelRatio) / paneT(p).fit;      // 100% = one image pixel per device pixel
+  applyT();
+}
+function hookPane(p) {
+  p.addEventListener('wheel', e => {
+    e.preventDefault();
+    const r = p.getBoundingClientRect(), t = paneT(p), px = e.clientX - r.left, py = e.clientY - r.top;
+    const ix = (px - t.tx) / (W * t.s), iy = (py - t.ty) / (H * t.s);
+    const dy = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 400 : 1);
+    S.z = Math.min(128, Math.max(.5, S.z * Math.exp(-dy * .0015)));
+    const s2 = t.fit * S.z;
+    S.cx = ix - (px - t.pw / 2) / (W * s2); S.cy = iy - (py - t.ph / 2) / (H * s2);
+    clampC(); applyT();
+  }, {passive: false});
+  // left button: pans, except in the Slider view where it moves the split (anywhere in the image); right or middle
+  // button: pans in every view
+  p.addEventListener('contextmenu', e => e.preventDefault());
+  p.addEventListener('mousedown', e => { if (e.button === 1) e.preventDefault(); });     // (no autoscroll)
+  p.addEventListener('pointerdown', e => {
+    if (e.button > 2 || e.target.closest('.cap.click')) return;
+    e.preventDefault();
+    p.setPointerCapture(e.pointerId);
+    const splitting = e.button === 0 && p.classList.contains('slider');
+    const setSplit = ev => { const r = p.getBoundingClientRect(); S.split = Math.min(1, Math.max(0, (ev.clientX - r.left) / r.width)); updateSplit(); };
+    let x = e.clientX, y = e.clientY;
+    const mv = splitting ? setSplit : ev => {
+      const t = paneT(p);
+      S.cx -= (ev.clientX - x) / (W * t.s); S.cy -= (ev.clientY - y) / (H * t.s);
+      x = ev.clientX; y = ev.clientY; clampC(); applyT();
+    };
+    if (splitting) setSplit(e); else p.classList.add('drag');
+    const up = () => { p.classList.remove('drag'); p.removeEventListener('pointermove', mv); p.removeEventListener('pointerup', up); };
+    p.addEventListener('pointermove', mv); p.addEventListener('pointerup', up);
+  });
+  p.addEventListener('dblclick', e => { if (!e.target.closest('.cap.click') && !p.classList.contains('slider')) setZoom('fit'); });
+}
+function updateSplit() {
+  const t = $('#view .layer.top'), h = $('#view .split');
+  if (t) t.style.clipPath = `inset(0 ${(1 - S.split) * 100}% 0 0)`;
+  if (h) h.style.left = S.split * 100 + '%';
+}
+
+// ------------------------------------------------------------------------------------------------ videos
+function videos() { return [...document.querySelectorAll('#view video')]; }
+function master() { const vs = videos(); return vs.find(v => !v.closest('[hidden]')) || vs[0]; }
+function syncPlay() { for (const v of videos()) { if (S.playing) v.play().catch(() => {}); else v.pause(); } }
+function togglePlay() { S.playing = !S.playing; syncPlay(); renderTop(); }
+function seekAll(f) { const m = master(); if (!m || !m.duration) return; for (const v of videos()) v.currentTime = f * m.duration; }
+function stepFrame(d) { S.playing = false; syncPlay(); renderTop(); const m = master(); if (!m) return; const t = Math.max(0, m.currentTime + d / 30); for (const v of videos()) v.currentTime = t; }
+setInterval(() => {
+  const m = master(); if (!m) return;
+  for (const v of videos()) if (v !== m && v.readyState > 1 && Math.abs(v.currentTime - m.currentTime) > .04) v.currentTime = m.currentTime;
+  const sc = $('#scrub'), vt = $('#vtime');
+  if (sc && m.duration) sc.value = Math.round(1000 * m.currentTime / m.duration);
+  if (vt && m.duration) vt.textContent = m.currentTime.toFixed(2) + ' / ' + m.duration.toFixed(2) + ' s';
+}, 100);
+
+// ------------------------------------------------------------------------------------------------ info panel
+const NAMES = {frame_ms: 'frame', frame_ms_p95: 'frame p95', gpu_total_ms: 'GPU total'};
+function renderInfo() {
+  const box = $('#info'), it = items(), A = it[S.a], B = it[S.b];
+  box.innerHTML = '';
+  const keys = [];
+  for (const x of it) if (x.cell && x.cell.m) for (const k of Object.keys(x.cell.m)) if (k.endsWith('_ms') && !keys.includes(k)) keys.push(k);
+  const order = k => k === 'frame_ms' ? 0 : k === 'frame_ms_p95' ? 1 : k === 'gpu_total_ms' ? 2 : 3;
+  keys.sort((p, q) => order(p) - order(q) || p.localeCompare(q));
+  if (keys.length) {
+    const ref = A && A.cell && A.cell.m;
+    const head = el('tr', {}, el('th', {}, ''), el('th', {}, S.axis === 'versions' ? 'version' : 'variant'),
+      keys.map(k => el('th', {}, (NAMES[k] || k.replace(/^gpu_/, '').replace(/_ms$/, '')) + ' ms')), el('th', {}, 'GPU vs A'));
+    const rows = it.map((x, i) => {
+      const m = x.cell && x.cell.m;
+      let rel = '';
+      if (m && ref && i !== S.a && m.gpu_total_ms && ref.gpu_total_ms) {
+        const d = 100 * (m.gpu_total_ms / ref.gpu_total_ms - 1);
+        rel = el('span', {class: Math.abs(d) < 1 ? '' : d > 0 ? 'up' : 'dn'}, (d > 0 ? '+' : '') + d.toFixed(1) + '%');
+      }
+      return el('tr', {class: 'row' + (i === S.a ? ' ra' : '') + (i === S.b ? ' rb' : ''),
+          onclick: e => x.cell && select(e.shiftKey ? 'b' : 'a', i)},
+        el('td', {}, (i === S.a ? 'A' : '') + (i === S.b ? 'B' : '')), el('td', {}, x.title),
+        keys.map(k => el('td', {}, m && m[k] !== undefined ? m[k].toFixed(2) : x.cell ? '' : '—')), el('td', {}, rel));
+    });
+    box.append(el('table', {}, head, rows));
+  }
+  for (const [x, tag, color] of [[A, 'A', 'var(--a)'], [B, 'B', 'var(--b)']]) {
+    if (!x || (tag === 'B' && S.b === S.a)) continue;
+    const c = x.col, m = x.member, kv = (k, v) => v ? el('div', {}, el('span', {class: 'kv'}, k + ': '), v) : null;
+    box.append(el('div', {class: 'card'}, el('h4', {style: `border-color:${color}`}, tag + ' · ' + x.title),
+      kv('version', c.label + (c.about ? ' — ' + c.about : '')),
+      kv('commit', c.describe ? el('code', {}, c.describe + (c.dirty ? ' (dirty)' : '') + (c.patches && c.patches.length ? ' + ' + c.patches.join(', ') : '')) : null),
+      kv('captured', c.date ? c.date.replace('T', ' ') + (c.size ? ', ' + c.size : '') : null),
+      kv('settings', m ? (settingsText(m.settings) ? el('code', {}, settingsText(m.settings)) : (m.suffix ? null : 'the shot as defined')) : null),
+      kv('file', x.cell ? el('a', {href: x.cell.src, target: '_blank', style: 'color:var(--a)'}, decodeURIComponent(x.cell.src.split('/').pop())) : null)));
+  }
+}
+
+// ------------------------------------------------------------------------------------------------ actions
+function select(which, i) {
+  const it = items(); if (!it[i] || !it[i].cell) return;
+  S[which] = i;
+  if (S.mode === 'flip' && which === 'a') {
+    for (const L of document.querySelectorAll('#view .layer')) L.hidden = +L.dataset.i !== i;
+    const cap = $('#flipcap'); if (cap) cap.textContent = capText(it[i], String(i + 1));
+  } else if (S.mode === 'flip' && which === 'b') {
+    /* nothing visible changes */
+  } else renderView();
+  renderItems(); renderInfo(); saveHash();
+}
+function step(which, d) {
+  const av = available(items()); if (!av.length) return;
+  const k = av.indexOf(S[which]);
+  select(which, av[(k + d + av.length) % av.length]);
+}
+function stepGroup(d) {
+  const vis = visibleGroups(); if (!vis.length) return;
+  const k = vis.indexOf(S.g);
+  S.g = vis[k < 0 ? 0 : Math.min(vis.length - 1, Math.max(0, k + d))];
+  render();
+}
+function render() { normalize(); renderList(); renderTop(); renderItems(); renderView(); renderInfo(); saveHash(); }
+
+document.addEventListener('keydown', e => {
+  if ((e.target.closest && e.target.closest('input,select,textarea')) || e.ctrlKey || e.metaKey || e.altKey) return;
+  if ($('#help').classList.contains('on')) { $('#help').classList.remove('on'); e.preventDefault(); return; }
+  const k = e.key.toLowerCase(), digit = /^Digit[1-9]$/.test(e.code) ? +e.code.slice(5) : 0;
+  if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') step(e.shiftKey ? 'b' : 'a', e.key === 'ArrowRight' ? 1 : -1);
+  else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') stepGroup(e.key === 'ArrowDown' ? 1 : -1);
+  else if (e.key === ' ') { const t = S.a; S.a = S.b; S.b = t; select('a', S.a); }
+  else if (digit) select(e.shiftKey ? 'b' : 'a', digit - 1);
+  else if ({f: 1, s: 1, d: 1, b: 1, g: 1}[k]) setMode({f: 'flip', s: 'slider', d: 'diff', b: 'side', g: 'grid'}[k]);
+  else if (k === 'x') { const ax = axes(groups[S.g]); if (ax.length > 1) { S.axis = S.axis === 'versions' ? 'variants' : 'versions'; S.a = S.b = -1; render(); } }
+  else if (k === '0') setZoom('fit');
+  else if (k === 'z') { const p = $('#view .pane'); const cur = p ? paneT(p).s * devicePixelRatio : 1; setZoom([1, 2, 4, 8].find(z => z > cur * 1.01) || 1); }
+  else if (k === 'k') togglePlay();
+  else if (e.key === ',' || e.key === '.') stepFrame(e.key === '.' ? 1 : -1);
+  else if (e.key === '?') $('#help').classList.add('on');
+  else return;
+  e.preventDefault();
+});
+$('#help').addEventListener('click', () => $('#help').classList.remove('on'));
+$('#filter').addEventListener('input', e => { S.filter = e.target.value; renderList(); });
+$('#filter').addEventListener('keydown', e => { if (e.key === 'Enter') { const v = visibleGroups(); if (v.length) { S.g = v[0]; render(); e.target.blur(); } } });
+let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => S.mode === 'grid' ? renderView() : applyT(), 80); });
+$('#title').textContent = D.title; document.title = D.title;
+$('#subtitle').textContent = D.subtitle;
+loadHash();
+render();
+</script>
+</body></html>
