@@ -1,5 +1,6 @@
 #include "ui/PlacementTool.hpp"
 
+#include <algorithm>
 #include <cmath>
 #include <cstdio>
 #include <fstream>
@@ -40,6 +41,11 @@ void decompose(const glm::mat4 &M, glm::vec3 &p, glm::vec3 &eulerDeg, glm::vec3 
 double round4(float v) {
 	const double r = std::round((double)v * 1e4) / 1e4;
 	return r == 0.0 ? 0.0 : r;		// no "-0.0"
+}
+
+double round6(float v) {
+	const double r = std::round((double)v * 1e6) / 1e6;
+	return r == 0.0 ? 0.0 : r;
 }
 
 /** One scene.json entry in the file's own style: one line, ", " and ": " separators */
@@ -115,7 +121,69 @@ void PlacementTool::select(Entity e) {
 	} else {
 		decompose(M, position, euler, scale);
 	}
+	groupMaterials.clear();
+	for(Entity o : group) {
+		if(const RenderComponent *rc = ctx.world->get<RenderComponent>(o))
+			for(const RenderPart &p : rc->parts)
+				if(p.material != nullptr && std::find(groupMaterials.begin(), groupMaterials.end(), p.material->index) == groupMaterials.end())
+					groupMaterials.push_back(p.material->index);
+	}
+	materialUsers.clear();
+	ctx.world->each<RenderComponent>([&](Entity, RenderComponent &rc) {
+		for(const RenderPart &p : rc.parts) if(p.material != nullptr) materialUsers[p.material->index]++;
+	});
 	status.clear();
+}
+
+void PlacementTool::drawMaterials() {
+	ImGui::Separator();
+	ImGui::Text("Materials (%d)", (int)groupMaterials.size());
+	for(int idx : groupMaterials) {
+		Material *m = ctx.assets->allMaterials()[idx];
+		auto edit = materialEdits.find(idx);
+		const std::string title = m->id + (edit == materialEdits.end() ? "" : edit->second.shown ? "  *" : "  * (not shown)");
+		ImGui::PushID(idx);
+		if(ImGui::CollapsingHeader((title + "###mat").c_str(), ImGuiTreeNodeFlags_DefaultOpen)) {
+			const int users = materialUsers.count(idx) ? materialUsers[idx] : 0;
+			ImGui::TextDisabled("technique %s, used by %d render part%s", m->technique->name.c_str(), users, users == 1 ? "" : "s (all change)");
+			ImGui::PushItemWidth(-ImGui::GetFontSize() * 7.0f);
+			for(const TechniqueParam &P : m->technique->params) {
+				float *v = &m->params[0].x + P.offset;
+				const bool color = P.size == 3 && (P.name.rfind("diffuse", 0) == 0 || P.name.rfind("specular", 0) == 0 ||
+												   P.name.rfind("emissive", 0) == 0 || P.name.find("olor") != std::string::npos);
+				const float before[4] = {v[0], P.size > 1 ? v[1] : 0.0f, P.size > 2 ? v[2] : 0.0f, P.size > 3 ? v[3] : 0.0f};
+				bool c;
+				if(color) c = ImGui::ColorEdit3(P.name.c_str(), v, ImGuiColorEditFlags_Float | ImGuiColorEditFlags_HDR);
+				else c = ImGui::DragScalarN(P.name.c_str(), ImGuiDataType_Float, v, P.size, 0.005f, nullptr, nullptr, "%.4f");
+				if(c) {
+					if(edit == materialEdits.end()) {
+						// the value before this change, for every param: the original of the whole material
+						MaterialEdit me;
+						for(int k = 0; k < 4; k++) me.original[k] = m->params[k];
+						for(int k = 0; k < P.size; k++) (&me.original[0].x)[P.offset + k] = before[k];
+						edit = materialEdits.emplace(idx, me).first;
+					}
+					edit->second.shown = false;
+				}
+			}
+			ImGui::PopItemWidth();
+			ImGui::BeginDisabled(edit == materialEdits.end());
+			if(ImGui::Button("Show")) {
+				ctx.renderer->setMaterial(idx, &m->params[0].x);
+				edit->second.shown = true;
+				status = "material " + m->id + " loaded on the GPU";
+			}
+			if(ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled)) ImGui::SetTooltip("Loads the factors on the GPU: the scene shows them");
+			ImGui::SameLine();
+			if(ImGui::Button("Reset")) {
+				for(int k = 0; k < 4; k++) m->params[k] = edit->second.original[k];
+				ctx.renderer->setMaterial(idx, &m->params[0].x);
+				materialEdits.erase(edit);
+			}
+			ImGui::EndDisabled();
+		}
+		ImGui::PopID();
+	}
 }
 
 void PlacementTool::apply() {
@@ -229,9 +297,9 @@ std::string PlacementTool::transformJson() const {
 	return buf;
 }
 
-bool PlacementTool::saveToScene(int &entities, int &files) {
-	entities = files = 0;
-	if(edited.empty()) return true;
+bool PlacementTool::saveToScene(int &entities, int &materials, int &files) {
+	entities = materials = files = 0;
+	if(edited.empty() && materialEdits.empty()) return true;
 	const char *src = getenv("CG_SCENE_SOURCE");
 	const std::string source = src ? src : "../assets/scene.json";
 	auto localOf = [](const std::string &f) { return f.substr(0, f.size() - 5) + ".local.json"; };
@@ -239,7 +307,12 @@ bool PlacementTool::saveToScene(int &entities, int &files) {
 
 	std::map<std::string, Entity> byId;
 	for(const auto &[e, _] : edited) byId[ctx.world->id(e)] = e;
-	std::set<std::string> found;
+	std::map<std::string, const Material *> matById;
+	for(const auto &[idx, _] : materialEdits) {
+		const Material *m = ctx.assets->allMaterials()[idx];
+		matById[m->id] = m;
+	}
+	std::set<std::string> found, foundMat;
 	for(const std::string &file : paths) {
 		std::ifstream in(file);
 		if(!in.is_open()) continue;
@@ -247,11 +320,13 @@ bool PlacementTool::saveToScene(int &entities, int &files) {
 		for(std::string l; std::getline(in, l);) lines.push_back(l);
 		in.close();
 		bool changed = false;
-		bool inEntities = false;	// ids are unique only within a section: an asset file can have an entity's id
+		bool inEntities = false, inMaterials = false;	// ids are unique only within a section: an asset file can have an entity's id
 		for(std::string &l : lines) {
 			if(l.find("\"entities\": [") != std::string::npos) { inEntities = true; continue; }
-			if(inEntities && l.find_first_not_of(" \t") != std::string::npos && l[l.find_first_not_of(" \t")] == ']') inEntities = false;
-			if(!inEntities) continue;
+			if(l.find("\"materials\": [") != std::string::npos) { inMaterials = true; continue; }
+			if((inEntities || inMaterials) && l.find_first_not_of(" \t") != std::string::npos && l[l.find_first_not_of(" \t")] == ']')
+				inEntities = inMaterials = false;
+			if(!inEntities && !inMaterials) continue;
 			const size_t start = l.find("{\"id\": \"");
 			if(start == std::string::npos) continue;
 			std::string body = l.substr(start);
@@ -259,6 +334,30 @@ bool PlacementTool::saveToScene(int &entities, int &files) {
 			if(comma) body.pop_back();
 			nlohmann::ordered_json j;
 			try { j = nlohmann::ordered_json::parse(body); } catch(...) { continue; }
+			if(inMaterials) {
+				auto mit = matById.find(j.value("id", ""));
+				if(mit == matById.end()) continue;
+				const Material &m = *mit->second;
+				// the "params" of the material: the keys it already has (in their order) and the ones that differ from the default
+				nlohmann::ordered_json params = j.contains("params") && j["params"].is_object() ? j["params"] : nlohmann::ordered_json::object();
+				const float *v = &m.params[0].x;
+				for(const TechniqueParam &P : m.technique->params) {
+					bool differs = false;
+					for(int k = 0; k < P.size; k++) differs |= std::fabs(v[P.offset + k] - P.defaults[k]) > 1e-6f;
+					if(!differs && !params.contains(P.name)) continue;
+					if(P.size == 1) params[P.name] = round6(v[P.offset]);
+					else {
+						nlohmann::ordered_json arr = nlohmann::ordered_json::array();
+						for(int k = 0; k < P.size; k++) arr.push_back(round6(v[P.offset + k]));
+						params[P.name] = arr;
+					}
+				}
+				j["params"] = params;
+				l = l.substr(0, start) + toLine(j) + (comma ? "," : "");
+				changed = true;
+				foundMat.insert(mit->first);
+				continue;
+			}
 			auto it = byId.find(j.value("id", ""));
 			if(it == byId.end()) continue;
 			glm::vec3 p, r, s;
@@ -287,6 +386,7 @@ bool PlacementTool::saveToScene(int &entities, int &files) {
 		}
 	}
 	entities = (int)found.size();
+	materials = (int)foundMat.size();
 	return true;
 }
 
@@ -368,20 +468,22 @@ void PlacementTool::draw() {
 			ImGui::SetClipboardText(transformJson().c_str());
 			status = "transform copied";
 		}
+		drawMaterials();
 	}
 
 	ImGui::Separator();
-	ImGui::Text("Edited entities: %d", (int)edited.size());
-	ImGui::BeginDisabled(edited.empty());
+	ImGui::Text("Edited entities: %d, materials: %d", (int)edited.size(), (int)materialEdits.size());
+	ImGui::BeginDisabled(edited.empty() && materialEdits.empty());
 	if(ImGui::Button("Save edits to scene")) {
-		int entities, files;
-		if(!saveToScene(entities, files)) status = "ERROR: cannot write a scene file";
-		else status = std::to_string(entities) + (entities == 1 ? " entity" : " entities") + " saved (" +
+		int entities, materials, files;
+		if(!saveToScene(entities, materials, files)) status = "ERROR: cannot write a scene file";
+		else status = std::to_string(entities) + (entities == 1 ? " entity" : " entities") + ", " + std::to_string(materials) +
+					  (materials == 1 ? " material" : " materials") + " saved (" +
 					  std::to_string(files) + (files == 1 ? " file" : " files: the source scene and the build's copy") + ")";
 	}
 	ImGui::EndDisabled();
 	if(ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled)) {
-		ImGui::SetTooltip("Rewrites the lines of the edited entities (translate, eulerAngles, scale) in the source scene\n"
+		ImGui::SetTooltip("Rewrites the lines of the edited entities (translate, eulerAngles, scale) and materials (params) in the source scene\n"
 						  "(../assets/scene.json, or CG_SCENE_SOURCE) and in the build's copy, and in scene.local.json\n"
 						  "for the entities that are there. Colliders follow after a restart.");
 	}

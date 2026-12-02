@@ -30,6 +30,10 @@ class AssetLibrary;
  *           of the line are kept). It writes both the source scene (../assets/scene.json from the build folder, or
  *           CG_SCENE_SOURCE) and the build's copy, and scene.local.json for the entities that are there.
  *
+ *  Material factors of the selection (every parameter of its materials' technique): edited in the window, loaded on
+ *           the GPU with "Show" (all the entities sharing the material change), restored with "Reset". "Save edits
+ *           to scene" also writes the "params" of the edited materials in the "materials" section of the scene files.
+ *
  * Limits: colliders are built at start-up (the physics keeps the old position until a restart); entities whose
  * transform comes from their GLTF node (no transform keys) get explicit keys when saved.
  */
@@ -55,6 +59,10 @@ private:
 	struct Edit {
 		glm::mat4 original;		// transform at start-up (for "Revert")
 	};
+	struct MaterialEdit {
+		glm::vec4 original[4];	// parameters at start-up (for "Reset")
+		bool shown = true;		// the GPU table holds the current values
+	};
 	Context ctx{};
 	std::vector<Entity> group;					// current selection
 	glm::vec3 position{0.0f}, euler{0.0f}, scale{1.0f};	// edited values of the group (degrees for euler)
@@ -62,11 +70,15 @@ private:
 	glm::vec3 pivot0{0.0f};						//   its center at selection
 	glm::mat4 select0{1.0f};					//   its transform at selection
 	std::map<Entity, Edit> edited;				// every entity changed in this session
+	std::vector<int> groupMaterials;			// materials (indices) of the selection's render parts
+	std::map<int, int> materialUsers;			// render parts using each material (an edit changes all of them)
+	std::map<int, MaterialEdit> materialEdits;	// every material changed in this session
 	char filter[64] = "";
 	std::string status;
 
 	void select(Entity e);
 	glm::vec3 center() const;					// center of the group's bounding spheres
+	void drawMaterials();						// the factors of the selection's materials: edit, "Show" (GPU), "Reset"
 	void apply();								// writes position / euler / scale into the group's transforms
 	Entity pick(float mouseX, float mouseY) const;
 	/** Distance along the ray (origin, unit dir) of the nearest triangle of a render part; < 0 if missed */
@@ -75,6 +87,6 @@ private:
 	void snapToGround();
 	std::string transformJson() const;
 	/** Writes the edited entities into the scene files; returns false on write errors.
-	 *  entities: how many edited entities were found, files: how many files were changed */
-	bool saveToScene(int &entities, int &files);
+	 *  entities / materials: how many edited ones were found, files: how many files were changed */
+	bool saveToScene(int &entities, int &materials, int &files);
 };

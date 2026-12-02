@@ -287,6 +287,10 @@ void Renderer::setTransform(int i, const glm::mat4 &transform) {
 	}
 }
 
+void Renderer::setMaterial(int material, const float *params) {
+	BP->updateDeviceLocalBuffer(params, sizeof(GPUMaterial), sizeof(GPUMaterial) * material, materialBuffer);
+}
+
 GPUJoint *Renderer::joints(int i) {
 	return info[i].jointBase >= 0 ? &jointData[info[i].jointBase] : nullptr;
 }

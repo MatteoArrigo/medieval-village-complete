@@ -713,6 +713,7 @@ protected:
 	 * Bindings are filled in the order they appear in the layout: image bindings consume the images
 	 * vector, buffer bindings the buffers vector, count entries each. Both vectors must contain
 	 * exactly the entries the layout needs. */
+	void updateDeviceLocalBuffer(const void *data, VkDeviceSize size, size_t offset, VkBuffer& buffer);
 	VkDescriptorSet allocateDescriptorSet(DescriptorSetLayout *DSL,
 				  const std::vector<VkDescriptorImageInfo> &images,
 				  const std::vector<VkDescriptorBufferInfo> &buffers = {});
@@ -1897,6 +1898,19 @@ void BaseProject::destroyHostBuffer(HostBuffer &hb) {
 	vkDestroyBuffer(device, hb.buffer, nullptr);
 	vkFreeMemory(device, hb.memory, nullptr);
 	hb = HostBuffer{};
+}
+
+void BaseProject::updateDeviceLocalBuffer(const void *data, VkDeviceSize size, size_t offset, VkBuffer& buffer) {
+	HostBuffer staging = createHostBuffer(size, VK_BUFFER_USAGE_TRANSFER_SRC_BIT);
+	memcpy(staging.mapped, data, size);
+	VkCommandBuffer cmd = beginSingleTimeCommands();
+	VkBufferCopy region{};
+	region.srcOffset = 0;
+	region.dstOffset = offset;
+	region.size = size;
+	vkCmdCopyBuffer(cmd, staging.buffer, buffer, 1, &region);
+	endSingleTimeCommands(cmd);
+	destroyHostBuffer(staging);
 }
 
 uint32_t BaseProject::findMemoryType(uint32_t typeFilter, VkMemoryPropertyFlags properties) {

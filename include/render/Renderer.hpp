@@ -84,6 +84,8 @@ public:
 	/* ---- Per-frame interface ---- */
 	/** Moves an object. The first time a static object moves, it becomes dynamic. */
 	void setTransform(int object, const glm::mat4 &transform);
+	/** Loads the 16 packed parameters of a material (Material::index) into the GPU material table */
+	void setMaterial(int material, const float *params);
 	/** Joint matrices of a skinned object (written by the application), and how many are valid */
 	GPUJoint *joints(int object);
 	void setJointsCount(int object, int count);
