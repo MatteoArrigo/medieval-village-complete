@@ -139,6 +139,7 @@ json_sections.txt
 docs/archive/*
 docs/code-walkthrough/*
 docs/improvements/*
+docs/roadmap-portfolio.md
 
 # Showcase assets: raw downloads, local-only assets (Sketchfab Standard license), tooling
 assets_src/
