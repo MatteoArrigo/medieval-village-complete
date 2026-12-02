@@ -1,5 +1,6 @@
 {
  "title": "HDR rendering: from an 8-bit pipeline to physically based exposure",
+ "home": "../index.html",
  "intro": "The demo started as an 8-bit forward renderer: lights and sky went straight to the display, so highlights clipped and every time of day needed hand-tuned colors. This chapter made the pipeline high dynamic range end to end: physical light units, HDR skies, exposure, tone mapping and bloom. Every comparison below comes from the capture system: the same camera, frame and animation state, rendered by two versions of the code or by one build with a single feature switched off. Drag a slider to compare.",
  "features": [
   {

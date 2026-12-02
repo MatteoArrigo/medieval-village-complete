@@ -87,7 +87,15 @@ Views: **Flip** (one image at a time, ← → or Space to blink between A and B:
 
 ## The showcase
 
-`python3 tools/showcase/build.py` builds `showcase/index.html` from the captures: for every feature of [tools/showcase/showcase.json](../showcase/showcase.json) a short text and one or two comparisons (before/after sliders, enlarged crops of where two images differ most, contrast-stretched crops for one-step differences such as dithering, grids of the tone mapping operators, synchronized videos). Run it after `history`.
+The showcase site (`showcase/`, published with GitHub Pages by [.github/workflows/pages.yml](../../.github/workflows/pages.yml) when it changes on `main`) is built from the captures by `tools/showcase/build.py`, one page per chapter: for every feature of the chapter's spec a short text and one or two comparisons (before/after sliders, enlarged crops of where two images differ most, contrast-stretched crops for one-step differences such as dithering, grids, synchronized videos, single clips).
+
+| Page | Command |
+|---|---|
+| `showcase/hdr/`: HDR rendering | `python3 tools/showcase/build.py` (spec [showcase.json](../showcase/showcase.json); run it after `history`) |
+| `showcase/ibl-pbr/`: IBL and PBR | `python3 tools/showcase/build.py --spec tools/showcase/ibl-pbr.json --out showcase/ibl-pbr` |
+| `showcase/index.html`: the landing page (reel and chapter cards) | `python3 tools/showcase/build.py --landing tools/showcase/site.json` |
+
+`--html-only` rewrites a page's HTML and keeps its media: the site is in git, and re-encoded images and videos would be new files to store. Keep the videos short and re-encoded (the builder uses CRF 26): GitHub Pages serves files up to 100 MB and sites up to 1 GB.
 
 ## Two ways to compare
 

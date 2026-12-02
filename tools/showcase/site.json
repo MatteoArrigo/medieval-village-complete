@@ -1,0 +1,23 @@
+{
+ "title": "Medieval Village: a physically based Vulkan renderer",
+ "intro": "Before/after comparisons of the renderer's features, rendered by the capture system: the same camera, frame and animation state, with one feature switched off in the same build, or two versions of the code. Source code and write-ups: <a href=\"https://github.com/MatteoArrigo/medieval-village-complete\">GitHub repository</a>.",
+ "reel": {
+  "src": "readme-6c395c6/reel",
+  "caption": "Camera paths from the capture system: over the village at sunset, the sun's glitter on the lake, the bell's reflection, a night descent into the feast with automatic exposure.",
+  "crf": 30
+ },
+ "chapters": [
+  {
+   "title": "HDR rendering",
+   "href": "hdr/index.html",
+   "thumb": "readme-6c395c6/13_statue_night",
+   "text": "From an 8-bit pipeline to physical units: HDR target, tone mapping operators, HDR skies, Karis-weighted resolve, emissive materials, automatic exposure, bloom, dithering."
+  },
+  {
+   "title": "Image-based lighting and PBR",
+   "href": "ibl-pbr/index.html",
+   "thumb": "readme-6c395c6/29_mirror_shield_day",
+   "text": "SH9 diffuse and split-sum specular IBL, reflection probes, one GGX BRDF with multiple scattering, specular occlusion, physically valid materials."
+  }
+ ]
+}

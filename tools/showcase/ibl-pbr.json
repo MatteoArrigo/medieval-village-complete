@@ -1,0 +1,208 @@
+{
+ "title": "Image-based lighting and physically based materials",
+ "home": "../index.html",
+ "intro": "Before this chapter, every surface in shadow received a constant grey ambient, metals had nothing to reflect, and three different BRDFs shaded the scene. This chapter lit every surface with the real sky around it (diffuse and specular image-based lighting), added reflection probes for the local surroundings, unified the shading under one energy-conserving GGX BRDF, and made every texture hold physically valid values. Every comparison comes from the capture system: the same camera, frame and animation state, with one feature switched off in the same build. Drag a slider to compare.",
+ "features": [
+  {
+   "id": "ibl",
+   "title": "Image-based lighting: the big step",
+   "text": "Constant ambient against the sky's real light. The diffuse part is the sky projected on nine spherical-harmonic coefficients (SH9); the specular part is a GGX-prefiltered cube map times a DFG lookup table (the split sum). Shadowed sides take the color of the sky that reaches them, and metals finally reflect something.",
+   "items": [
+    {
+     "kind": "compare",
+     "a": "readme-6c395c6/22_feast_table_day__ibl0",
+     "b": "readme-6c395c6/22_feast_table_day",
+     "aLabel": "constant ambient",
+     "bLabel": "diffuse + specular IBL",
+     "caption": "The feast table at noon: brass goblets, candleholders, plates."
+    },
+    {
+     "kind": "compare",
+     "a": "readme-6c395c6/26_knight_day__ibl0",
+     "b": "readme-6c395c6/26_knight_day",
+     "aLabel": "constant ambient",
+     "bLabel": "diffuse + specular IBL",
+     "caption": "The dark knight's armor and the log walls in shadow."
+    },
+    {
+     "kind": "grid",
+     "columns": 3,
+     "caption": "The smithy, step by step.",
+     "images": [
+      {
+       "ref": "readme-6c395c6/24_smithy_day__ibl0",
+       "caption": "constant ambient"
+      },
+      {
+       "ref": "readme-6c395c6/24_smithy_day__ibl1",
+       "caption": "+ SH9 diffuse"
+      },
+      {
+       "ref": "readme-6c395c6/24_smithy_day",
+       "caption": "+ specular (split sum)"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "diffuse",
+   "title": "Diffuse: SH9 irradiance and the synthetic ground",
+   "text": "The irradiance is projected on the CPU at load, per environment, from the sky with the sun's disc removed (the sun has its own shadowed light). Below the horizon the map's ground (a blurry photo) is replaced by a synthetic ground of albedo 0.18, lit by the same sun and sky.",
+   "items": [
+    {
+     "kind": "compare",
+     "a": "readme-6c395c6/21_material_grid_sunset__ibl0",
+     "b": "readme-6c395c6/21_material_grid_sunset__ibl1",
+     "aLabel": "constant ambient",
+     "bLabel": "SH9 diffuse",
+     "caption": "The material grid at sunset: the warm sky on one side, the blue sky on the other."
+    },
+    {
+     "kind": "compare",
+     "a": "readme-6c395c6/26_knight_day__mapground",
+     "b": "readme-6c395c6/26_knight_day",
+     "aLabel": "the map's ground",
+     "bLabel": "synthetic ground",
+     "caption": "The light bouncing from below."
+    }
+   ]
+  },
+  {
+   "id": "specular",
+   "title": "Specular: the split sum",
+   "text": "A GGX-prefiltered cube map (256 per face, filtered importance sampling, one mip per roughness), built on the GPU at load, times the lobe's albedo from a DFG table; the diffuse gets what the specular does not take.",
+   "items": [
+    {
+     "kind": "compare",
+     "a": "readme-6c395c6/20_material_grid_day__ibl1",
+     "b": "readme-6c395c6/20_material_grid_day",
+     "aLabel": "diffuse IBL only",
+     "bLabel": "+ specular IBL",
+     "caption": "The material test grid: metallic × roughness, plus reference albedos."
+    },
+    {
+     "kind": "image",
+     "ref": "readme-6c395c6/20_material_grid_day__skyspec",
+     "caption": "Debug view: the sky's specular reflection alone."
+    }
+   ]
+  },
+  {
+   "id": "probes",
+   "title": "Reflection probes",
+   "text": "Cube maps of the scene, captured at load for each environment and prefiltered like the sky, looked up with a parallax correction on the yard's box and blended over their influence boxes. The shield, the bell and the cuirass have their own probes, each hidden from its own capture; a yard-wide probe covers the rest.",
+   "items": [
+    {
+     "kind": "compare",
+     "a": "readme-6c395c6/29_mirror_shield_day__noprobes",
+     "b": "readme-6c395c6/29_mirror_shield_day",
+     "aLabel": "sky only",
+     "bLabel": "reflection probe",
+     "caption": "The polished shield: the sky alone against the yard around it."
+    },
+    {
+     "kind": "compare",
+     "a": "readme-6c395c6/31_mirror_shield_night__noprobes",
+     "b": "readme-6c395c6/31_mirror_shield_night",
+     "aLabel": "sky only",
+     "bLabel": "reflection probe",
+     "caption": "At night the probe holds the fires."
+    },
+    {
+     "kind": "clip",
+     "src": "readme-6c395c6/orbit_bell_day",
+     "caption": "Orbit around the bell: the reflection of the yard moves with the view."
+    },
+    {
+     "kind": "image",
+     "ref": "readme-6c395c6/10_bonfire_villagers_night__mirror",
+     "caption": "Debug view: every surface turned into a mirror, to show what the probes hold (the fires and the yard at night)."
+    }
+   ]
+  },
+  {
+   "id": "brdf",
+   "title": "One BRDF for everything",
+   "text": "Buildings, props, characters, terrain, grass, water and flames go through one function: GGX distribution, height-correlated Smith visibility, Schlick Fresnel. Before, there were three BRDFs (Blinn-Phong, a Blinn-Phong/GGX mix, Lambert + Phong).",
+   "items": [
+    {
+     "kind": "compare",
+     "a": "readme-6c395c6/20_material_grid_day__blinn",
+     "b": "readme-6c395c6/20_material_grid_day",
+     "aLabel": "Blinn-Phong",
+     "bLabel": "GGX",
+     "caption": "GGX's long tail: the highlight's halo on rough metals."
+    }
+   ]
+  },
+  {
+   "id": "multiscatter",
+   "title": "Multiple scattering",
+   "text": "Single-scattering GGX loses the energy that bounces more than once between microfacets, up to 70% for a rough metal. The compensation (Turquin 2019 for the lights, Fdez-Agüera 2019 for the sky) gives it back. The white furnace view makes every surface a white metal of its own roughness in a uniform white environment: the correct image is uniformly white.",
+   "items": [
+    {
+     "kind": "compare",
+     "a": "readme-6c395c6/20_material_grid_day__furnace_noms",
+     "b": "readme-6c395c6/20_material_grid_day__furnace",
+     "aLabel": "single scattering",
+     "bLabel": "with compensation",
+     "caption": "White furnace test: rough spheres darken without the compensation."
+    },
+    {
+     "kind": "compare",
+     "a": "readme-6c395c6/20_material_grid_day__noms",
+     "b": "readme-6c395c6/20_material_grid_day",
+     "aLabel": "single scattering",
+     "bLabel": "with compensation",
+     "caption": "The same in the normal view."
+    }
+   ]
+  },
+  {
+   "id": "specocc",
+   "title": "Specular occlusion",
+   "text": "The sky's reflection is attenuated from the ambient occlusion, the view angle and the roughness (Lagarde and de Rousiers 2014), and where the normal map bends the reflection below the surface (horizon occlusion, Russell 2015): crevices stop shining with sky light.",
+   "items": [
+    {
+     "kind": "compare",
+     "a": "readme-6c395c6/23_armor_stand_day__nospecocc",
+     "b": "readme-6c395c6/23_armor_stand_day",
+     "aLabel": "no specular occlusion",
+     "bLabel": "specular occlusion",
+     "caption": "The armor stand."
+    }
+   ]
+  },
+  {
+   "id": "materials",
+   "title": "Physically valid materials",
+   "text": "Each shader decodes its textures into one surface description: diffuse albedo, F0, roughness, occlusion, emission. The textures hold values real materials have (dielectrics F0 about 0.04, metals without a diffuse color, albedo between 0.03 and 0.9): when an asset was wrong, the data was fixed, not the shader. The validation view highlights any value no real material has.",
+   "items": [
+    {
+     "kind": "grid",
+     "columns": 2,
+     "caption": "Debug views of the decoded material.",
+     "images": [
+      {
+       "ref": "readme-6c395c6/20_material_grid_day__f0",
+       "caption": "F0"
+      },
+      {
+       "ref": "readme-6c395c6/20_material_grid_day__roughness",
+       "caption": "roughness"
+      },
+      {
+       "ref": "readme-6c395c6/22_feast_table_day__validation",
+       "caption": "validation (feast table)"
+      },
+      {
+       "ref": "readme-6c395c6/26_knight_day__validation",
+       "caption": "validation (knight)"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

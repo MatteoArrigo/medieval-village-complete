@@ -1,0 +1,36 @@
+# Publishes the showcase site (showcase/, built locally by tools/showcase/build.py from the captures) with GitHub Pages.
+# One-time setup: repository Settings → Pages → Source: "GitHub Actions".
+name: Showcase site
+
+on:
+  push:
+    branches: [main]
+    paths: ['showcase/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: showcase
+          sparse-checkout-cone-mode: true
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: showcase
+      - id: deployment
+        uses: actions/deploy-pages@v4
