@@ -91,8 +91,13 @@ def webp(src, name, width, fps, quality, boomerang=False, start=0.0, duration=No
     scale = (f'crop={crop},' if crop else '') + f'fps={fps},scale={width}:-2:flags=lanczos'
     vf = f'{scale},split[f][r];[r]reverse[rr];[f][rr]concat=n=2:v=1' if boomerang else scale
     dst = os.path.join(OUT, name)
-    ffmpeg(*trim, '-i', src, '-vf', vf, '-c:v', 'libwebp_anim', '-lossless', '0', '-quality', str(quality),
-           '-compression_level', '6', '-loop', '0', '-an', dst)
+    # Pillow, not ffmpeg's libwebp_anim: every frame a keyframe (kmin = kmax = 1). Partial frame updates leave
+    # blocky squares in smooth gradients like the sunset sky, for about the same size
+    with tempfile.TemporaryDirectory() as tmp:
+        ffmpeg(*trim, '-i', src, '-vf', vf, os.path.join(tmp, '%04d.png'))
+        frames = [Image.open(os.path.join(tmp, f)).convert('RGB') for f in sorted(os.listdir(tmp))]
+    frames[0].save(dst, save_all=True, append_images=frames[1:], duration=round(1000 / fps), loop=0,
+                   quality=quality, method=6, kmin=1, kmax=1, minimize_size=False, allow_mixed=False)
     print(f'{name}: {os.path.getsize(dst) // 1024} KB')
 
 
@@ -161,7 +166,7 @@ def main():
         return
     # Animations and videos
     cap = lambda p: os.path.join(CAPTURES, C, p + '.mp4')
-    webp(cap('flight_village_sunset'), 'hero.webp', 880, 12, 62)
+    webp(cap('flight_village_sunset'), 'hero.webp', 880, 12, 72)
     webp(cap('orbit_bell_day'), 'probes-bell-orbit.webp', 480, 12, 60, boomerang=True, crop='1080:1080:420:0')
     reel(C, ['flight_village_sunset', 'pan_glitter_sunset', 'orbit_bell_day', 'flight_night_descent'],
          os.path.join(CAPTURES, C, 'reel.mp4'))

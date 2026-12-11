@@ -95,7 +95,7 @@ One function, `shadeSurface()` in [lighting.glsl](../shaders/lib/lighting.glsl),
 ## Water, terrain, vegetation
 
 - **Water** goes through the same `shadeSurface()`: a dielectric ($F_0$ 0.02) with the ripples' roughness, reflecting the prefiltered sky, the sun's glints (shadowed by the shore) and the torches through the GGX lobe. A sine wave displaces the surface, and two scrolling normal maps make the ripples.
-- **Terrain**: mask-based blending of two texture sets with detail tiling and AO.
+- **Terrain**: mask-based blending of two texture sets with detail tiling and AO. Rotated copies of the terrain tiles ring the lake with hills, so no edge of the world shows from the ground or from a flight over the village.
 - **Grass and foliage**: alpha-tested, animated by the wind in the vertex shader, lit by the same BRDF.
 
 ## GPU particles
